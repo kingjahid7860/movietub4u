@@ -10,12 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AboutRouteImport } from './routes/about'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BrowseRouteImport } from './routes/browse'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DmcaRouteImport } from './routes/dmca'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as RequestRouteImport } from './routes/request'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as WatchlistRouteImport } from './routes/watchlist'
+import { Route as AuthenticatedM4uAdminRouteImport } from './routes/_authenticated/m4u-admin'
 import { Route as MovieSlugRouteImport } from './routes/movie.$slug'
 
 const IndexRoute = IndexRouteImport.update({
@@ -23,9 +28,18 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
   path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BrowseRoute = BrowseRouteImport.update({
@@ -48,10 +62,25 @@ const PrivacyRoute = PrivacyRouteImport.update({
   path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RequestRoute = RequestRouteImport.update({
+  id: '/request',
+  path: '/request',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WatchlistRoute = WatchlistRouteImport.update({
   id: '/watchlist',
   path: '/watchlist',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedM4uAdminRoute = AuthenticatedM4uAdminRouteImport.update({
+  id: '/m4u-admin',
+  path: '/m4u-admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const MovieSlugRoute = MovieSlugRouteImport.update({
   id: '/movie/$slug',
@@ -62,32 +91,45 @@ const MovieSlugRoute = MovieSlugRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/auth': typeof AuthRoute
   '/browse': typeof BrowseRoute
   '/contact': typeof ContactRoute
   '/dmca': typeof DmcaRoute
   '/privacy': typeof PrivacyRoute
+  '/request': typeof RequestRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/watchlist': typeof WatchlistRoute
+  '/m4u-admin': typeof AuthenticatedM4uAdminRoute
   '/movie/$slug': typeof MovieSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/auth': typeof AuthRoute
   '/browse': typeof BrowseRoute
   '/contact': typeof ContactRoute
   '/dmca': typeof DmcaRoute
   '/privacy': typeof PrivacyRoute
+  '/request': typeof RequestRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/watchlist': typeof WatchlistRoute
+  '/m4u-admin': typeof AuthenticatedM4uAdminRoute
   '/movie/$slug': typeof MovieSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/about': typeof AboutRoute
+  '/auth': typeof AuthRoute
   '/browse': typeof BrowseRoute
   '/contact': typeof ContactRoute
   '/dmca': typeof DmcaRoute
   '/privacy': typeof PrivacyRoute
+  '/request': typeof RequestRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/watchlist': typeof WatchlistRoute
+  '/_authenticated/m4u-admin': typeof AuthenticatedM4uAdminRoute
   '/movie/$slug': typeof MovieSlugRoute
 }
 export interface FileRouteTypes {
@@ -95,41 +137,58 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/about'
+    | '/auth'
     | '/browse'
     | '/contact'
     | '/dmca'
     | '/privacy'
+    | '/request'
+    | '/reset-password'
     | '/watchlist'
+    | '/m4u-admin'
     | '/movie/$slug'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/about'
+    | '/auth'
     | '/browse'
     | '/contact'
     | '/dmca'
     | '/privacy'
+    | '/request'
+    | '/reset-password'
     | '/watchlist'
+    | '/m4u-admin'
     | '/movie/$slug'
   id:
     | '__root__'
     | '/'
+    | '/_authenticated'
     | '/about'
+    | '/auth'
     | '/browse'
     | '/contact'
     | '/dmca'
     | '/privacy'
+    | '/request'
+    | '/reset-password'
     | '/watchlist'
+    | '/_authenticated/m4u-admin'
     | '/movie/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AboutRoute: typeof AboutRoute
+  AuthRoute: typeof AuthRoute
   BrowseRoute: typeof BrowseRoute
   ContactRoute: typeof ContactRoute
   DmcaRoute: typeof DmcaRoute
   PrivacyRoute: typeof PrivacyRoute
+  RequestRoute: typeof RequestRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   WatchlistRoute: typeof WatchlistRoute
   MovieSlugRoute: typeof MovieSlugRoute
 }
@@ -143,11 +202,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/about': {
       id: '/about'
       path: '/about'
       fullPath: '/about'
       preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/browse': {
@@ -178,12 +251,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/request': {
+      id: '/request'
+      path: '/request'
+      fullPath: '/request'
+      preLoaderRoute: typeof RequestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/watchlist': {
       id: '/watchlist'
       path: '/watchlist'
       fullPath: '/watchlist'
       preLoaderRoute: typeof WatchlistRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/m4u-admin': {
+      id: '/_authenticated/m4u-admin'
+      path: '/m4u-admin'
+      fullPath: '/m4u-admin'
+      preLoaderRoute: typeof AuthenticatedM4uAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/movie/$slug': {
       id: '/movie/$slug'
@@ -195,13 +289,28 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedM4uAdminRoute: typeof AuthenticatedM4uAdminRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedM4uAdminRoute: AuthenticatedM4uAdminRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AboutRoute: AboutRoute,
+  AuthRoute: AuthRoute,
   BrowseRoute: BrowseRoute,
   ContactRoute: ContactRoute,
   DmcaRoute: DmcaRoute,
   PrivacyRoute: PrivacyRoute,
+  RequestRoute: RequestRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   WatchlistRoute: WatchlistRoute,
   MovieSlugRoute: MovieSlugRoute,
 }
