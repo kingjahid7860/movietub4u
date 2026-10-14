@@ -1,53 +1,80 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { Shell } from "@/components/Shell";
-import { CATS, MOVIES, grad } from "@/lib/movies";
-
-type S = { q?: string | undefined; c?: string | undefined };
+import { PosterArt, Row } from "@/components/Poster";
+import { GENRES, MOVIES, grad } from "@/lib/movies";
 
 export const Route = createFileRoute("/")({
-  validateSearch: (s: Record<string, unknown>): S => ({
-    q: typeof s["q"] === "string" ? s["q"] : undefined,
-    c: typeof s["c"] === "string" ? s["c"] : undefined,
-  }),
   head: () => ({
     meta: [
-      { title: "movietub4u – Latest Movies & Web Series Guide (Hindi, Tamil, Telugu)" },
-      { name: "description", content: "movietub4u par latest Bollywood, South aur Hollywood movies aur web series ki details, trailer aur official watch links paayein." },
-      { name: "keywords", content: "movietub4u, movietub4u movies, movietub4u web series, latest movies 2026, hindi movies" },
+      { title: "movietub4u – Latest Movies & Web Series: Trailers, Ratings & Where to Watch" },
+      { name: "description", content: "movietub4u par latest Bollywood, South aur Hollywood movies aur web series ki ratings, cast, trailer aur official watch/download links paayein." },
+      { name: "keywords", content: "movietub4u, movietub4u movies, movietub4u web series, latest movies 2026, hindi movies, south movies" },
       { property: "og:title", content: "movietub4u – Movies & Web Series Guide" },
-      { property: "og:description", content: "Latest movies aur web series ki details, trailer aur official watch links." },
+      { property: "og:description", content: "Latest movies aur web series ki ratings, trailer aur official watch links." },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "/" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
-    links: [{ rel: "canonical", href: "/" }],
-    scripts: [{ type: "application/ld+json", children: JSON.stringify({ "@context": "https://schema.org", "@type": "WebSite", name: "movietub4u", alternateName: ["MovieTub4u", "movie tub 4u"], url: "/" }) }],
+    scripts: [{ type: "application/ld+json", children: JSON.stringify({ "@context": "https://schema.org", "@type": "WebSite", name: "movietub4u", alternateName: ["MovieTub4u", "movie tub 4u"], url: "/", potentialAction: { "@type": "SearchAction", target: "/browse?q={search_term_string}", "query-input": "required name=search_term_string" } }) }],
   }),
   component: Index,
 });
 
 function Index() {
-  const { q, c = "Home" } = Route.useSearch();
-  const list = MOVIES.filter((m) => (c === "Home" || m.type === c || m.cat === c) && (!q || m.t.toLowerCase().includes(q.toLowerCase())));
+  const feat = MOVIES.filter((m) => m.featured);
+  const [i, setI] = useState(0);
+  useEffect(() => { const t = setInterval(() => setI((x) => (x + 1) % feat.length), 6000); return () => clearInterval(t); }, [feat.length]);
+  const m = feat[i]!;
+  const latest = [...MOVIES].sort((a, b) => b.y - a.y);
+  const top = [...MOVIES].sort((a, b) => b.rating - a.rating).slice(0, 10);
   return (
-    <Shell q={q}>
+    <Shell>
       <h1 className="sr-only">movietub4u – Latest Movies aur Web Series</h1>
-      <nav className="flex overflow-x-auto border-b border-border bg-card">
-        {CATS.map((x) => (
-          <Link key={x} to="/" search={{ c: x === "Home" ? undefined : x }}
-            className={`flex-none border-b-4 px-4 py-2 text-sm font-bold ${x === c ? "border-accent text-foreground" : "border-transparent text-primary"}`}>{x}</Link>
-        ))}
-      </nav>
-      <h2 className="border-y border-border bg-card p-2 text-center font-bold text-primary">Latest {c === "Home" ? "Releases" : c}</h2>
-      {list.length ? list.map((m) => (
-        <Link key={m.slug} to="/movie/$slug" params={{ slug: m.slug }} className="flex items-center gap-3 border-b border-border bg-card p-3">
-          <div className="flex h-[72px] w-[54px] flex-none items-end justify-center rounded p-1 text-center text-[9px] font-bold text-primary-foreground" style={{ background: grad(m) }}>{m.t}</div>
-          <div>
-            <h3 className="mb-1 font-semibold text-accent">{m.t} ({m.y}) ({m.lang})</h3>
-            <span className="rounded bg-tag px-2 py-0.5 text-xs font-bold text-primary-foreground">{m.type} · {m.cat}</span>
+      <section className="relative -mx-4 overflow-hidden sm:mx-0 sm:mt-6 sm:rounded-2xl" style={{ background: grad(m) }}>
+        <div className="absolute inset-0 bg-gradient-to-r from-background via-background/70 to-transparent" />
+        <div className="relative grid items-center gap-8 p-6 sm:grid-cols-[1fr_220px] sm:p-12">
+          <div key={m.slug} className="animate-in fade-in duration-700">
+            <p className="text-xs font-bold uppercase tracking-[0.3em] text-accent">Featured · {m.ott}</p>
+            <h2 className="mt-2 font-display text-6xl leading-none tracking-wide sm:text-7xl">{m.t}</h2>
+            <p className="mt-3 text-sm text-muted-foreground">★ <b className="text-foreground">{m.rating}</b> · {m.y} · {m.lang} · {m.dur} · {m.genres.join(", ")}</p>
+            <p className="mt-4 max-w-lg text-foreground/90">{m.desc}</p>
+            <div className="mt-6 flex gap-3">
+              <Link to="/movie/$slug" params={{ slug: m.slug }} className="rounded-md bg-primary px-6 py-3 font-semibold text-primary-foreground hover:opacity-90">View Details</Link>
+              <a href={m.watch[0]?.[1]} target="_blank" rel="noopener" className="rounded-md border border-border bg-background/40 px-6 py-3 font-semibold hover:bg-background/70">▶ Trailer</a>
+            </div>
+            <div className="mt-6 flex gap-2">
+              {feat.map((f, k) => <button key={f.slug} aria-label={f.t} onClick={() => setI(k)} className={`h-1.5 rounded-full transition-all ${k === i ? "w-8 bg-primary" : "w-4 bg-foreground/30"}`} />)}
+            </div>
           </div>
-        </Link>
-      )) : <p className="p-6 text-center text-muted-foreground">Kuch nahi mila. Dusra naam try karein.</p>}
+          <div className="hidden sm:block"><PosterArt m={m} big /></div>
+        </div>
+      </section>
+
+      <Row title="Trending Now" items={MOVIES.filter((x) => x.trending)} />
+      <section className="py-6">
+        <h2 className="mb-3 flex items-center gap-2 font-display text-2xl tracking-wide"><span className="h-5 w-1 rounded bg-primary" />Top 10 This Week</h2>
+        <ol className="grid gap-2 sm:grid-cols-2">
+          {top.map((x, k) => (
+            <li key={x.slug}>
+              <Link to="/movie/$slug" params={{ slug: x.slug }} className="flex items-center gap-4 rounded-lg bg-card p-3 hover:bg-secondary">
+                <span className="w-8 font-display text-3xl text-primary">{k + 1}</span>
+                <span className="flex-1"><b className="block">{x.t}</b><span className="text-xs text-muted-foreground">{x.type} · {x.lang} · {x.ott}</span></span>
+                <span className="text-sm font-bold text-accent">★ {x.rating}</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <Row title="Latest Releases" items={latest} />
+      <Row title="Web Series" items={MOVIES.filter((x) => x.type === "Series")} />
+      <Row title="South Indian Hits" items={MOVIES.filter((x) => ["Tamil", "Telugu", "Malayalam", "Kannada"].includes(x.lang))} />
+
+      <section className="py-6">
+        <h2 className="mb-3 flex items-center gap-2 font-display text-2xl tracking-wide"><span className="h-5 w-1 rounded bg-primary" />Browse by Genre</h2>
+        <div className="flex flex-wrap gap-2">
+          {GENRES.map((g) => <Link key={g} to="/browse" search={{ genre: g }} className="rounded-full border border-border bg-card px-4 py-2 text-sm font-medium hover:border-primary hover:text-primary">{g}</Link>)}
+        </div>
+      </section>
     </Shell>
   );
 }
