@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Shell } from "@/components/Shell";
 import { CATS, MOVIES, grad } from "@/lib/movies";
 
-type S = { q?: string; c?: string };
+type S = { q?: string | undefined; c?: string | undefined };
 
 export const Route = createFileRoute("/")({
   validateSearch: (s: Record<string, unknown>): S => ({
