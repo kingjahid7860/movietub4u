@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
+import logo from "@/assets/m4u-logo.png";
 
 const NAV = [
   { l: "Home", s: {} },
@@ -15,7 +16,8 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-          <Link to="/" className="font-display text-3xl tracking-wider text-foreground">
+          <Link to="/" className="flex items-center gap-2 font-display text-3xl tracking-wider text-foreground">
+            <img src={logo} alt="m4u logo" width={36} height={36} className="h-9 w-9 rounded-lg" />
             movie<span className="text-primary">tub</span><span className="text-accent">4u</span>
           </Link>
           <nav className="order-3 flex w-full gap-5 text-sm font-semibold sm:order-none sm:w-auto">
