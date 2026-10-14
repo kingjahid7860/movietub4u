@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Page, meta } from "@/components/Page";
 
 export const Route = createFileRoute("/dmca")({
+  staticData: { sitemap: true },
   head: () => meta("DMCA & Disclaimer", "movietub4u ki DMCA policy aur disclaimer."),
   component: () => (
     <Page title="DMCA & Disclaimer">

@@ -7,6 +7,7 @@ import { GENRES, grad, trailerUrl } from "@/lib/movies";
 import { useCatalog } from "@/lib/catalog";
 
 export const Route = createFileRoute("/")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "movietub4u – Latest Movies & Web Series: Trailers, Ratings & Where to Watch" },

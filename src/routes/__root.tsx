@@ -78,6 +78,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  staticData: { sitemap: false },
   loader: async ({ context }) => {
     const c = await context.queryClient.ensureQueryData(catalogQuery);
     return { seo: c.settings.seo, adsense: c.settings.ads.adsense };

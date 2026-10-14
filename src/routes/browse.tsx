@@ -10,6 +10,7 @@ type S = { q?: O; type?: O; genre?: O; lang?: O; year?: O; sort?: O; audio?: O }
 const str = (v: unknown) => (typeof v === "string" && v ? v : typeof v === "number" ? String(v) : undefined);
 
 export const Route = createFileRoute("/browse")({
+  staticData: { sitemap: true },
   validateSearch: (s: Record<string, unknown>): S => ({ q: str(s["q"]), type: str(s["type"]), genre: str(s["genre"]), lang: str(s["lang"]), year: str(s["year"]), sort: str(s["sort"]), audio: str(s["audio"]) }),
   head: () => ({
     meta: [

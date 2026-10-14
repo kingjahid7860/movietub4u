@@ -5,6 +5,7 @@ import { Shell } from "@/components/Shell";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/request")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Request a Movie, Series or Anime – movietub4u" },

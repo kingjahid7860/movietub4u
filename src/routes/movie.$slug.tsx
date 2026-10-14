@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { useWatchlist } from "@/lib/watchlist";
 
 export const Route = createFileRoute("/movie/$slug")({
+  staticData: { sitemap: true },
   loader: async ({ params, context }) => {
     const { titles } = await context.queryClient.ensureQueryData(catalogQuery);
     const m = titles.find((x) => x.slug === params.slug);

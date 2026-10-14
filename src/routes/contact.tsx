@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Page, meta } from "@/components/Page";
 
 export const Route = createFileRoute("/contact")({
+  staticData: { sitemap: true },
   head: () => meta("Contact Us", "movietub4u team se sampark karein – suggestions, corrections aur business enquiries."),
   component: () => (
     <Page title="Contact Us">
