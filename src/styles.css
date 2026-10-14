@@ -54,6 +54,7 @@
   --color-highlight: var(--highlight);
   --color-tag: var(--tag);
   --color-ok: var(--ok);
+  --color-tg: var(--tg);
   --font-display: "Bebas Neue", Impact, sans-serif;
   --font-sans: "Barlow", system-ui, sans-serif;
   --color-sidebar: var(--sidebar);
@@ -71,6 +72,7 @@
   --highlight: oklch(0.86 0.16 85);
   --tag: oklch(0.32 0.03 270);
   --ok: oklch(0.62 0.15 150);
+  --tg: oklch(0.62 0.13 235);
   --background: oklch(0.14 0.012 270);
   --foreground: oklch(0.96 0.005 270);
   --card: oklch(0.19 0.014 270);
