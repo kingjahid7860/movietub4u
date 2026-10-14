@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Page, meta } from "@/components/Page";
 
 export const Route = createFileRoute("/privacy")({
+  staticData: { sitemap: true },
   head: () => meta("Privacy Policy", "movietub4u ki privacy policy – hum aapka data kaise sambhalte hain."),
   component: () => (
     <Page title="Privacy Policy">

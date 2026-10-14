@@ -5,6 +5,7 @@ import { useCatalog } from "@/lib/catalog";
 import { useWatchlist } from "@/lib/watchlist";
 
 export const Route = createFileRoute("/watchlist")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "My Watchlist | movietub4u" },

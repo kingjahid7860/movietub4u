@@ -7,17 +7,24 @@ import { GENRES, grad, trailerUrl } from "@/lib/movies";
 import { useCatalog } from "@/lib/catalog";
 
 export const Route = createFileRoute("/")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
-      { title: "movietub4u – Latest Movies & Web Series: Trailers, Ratings & Where to Watch" },
-      { name: "description", content: "movietub4u par latest Bollywood, South aur Hollywood movies aur web series ki ratings, cast, trailer aur official watch/download links paayein." },
-      { name: "keywords", content: "movietub4u, movietub4u movies, movietub4u web series, latest movies 2026, hindi movies, south movies" },
-      { property: "og:title", content: "movietub4u – Movies & Web Series Guide" },
-      { property: "og:description", content: "Latest movies aur web series ki ratings, trailer aur official watch links." },
+      { title: "movietub4u – Official Site | Latest Movies, Web Series & Anime" },
+      { name: "description", content: "movietub4u (m4u) official website – latest Bollywood, South, Hollywood movies, web series aur Hindi dubbed anime ki ratings, cast, trailer aur official watch/download links." },
+      { name: "keywords", content: "movietub4u, movietub4u official, movie tub 4u, movietub 4u, m4u movies, movietub4u anime, movietub4u web series, latest movies 2026, hindi dubbed anime" },
+      { property: "og:title", content: "movietub4u – Official Site" },
+      { property: "og:description", content: "Latest movies, web series aur anime ki ratings, trailer aur official watch links – movietub4u." },
+      { property: "og:url", content: "https://movietub4u.lovable.app/" },
+      { property: "og:site_name", content: "movietub4u" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
-    scripts: [{ type: "application/ld+json", children: JSON.stringify({ "@context": "https://schema.org", "@type": "WebSite", name: "movietub4u", alternateName: ["MovieTub4u", "movie tub 4u"], url: "/", potentialAction: { "@type": "SearchAction", target: "/browse?q={search_term_string}", "query-input": "required name=search_term_string" } }) }],
+    links: [{ rel: "canonical", href: "https://movietub4u.lovable.app/" }],
+    scripts: [
+      { type: "application/ld+json", children: JSON.stringify({ "@context": "https://schema.org", "@type": "WebSite", name: "movietub4u", alternateName: ["MovieTub4u", "movie tub 4u", "movietub 4u", "m4u"], url: "https://movietub4u.lovable.app/", potentialAction: { "@type": "SearchAction", target: "https://movietub4u.lovable.app/browse?q={search_term_string}", "query-input": "required name=search_term_string" } }) },
+      { type: "application/ld+json", children: JSON.stringify({ "@context": "https://schema.org", "@type": "Organization", name: "movietub4u", url: "https://movietub4u.lovable.app/", logo: "https://movietub4u.lovable.app/icon-512.png" }) },
+    ],
   }),
   component: Index,
 });

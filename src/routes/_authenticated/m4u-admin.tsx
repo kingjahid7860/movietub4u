@@ -9,6 +9,7 @@ import type { Row } from "@/components/admin/data";
 
 type O = string | undefined;
 export const Route = createFileRoute("/_authenticated/m4u-admin")({
+  staticData: { sitemap: false },
   validateSearch: (s: Record<string, unknown>): { tab?: O } => ({ tab: typeof s["tab"] === "string" ? s["tab"] : undefined }),
   head: () => ({
     meta: [
