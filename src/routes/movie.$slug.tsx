@@ -3,12 +3,16 @@ import { useEffect, useState } from "react";
 import { AdSlot } from "@/components/AdSlot";
 import { Shell } from "@/components/Shell";
 import { PosterArt, Row } from "@/components/Poster";
-import { MOVIES, TELEGRAM_URL, grad, similar, trailerUrl } from "@/lib/movies";
+import { grad, similar, trailerUrl, visibleLinks } from "@/lib/movies";
+import { catalogQuery, useCatalog } from "@/lib/catalog";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 import { useWatchlist } from "@/lib/watchlist";
 
 export const Route = createFileRoute("/movie/$slug")({
-  loader: ({ params }) => {
-    const m = MOVIES.find((x) => x.slug === params.slug);
+  loader: async ({ params, context }) => {
+    const { titles } = await context.queryClient.ensureQueryData(catalogQuery);
+    const m = titles.find((x) => x.slug === params.slug);
     if (!m) throw notFound();
     return m;
   },
@@ -22,6 +26,7 @@ export const Route = createFileRoute("/movie/$slug")({
         { property: "og:title", content: title },
         { property: "og:description", content: m.desc },
         { property: "og:type", content: "video.movie" },
+        ...(m.poster?.startsWith("https://") ? [{ property: "og:image", content: m.poster }, { name: "twitter:image", content: m.poster }] : []),
         { name: "twitter:card", content: "summary_large_image" },
       ],
       links: [{ rel: "canonical", href: `/movie/${params.slug}` }],
@@ -37,6 +42,15 @@ export const Route = createFileRoute("/movie/$slug")({
 
 function Detail() {
   const m = Route.useLoaderData();
+  const { titles, settings } = useCatalog();
+  const links = visibleLinks(m);
+  const seasons = [...new Set((m.episodes ?? []).map((e) => e.s))].sort((a, b) => a - b);
+  const [season, setSeason] = useState(seasons[0] ?? 1);
+  useEffect(() => { void supabase.rpc("bump_click", { _slug: m.slug }); }, [m.slug]);
+  const report = async () => {
+    const { error } = await supabase.from("requests").insert({ kind: "broken", title: `${m.t} (${m.y})`, message: `Link problem on /movie/${m.slug}` });
+    if (error) toast.error("Report nahi bhej paaye, dobara try karein"); else toast.success("Shukriya! Hum link jaldi check karenge.");
+  };
   const wl = useWatchlist();
   const [url, setUrl] = useState("");
   const [copied, setCopied] = useState(false);
@@ -45,7 +59,7 @@ function Detail() {
   const rows: [string, string][] = [["Release Date", m.release], ["Language", m.lang], ["Genre", m.genres.join(", ")], ["Duration", m.dur], ...(m.seasons ? [["Seasons", m.seasons] as [string, string]] : []), ...(m.audio ? [["Audio", m.audio] as [string, string]] : []), ["Director", m.director], ["Starcast", m.cast], ["Available On", m.ott]];
   return (
     <Shell>
-      <section className="relative -mx-4 overflow-hidden" style={{ background: grad(m) }}>
+      <section className="relative -mx-4 overflow-hidden" style={{ background: m.backdrop ? `center/cover url(${JSON.stringify(m.backdrop)})` : grad(m) }}>
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-background/30" />
         <div className="relative mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-[240px_1fr]">
           <div className="mx-auto w-48 sm:w-full"><PosterArt m={m} big /></div>
@@ -62,7 +76,6 @@ function Detail() {
             </div>
             <p className="mt-5 max-w-2xl text-lg text-foreground/90">{m.desc}</p>
             <div className="mt-6 flex flex-wrap gap-3">
-              {m.dl && <a href={m.dl} target="_blank" rel="noopener" className="rounded-md bg-primary px-6 py-3 font-semibold text-primary-foreground hover:opacity-90">⬇ Download (Official App)</a>}
               {m.watch.map(([l]) => <a key={l} href={trailerUrl(m)} target="_blank" rel="noopener" className="rounded-md bg-ok px-6 py-3 font-semibold text-primary-foreground hover:opacity-90">▶ {l}</a>)}
               <button onClick={() => wl.toggle(m.slug)} className="rounded-md border border-border bg-background/40 px-6 py-3 font-semibold hover:bg-background/70">{wl.has(m.slug) ? "✓ In Watchlist" : "+ Watchlist"}</button>
             </div>
@@ -77,6 +90,39 @@ function Detail() {
             {rows.map(([k, v]) => <div key={k} className="grid grid-cols-[130px_1fr] gap-3 p-3 text-sm"><dt className="text-muted-foreground">{k}</dt><dd className="font-medium">{v}</dd></div>)}
           </dl>
           <AdSlot />
+          {m.episodes && m.episodes.length > 0 && (
+            <>
+              <h2 className="mb-3 mt-8 font-display text-2xl tracking-wide">Episodes</h2>
+              {seasons.length > 1 && (
+                <div className="no-scrollbar mb-3 flex gap-2 overflow-x-auto">
+                  {seasons.map((n) => <button key={n} onClick={() => setSeason(n)} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${n === season ? "bg-primary text-primary-foreground" : "bg-card"}`}>Season {n}</button>)}
+                </div>
+              )}
+              <ul className="divide-y divide-border overflow-hidden rounded-lg bg-card">
+                {m.episodes.filter((e) => e.s === season).sort((a, b) => a.e - b.e).map((e) => (
+                  <li key={`${e.s}-${e.e}`} className="flex items-center gap-3 p-3 text-sm">
+                    <span className="w-14 font-display text-xl text-primary">E{String(e.e).padStart(2, "0")}</span>
+                    <span className="flex-1"><b className="block">{e.title || `Episode ${e.e}`}</b>{e.audio && <span className="text-xs text-muted-foreground">{e.audio}</span>}</span>
+                    {e.url && <a href={e.url} target="_blank" rel="noopener" className="rounded-md bg-ok px-3 py-1.5 text-xs font-bold text-primary-foreground">▶ Watch</a>}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {links.length > 0 && (
+            <>
+              <h2 className="mb-3 mt-8 font-display text-2xl tracking-wide">Official Download</h2>
+              <AdSlot slot="download" />
+              <div className="grid gap-2 rounded-lg bg-card p-4 sm:grid-cols-2">
+                {links.map((l, k) => (
+                  <a key={k} href={l.url} target="_blank" rel="noopener" className="flex items-center justify-between rounded-md bg-primary px-4 py-3 font-semibold text-primary-foreground hover:opacity-90">
+                    <span>⬇ {l.label}</span>{l.quality && <span className="rounded bg-background/30 px-2 py-0.5 text-xs">{l.quality}</span>}
+                  </a>
+                ))}
+              </div>
+              <button onClick={report} className="mt-2 text-xs text-muted-foreground underline hover:text-foreground">Link kaam nahi kar raha? Report karein</button>
+            </>
+          )}
           <h2 className="mb-3 mt-8 font-display text-2xl tracking-wide">Where to Watch</h2>
           <div className="rounded-lg bg-card p-4 text-sm">
             <p><b>{m.t}</b> officially <b className="text-accent">{m.ott}</b> par available hai. Best quality aur creators ko support karne ke liye hamesha official platform par hi dekhein.</p>
@@ -87,12 +133,12 @@ function Detail() {
           <div className="grid gap-2 rounded-lg bg-card p-4">
             <a href={`https://wa.me/?text=${text}`} target="_blank" rel="noopener" className="rounded-md bg-ok px-4 py-2 text-center text-sm font-semibold text-primary-foreground">WhatsApp</a>
             <a href={`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(m.t)}`} target="_blank" rel="noopener" className="rounded-md bg-secondary px-4 py-2 text-center text-sm font-semibold">Telegram</a>
-            <a href={TELEGRAM_URL} target="_blank" rel="noopener" className="rounded-md bg-tg px-4 py-2 text-center text-sm font-semibold text-primary-foreground">Join our Telegram</a>
+            <a href={settings.telegram} target="_blank" rel="noopener" className="rounded-md bg-tg px-4 py-2 text-center text-sm font-semibold text-primary-foreground">Join our Telegram</a>
             <button onClick={() => { navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1500); }} className="rounded-md border border-border px-4 py-2 text-sm font-semibold">{copied ? "Link copied ✓" : "Copy link"}</button>
           </div>
         </aside>
       </div>
-      <Row title="You May Also Like" items={similar(m)} />
+      <Row title="You May Also Like" items={similar(m, titles)} />
     </Shell>
   );
 }
