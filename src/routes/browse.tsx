@@ -2,7 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { AdSlot } from "@/components/AdSlot";
 import { Shell } from "@/components/Shell";
 import { PosterCard } from "@/components/Poster";
-import { AUDIOS, GENRES, LANGS, MOVIES, YEARS } from "@/lib/movies";
+import { AUDIOS, GENRES, langsOf, yearsOf } from "@/lib/movies";
+import { useCatalog } from "@/lib/catalog";
 
 type O = string | undefined;
 type S = { q?: O; type?: O; genre?: O; lang?: O; year?: O; sort?: O; audio?: O };
@@ -25,6 +26,8 @@ export const Route = createFileRoute("/browse")({
 
 function Browse() {
   const s = Route.useSearch();
+  const { titles: MOVIES } = useCatalog();
+  const LANGS = langsOf(MOVIES), YEARS = yearsOf(MOVIES);
   const nav = Route.useNavigate();
   const set = (k: keyof S, v: string) => nav({ search: (p) => ({ ...p, [k]: v || undefined }) });
   let list = MOVIES.filter((m) =>

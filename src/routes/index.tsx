@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { AdSlot } from "@/components/AdSlot";
 import { Shell } from "@/components/Shell";
 import { PosterArt, Row } from "@/components/Poster";
-import { GENRES, MOVIES, grad, trailerUrl } from "@/lib/movies";
+import { GENRES, grad, trailerUrl } from "@/lib/movies";
+import { useCatalog } from "@/lib/catalog";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -22,10 +23,13 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  const feat = MOVIES.filter((m) => m.featured);
+  const { titles: MOVIES } = useCatalog();
+  const feat0 = MOVIES.filter((m) => m.featured);
+  const feat = feat0.length ? feat0 : MOVIES.slice(0, 5);
   const [i, setI] = useState(0);
   useEffect(() => { const t = setInterval(() => setI((x) => (x + 1) % feat.length), 6000); return () => clearInterval(t); }, [feat.length]);
-  const m = feat[i]!;
+  const m = feat[i % Math.max(feat.length, 1)];
+  if (!m) return <Shell><p className="py-20 text-center text-muted-foreground">Jald hi nayi movies aa rahi hain.</p></Shell>;
   const out = MOVIES.filter((x) => !x.upcoming);
   const latest = [...out].sort((a, b) => b.y - a.y);
   const top = [...out].sort((a, b) => b.rating - a.rating).slice(0, 10);
