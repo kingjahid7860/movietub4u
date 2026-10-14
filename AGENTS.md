@@ -8,3 +8,9 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+# Architecture rules
+- Catalog (titles + site_settings) is loaded once via the public `getCatalog` server fn in the root loader and read with `useCatalog()`; why: SSR content for SEO and one source for all pages.
+- Each title is stored as a `Movie` JSON in `titles.data`; why: admin can add fields without migrations.
+- Admin panel talks to the database from the browser; database policies (`has_role`) are the security boundary; why: no server secrets needed.
+- Admin role is granted by a signup trigger for the owner email; why: no hardcoded passwords.

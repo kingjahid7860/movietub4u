@@ -1,0 +1,253 @@
+import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
+import { mergeSettings, type Settings } from "@/lib/movies";
+import { keysQ, refresh, requestsQ, saveSettings, settingsQ, titlesQ, type Row } from "./data";
+import { Card, Field, Toggle, btn, btn2, inp } from "./ui";
+
+export function Dashboard({ go }: { go: (t: string) => void }) {
+  const t = useQuery(titlesQ).data ?? [];
+  const r = useQuery(requestsQ).data ?? [];
+  const open = r.filter((x) => x.status === "open");
+  const stats: [string, number | string][] = [
+    ["Total titles", t.length], ["Movies", t.filter((x) => x.data.type === "Movie").length],
+    ["Web Series", t.filter((x) => x.data.type === "Series").length], ["Anime", t.filter((x) => x.data.type === "Anime").length],
+    ["Hidden / Draft", t.filter((x) => x.hidden).length], ["Total views", t.reduce((a, b) => a + b.clicks, 0)],
+    ["Open requests", open.filter((x) => x.kind === "request").length], ["Broken link reports", open.filter((x) => x.kind === "broken").length],
+  ];
+  const top = [...t].sort((a, b) => b.clicks - a.clicks).slice(0, 8);
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {stats.map(([k, v]) => <div key={k} className="rounded-xl border border-border bg-card p-4"><p className="text-xs uppercase tracking-wider text-muted-foreground">{k}</p><p className="mt-1 font-display text-4xl">{v}</p></div>)}
+      </div>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card title="Most Viewed" desc="Kis title par sabse zyada log aaye">
+          <ol className="space-y-2">{top.map((x, i) => <li key={x.slug} className="flex justify-between text-sm"><span><b className="mr-2 text-primary">{i + 1}</b>{x.data.t}</span><span className="text-muted-foreground">{x.clicks} views</span></li>)}</ol>
+        </Card>
+        <Card title="Latest Requests" action={<button onClick={() => go("requests")} className={btn2}>Open inbox</button>}>
+          {open.length ? <ul className="space-y-2">{open.slice(0, 6).map((x) => <li key={x.id} className="text-sm"><span className={`mr-2 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${x.kind === "broken" ? "bg-primary text-primary-foreground" : "bg-accent text-accent-foreground"}`}>{x.kind === "broken" ? "Broken" : "Request"}</span>{x.title}</li>)}</ul> : <p className="text-sm text-muted-foreground">Koi nayi request nahi.</p>}
+        </Card>
+      </div>
+      <div className="flex flex-wrap gap-2"><button onClick={() => go("new")} className={btn}>+ Add new title</button><button onClick={() => go("ads")} className={btn2}>Ads settings</button><button onClick={() => go("settings")} className={btn2}>Site settings</button></div>
+    </div>
+  );
+}
+
+export function TitlesList({ onEdit }: { onEdit: (r: Row | null) => void }) {
+  const qc = useQueryClient();
+  const { data = [], isLoading } = useQuery(titlesQ);
+  const [q, setQ] = useState("");
+  const [type, setType] = useState("");
+  const list = data.filter((r) => (!type || r.data.type === type || (type === "hidden" && r.hidden)) && (!q || r.data.t.toLowerCase().includes(q.toLowerCase())));
+  const patch = async (r: Row, p: { hidden?: boolean; data?: Row["data"] }) => {
+    const { error } = await supabase.from("titles").update({ ...(p.hidden !== undefined ? { hidden: p.hidden } : {}), ...(p.data ? { data: p.data as unknown as Json } : {}) }).eq("slug", r.slug);
+    if (error) toast.error(error.message); else { await refresh(qc); toast.success("Updated"); }
+  };
+  const del = async (r: Row) => {
+    if (!confirm(`"${r.data.t}" ko hamesha ke liye delete karein? (Hide karna safe hai)`)) return;
+    const { error } = await supabase.from("titles").delete().eq("slug", r.slug);
+    if (error) toast.error(error.message); else { await refresh(qc); toast.success("Deleted"); }
+  };
+  return (
+    <Card title="All Titles" desc={`${data.length} titles`} action={<button onClick={() => onEdit(null)} className={btn}>+ Add new</button>}>
+      <div className="mb-3 flex flex-wrap gap-2">
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search…" className={`${inp} max-w-xs`} />
+        <select value={type} onChange={(e) => setType(e.target.value)} className={`${inp} w-auto`}><option value="">All</option><option>Movie</option><option>Series</option><option>Anime</option><option value="hidden">Hidden</option></select>
+      </div>
+      {isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : (
+        <div className="divide-y divide-border">
+          {list.map((r) => (
+            <div key={r.slug} className="flex flex-wrap items-center gap-3 py-3">
+              <div className="h-16 w-11 flex-none overflow-hidden rounded" style={{ background: `linear-gradient(160deg,${r.data.c?.[0] ?? "#333"},${r.data.c?.[1] ?? "#111"})` }}>{r.data.poster && <img src={r.data.poster} alt="" className="h-full w-full object-cover" />}</div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold">{r.data.t} <span className="text-muted-foreground">({r.data.y})</span></p>
+                <p className="text-xs text-muted-foreground">{r.data.type} · {r.data.lang} · {r.clicks} views {r.hidden && <b className="ml-1 text-primary">· HIDDEN</b>}{r.data.featured && " · Featured"}{r.data.trending && " · Trending"}</p>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <button onClick={() => patch(r, { data: { ...r.data, trending: !r.data.trending } })} className={btn2} title="Trending">{r.data.trending ? "🔥" : "☆"}</button>
+                <button onClick={() => patch(r, { hidden: !r.hidden })} className={btn2}>{r.hidden ? "Show" : "Hide"}</button>
+                <button onClick={() => onEdit(r)} className={btn}>Edit</button>
+                <button onClick={() => del(r)} className={btn2} aria-label="Delete">🗑</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+export function Requests() {
+  const qc = useQueryClient();
+  const { data = [] } = useQuery(requestsQ);
+  const [f, setF] = useState("open");
+  const list = data.filter((x) => f === "all" || x.status === f);
+  const upd = async (id: string, status: string) => { const { error } = await supabase.from("requests").update({ status }).eq("id", id); if (error) toast.error(error.message); else qc.invalidateQueries({ queryKey: ["admin", "requests"] }); };
+  const del = async (id: string) => { const { error } = await supabase.from("requests").delete().eq("id", id); if (error) toast.error(error.message); else qc.invalidateQueries({ queryKey: ["admin", "requests"] }); };
+  return (
+    <Card title="Requests & Reports" desc="Visitors ki movie demands aur broken link reports" action={<select value={f} onChange={(e) => setF(e.target.value)} className={`${inp} w-auto`}><option value="open">Open</option><option value="done">Done</option><option value="all">All</option></select>}>
+      {list.length ? (
+        <ul className="divide-y divide-border">
+          {list.map((x) => (
+            <li key={x.id} className="flex flex-wrap items-start gap-3 py-3 text-sm">
+              <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${x.kind === "broken" ? "bg-primary text-primary-foreground" : "bg-accent text-accent-foreground"}`}>{x.kind === "broken" ? "Broken" : "Request"}</span>
+              <div className="min-w-0 flex-1"><p className="font-semibold">{x.title}</p>{x.message && <p className="text-muted-foreground">{x.message}</p>}<p className="text-xs text-muted-foreground">{new Date(x.created_at).toLocaleString("en-IN")}{x.contact && ` · ${x.contact}`}</p></div>
+              <div className="flex gap-1.5">{x.status === "open" ? <button onClick={() => upd(x.id, "done")} className={btn}>✓ Done</button> : <button onClick={() => upd(x.id, "open")} className={btn2}>Reopen</button>}<button onClick={() => del(x.id)} className={btn2} aria-label="Delete">🗑</button></div>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="text-sm text-muted-foreground">Yahan kuch nahi hai.</p>}
+    </Card>
+  );
+}
+
+function useSettingsForm() {
+  const qc = useQueryClient();
+  const { data } = useQuery(settingsQ);
+  const [s, setS] = useState<Settings | null>(null);
+  useEffect(() => { if (data) setS(data); }, [data]);
+  const save = async () => {
+    if (!s) return;
+    try { await saveSettings(s); await refresh(qc); toast.success("Save ho gaya — website par live!"); } catch (e) { toast.error(e instanceof Error ? e.message : "Save fail"); }
+  };
+  return { s, setS, save };
+}
+
+export function Ads() {
+  const { s, setS, save } = useSettingsForm();
+  if (!s) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  const slots: [keyof Settings["ads"]["slots"], string, string][] = [
+    ["top", "Header / Top Banner", "Har page ke upar, menu ke neeche"],
+    ["middle", "Content Ad", "Home rows ke beech aur movie details ke neeche"],
+    ["download", "Download Button Ad", "Official download buttons ke theek upar"],
+  ];
+  return (
+    <div className="space-y-5">
+      <Card title="Google AdSense" desc="Publisher ID dalte hi AdSense script poori site par lag jayegi (Auto Ads bhi chalenge).">
+        <Field label="Publisher ID" hint="Format: ca-pub-1234567890123456"><input value={s.ads.adsense} onChange={(e) => setS({ ...s, ads: { ...s.ads, adsense: e.target.value.trim() } })} placeholder="ca-pub-…" className={inp} /></Field>
+      </Card>
+      {slots.map(([k, t, d]) => (
+        <Card key={k} title={t} desc={d} action={<Toggle on={s.ads.slots[k].on} onChange={(v) => setS({ ...s, ads: { ...s.ads, slots: { ...s.ads.slots, [k]: { ...s.ads.slots[k], on: v } } } })} label={s.ads.slots[k].on ? "ON" : "OFF"} />}>
+          <Field label="Ad code" hint="AdSense unit, Adsterra, Monetag ya kisi bhi network ka HTML/script code paste karein"><textarea rows={5} value={s.ads.slots[k].code} onChange={(e) => setS({ ...s, ads: { ...s.ads, slots: { ...s.ads.slots, [k]: { ...s.ads.slots[k], code: e.target.value } } } })} className={`${inp} font-mono text-xs`} /></Field>
+        </Card>
+      ))}
+      <div className="flex justify-end"><button onClick={save} className={btn}>Save Ads</button></div>
+    </div>
+  );
+}
+
+export function SiteSettings() {
+  const { s, setS, save } = useSettingsForm();
+  if (!s) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  const soc = ["youtube", "instagram", "whatsapp", "facebook", "x"] as const;
+  return (
+    <div className="space-y-5">
+      <Card title="Telegram & Notice Bar">
+        <div className="grid gap-3">
+          <Field label="Telegram channel link" hint="Khali chhodne par Telegram button chhup jayega"><input value={s.telegram} onChange={(e) => setS({ ...s, telegram: e.target.value })} className={inp} /></Field>
+          <Field label="Notice bar text"><input value={s.notice} onChange={(e) => setS({ ...s, notice: e.target.value })} placeholder="Join our Telegram for daily updates!" className={inp} /></Field>
+          <Toggle on={s.noticeOn} onChange={(v) => setS({ ...s, noticeOn: v })} label="Notice bar dikhayein" />
+        </div>
+      </Card>
+      <Card title="Social Links">
+        <div className="grid gap-3 sm:grid-cols-2">{soc.map((k) => <Field key={k} label={k[0]!.toUpperCase() + k.slice(1)}><input value={s.socials[k] ?? ""} onChange={(e) => setS({ ...s, socials: { ...s.socials, [k]: e.target.value } })} placeholder="https://…" className={inp} /></Field>)}</div>
+      </Card>
+      <Card title="SEO & Google Tools">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Google Search Console code" hint="Sirf content=&quot;…&quot; wala code"><input value={s.seo.google ?? ""} onChange={(e) => setS({ ...s, seo: { ...s.seo, google: e.target.value.trim() } })} className={inp} /></Field>
+          <Field label="Bing verification code"><input value={s.seo.bing ?? ""} onChange={(e) => setS({ ...s, seo: { ...s.seo, bing: e.target.value.trim() } })} className={inp} /></Field>
+          <Field label="Google Analytics ID" hint="G-XXXXXXX"><input value={s.seo.ga ?? ""} onChange={(e) => setS({ ...s, seo: { ...s.seo, ga: e.target.value.trim() } })} className={inp} /></Field>
+          <Field label="Extra custom code" hint="Koi bhi extra script (chat widget, pixel, etc.)" className="sm:col-span-2"><textarea rows={4} value={s.seo.headCode ?? ""} onChange={(e) => setS({ ...s, seo: { ...s.seo, headCode: e.target.value } })} className={`${inp} font-mono text-xs`} /></Field>
+        </div>
+      </Card>
+      <div className="flex justify-end"><button onClick={save} className={btn}>Save Settings</button></div>
+    </div>
+  );
+}
+
+const PROVIDERS: [string, string, string][] = [
+  ["tmdb", "TMDB", "Movie/Anime ka poster, cast, story, OTT — themoviedb.org → Settings → API"],
+  ["omdb", "OMDb (IMDb rating)", "omdbapi.com → API Key (free)"],
+  ["youtube", "YouTube Data", "Google Cloud Console → YouTube Data API v3"],
+  ["custom", "Other / Custom", "Kisi bhi platform ki key yahan safe rakhein"],
+];
+
+export function ApiKeys() {
+  const qc = useQueryClient();
+  const { data = [] } = useQuery(keysQ);
+  const [form, setForm] = useState({ provider: "tmdb", label: "", key: "" });
+  const [show, setShow] = useState<Record<string, boolean>>({});
+  const add = async () => {
+    if (!form.key.trim()) return;
+    const { error } = await supabase.from("api_keys").insert({ provider: form.provider, label: form.label.trim(), key: form.key.trim() });
+    if (error) toast.error(error.message); else { setForm({ ...form, label: "", key: "" }); qc.invalidateQueries({ queryKey: ["admin", "keys"] }); toast.success("API key add ho gayi"); }
+  };
+  const upd = async (id: string, p: { active?: boolean }) => { await supabase.from("api_keys").update(p).eq("id", id); qc.invalidateQueries({ queryKey: ["admin", "keys"] }); };
+  const del = async (id: string) => { if (!confirm("Ye key delete karein?")) return; await supabase.from("api_keys").delete().eq("id", id); qc.invalidateQueries({ queryKey: ["admin", "keys"] }); };
+  return (
+    <div className="space-y-5">
+      <Card title="Add API Key" desc="Ek saath kai keys rakh sakte ho. Har provider ki pehli ON key use hoti hai — limit khatam ho to dusri ON kar do.">
+        <div className="grid gap-3 sm:grid-cols-[180px_1fr_1.5fr_auto] sm:items-end">
+          <Field label="Platform"><select value={form.provider} onChange={(e) => setForm({ ...form, provider: e.target.value })} className={inp}>{PROVIDERS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
+          <Field label="Name"><input value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="Main key" className={inp} /></Field>
+          <Field label="API key"><input value={form.key} onChange={(e) => setForm({ ...form, key: e.target.value })} className={inp} /></Field>
+          <button onClick={add} className={btn}>Add</button>
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">{PROVIDERS.find((p) => p[0] === form.provider)?.[2]}</p>
+      </Card>
+      <Card title="Saved Keys">
+        {data.length ? (
+          <ul className="divide-y divide-border">{data.map((k) => (
+            <li key={k.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
+              <span className="rounded bg-secondary px-2 py-0.5 text-xs font-bold uppercase">{k.provider}</span>
+              <span className="font-semibold">{k.label || "—"}</span>
+              <code className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{show[k.id] ? k.key : `${k.key.slice(0, 4)}••••••••${k.key.slice(-4)}`}</code>
+              <button onClick={() => setShow({ ...show, [k.id]: !show[k.id] })} className={btn2}>{show[k.id] ? "Hide" : "Show"}</button>
+              <Toggle on={k.active} onChange={(v) => upd(k.id, { active: v })} label={k.active ? "ON" : "OFF"} />
+              <button onClick={() => del(k.id)} className={btn2} aria-label="Delete">🗑</button>
+            </li>
+          ))}</ul>
+        ) : <p className="text-sm text-muted-foreground">Abhi koi key nahi. TMDB key add karein taaki auto-fill chale.</p>}
+      </Card>
+    </div>
+  );
+}
+
+export function Backup() {
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const exportAll = async () => {
+    const [t, s, r] = await Promise.all([supabase.from("titles").select("*"), supabase.from("site_settings").select("data").eq("id", 1).maybeSingle(), supabase.from("requests").select("*")]);
+    const blob = new Blob([JSON.stringify({ version: 1, exported: new Date().toISOString(), titles: t.data, settings: s.data?.data, requests: r.data }, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `movietub4u-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+  };
+  const importAll = async (f: File) => {
+    if (!confirm("Backup restore karein? Same slug wale titles overwrite ho jayenge.")) return;
+    setBusy(true);
+    try {
+      const j = JSON.parse(await f.text()) as { titles?: Row[]; settings?: unknown };
+      if (j.titles?.length) {
+        const { error } = await supabase.from("titles").upsert(j.titles.map((x) => ({ slug: x.slug, data: x.data as unknown as Json, hidden: x.hidden, sort: x.sort, clicks: x.clicks })));
+        if (error) throw error;
+      }
+      if (j.settings) await saveSettings(mergeSettings(j.settings));
+      await refresh(qc);
+      toast.success("Backup restore ho gaya");
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Galat file"); }
+    setBusy(false);
+  };
+  return (
+    <Card title="Backup & Restore" desc="Apna poora data (titles, settings, requests) ek file me download karein.">
+      <div className="flex flex-wrap gap-3">
+        <button onClick={exportAll} className={btn}>⬇ Download Backup</button>
+        <label className={`${btn2} cursor-pointer`}>{busy ? "Restoring…" : "⬆ Restore from file"}<input type="file" accept="application/json" className="hidden" onChange={(e) => e.target.files?.[0] && importAll(e.target.files[0])} /></label>
+      </div>
+    </Card>
+  );
+}

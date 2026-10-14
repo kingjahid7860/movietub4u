@@ -1,0 +1,179 @@
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
+import { AUDIOS, GENRES, slugify, type DlLink, type Episode, type Movie } from "@/lib/movies";
+import { omdbRating, tmdbDetails, tmdbSearch, type TmdbHit } from "@/lib/tmdb";
+import { activeKey, refresh, type Row } from "./data";
+import { Field, Toggle, btn, btn2, inp } from "./ui";
+
+const PALETTE: [string, string][] = [["#8a1020", "#16090c"], ["#0f4c7a", "#0a1622"], ["#5b1a7a", "#12081a"], ["#1c6b5a", "#071a16"], ["#8a5a00", "#1d1303"], ["#3a1a6b", "#0c0718"]];
+const blank = (): Movie => ({
+  slug: "", t: "", y: new Date().getFullYear(), type: "Movie", genres: [], lang: "Hindi", dur: "", cast: "", director: "",
+  rating: 0, ott: "", release: "", desc: "", c: PALETTE[Math.floor(Math.random() * PALETTE.length)]!, watch: [["Official Trailer", "https://www.youtube.com"]],
+});
+
+export function TitleEditor({ row, onDone }: { row: Row | null; onDone: () => void }) {
+  const qc = useQueryClient();
+  const [m, setM] = useState<Movie>(row?.data ?? blank());
+  const [hidden, setHidden] = useState(row?.hidden ?? false);
+  const [sort, setSort] = useState(row?.sort ?? 0);
+  const [q, setQ] = useState("");
+  const [hits, setHits] = useState<TmdbHit[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [bulk, setBulk] = useState({ s: 1, n: 12 });
+  const isNew = !row;
+  const set = <K extends keyof Movie>(k: K, v: Movie[K]) => setM((p) => ({ ...p, [k]: v }));
+  const links = m.links ?? [];
+  const eps = m.episodes ?? [];
+  const setLinks = (l: DlLink[]) => set("links", l);
+  const setEps = (e: Episode[]) => set("episodes", e);
+
+  const search = async () => {
+    if (!q.trim()) return;
+    const key = await activeKey("tmdb");
+    if (!key) { toast.error("Pehle 'API Keys' me TMDB key add karein"); return; }
+    setBusy(true);
+    try { setHits(await tmdbSearch(q, key)); } catch (e) { toast.error(e instanceof Error ? e.message : "Search fail"); }
+    setBusy(false);
+  };
+  const pick = async (h: TmdbHit) => {
+    const key = await activeKey("tmdb");
+    if (!key) return;
+    setBusy(true);
+    try {
+      const d = await tmdbDetails(h, key);
+      const omdb = d.imdb ? await activeKey("omdb") : null;
+      if (omdb && d.imdb) { const r = await omdbRating(d.imdb, omdb).catch(() => null); if (r) d.rating = r; }
+      setM((p) => ({ ...p, ...d, slug: isNew ? slugify(d.t ?? p.t, d.y) : p.slug }));
+      setHits([]);
+      toast.success("Details aa gayi! Ab links daal kar Save karein.");
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Fetch fail"); }
+    setBusy(false);
+  };
+
+  const save = async () => {
+    if (!m.t.trim()) { toast.error("Title zaroori hai"); return; }
+    const slug = (m.slug || slugify(m.t, m.y)).trim();
+    const data = { ...m, slug, links: links.filter((l) => l.url.trim()), episodes: eps };
+    setBusy(true);
+    const payload = { slug, data: data as unknown as Json, hidden, sort, updated_at: new Date().toISOString() };
+    const res = isNew ? await supabase.from("titles").insert(payload) : await supabase.from("titles").update(payload).eq("slug", row.slug);
+    setBusy(false);
+    if (res.error) { toast.error(res.error.code === "23505" ? "Ye slug pehle se hai, badal dein" : res.error.message); return; }
+    await refresh(qc);
+    toast.success(isNew ? "Title publish ho gaya!" : "Changes save ho gaye");
+    onDone();
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-display text-3xl tracking-wide">{isNew ? "Add New Title" : `Edit: ${row.data.t}`}</h2>
+        <div className="flex gap-2"><button onClick={onDone} className={btn2}>Cancel</button><button onClick={save} disabled={busy} className={btn}>{busy ? "Saving…" : isNew ? "Publish" : "Save"}</button></div>
+      </div>
+
+      <section className="rounded-xl border border-accent/40 bg-accent/5 p-4">
+        <p className="mb-2 text-sm font-semibold text-accent">⚡ Auto-fill from TMDB — sirf naam likho</p>
+        <div className="flex gap-2">
+          <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), search())} placeholder="e.g. Pushpa 2, Solo Leveling" className={inp} />
+          <button onClick={search} disabled={busy} className={btn}>Fetch</button>
+        </div>
+        {hits.length > 0 && (
+          <div className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-6">
+            {hits.map((h) => (
+              <button key={`${h.media}${h.id}`} onClick={() => pick(h)} className="text-left">
+                <div className="aspect-[2/3] overflow-hidden rounded-md bg-secondary">{h.poster && <img src={h.poster} alt="" className="h-full w-full object-cover" />}</div>
+                <p className="mt-1 truncate text-xs font-semibold">{h.title}</p>
+                <p className="text-[10px] uppercase text-muted-foreground">{h.media === "tv" ? "Series" : "Movie"} · {h.year}</p>
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <div className="grid gap-5 lg:grid-cols-[200px_1fr]">
+        <div className="space-y-2">
+          <div className="aspect-[2/3] overflow-hidden rounded-lg ring-1 ring-border" style={{ background: `linear-gradient(160deg,${m.c[0]},${m.c[1]})` }}>
+            {m.poster && <img src={m.poster} alt="" className="h-full w-full object-cover" />}
+          </div>
+          <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
+            <Toggle on={!hidden} onChange={(v) => setHidden(!v)} label={hidden ? "Hidden (draft)" : "Public"} />
+            <Toggle on={!!m.featured} onChange={(v) => set("featured", v)} label="Featured slider" />
+            <Toggle on={!!m.trending} onChange={(v) => set("trending", v)} label="Trending" />
+            <Toggle on={!!m.upcoming} onChange={(v) => set("upcoming", v)} label="Coming Soon" />
+          </div>
+          <Field label="Order" hint="Chhota number = pehle"><input type="number" value={sort} onChange={(e) => setSort(Number(e.target.value))} className={inp} /></Field>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Title *"><input value={m.t} onChange={(e) => set("t", e.target.value)} className={inp} /></Field>
+          <Field label="URL slug" hint={`/movie/${m.slug || slugify(m.t, m.y) || "…"}`}><input value={m.slug} onChange={(e) => set("slug", slugify(e.target.value))} disabled={!isNew} className={inp} /></Field>
+          <Field label="Type"><select value={m.type} onChange={(e) => set("type", e.target.value as Movie["type"])} className={inp}><option>Movie</option><option>Series</option><option>Anime</option></select></Field>
+          <Field label="Year"><input type="number" value={m.y} onChange={(e) => set("y", Number(e.target.value))} className={inp} /></Field>
+          <Field label="Language"><input value={m.lang} onChange={(e) => set("lang", e.target.value)} className={inp} /></Field>
+          <Field label="Genres" hint={`Comma se alag: ${GENRES.slice(0, 5).join(", ")}…`}><input value={m.genres.join(", ")} onChange={(e) => set("genres", e.target.value.split(",").map((x) => x.trim()).filter(Boolean))} className={inp} /></Field>
+          <Field label="Audio"><select value={m.audio ?? ""} onChange={(e) => setM((p) => { const { audio: _a, ...r } = p; return e.target.value ? { ...r, audio: e.target.value as NonNullable<Movie["audio"]> } : r; })} className={inp}><option value="">—</option>{AUDIOS.map((a) => <option key={a}>{a}</option>)}</select></Field>
+          <Field label="Quality"><input value={m.quality ?? ""} onChange={(e) => set("quality", e.target.value)} placeholder="1080p, 4K, 720p" className={inp} /></Field>
+          <Field label="Rating (out of 10)"><input type="number" step="0.1" min="0" max="10" value={m.rating} onChange={(e) => set("rating", Number(e.target.value))} className={inp} /></Field>
+          <Field label="Available On (OTT)"><input value={m.ott} onChange={(e) => set("ott", e.target.value)} placeholder="Netflix, Prime Video…" className={inp} /></Field>
+          <Field label="Duration / Episodes"><input value={m.dur} onChange={(e) => set("dur", e.target.value)} placeholder="2h 30m or 24 Episodes" className={inp} /></Field>
+          <Field label="Seasons"><input value={m.seasons ?? ""} onChange={(e) => set("seasons", e.target.value)} placeholder="2 Seasons" className={inp} /></Field>
+          <Field label="Release date"><input value={m.release} onChange={(e) => set("release", e.target.value)} placeholder="14 Feb 2026" className={inp} /></Field>
+          <Field label="Director"><input value={m.director} onChange={(e) => set("director", e.target.value)} className={inp} /></Field>
+          <Field label="Starcast" className="sm:col-span-2"><input value={m.cast} onChange={(e) => set("cast", e.target.value)} className={inp} /></Field>
+          <Field label="Story / Description" className="sm:col-span-2"><textarea rows={4} value={m.desc} onChange={(e) => set("desc", e.target.value)} className={inp} /></Field>
+          <Field label="Poster image URL"><input value={m.poster ?? ""} onChange={(e) => set("poster", e.target.value)} className={inp} /></Field>
+          <Field label="Backdrop image URL"><input value={m.backdrop ?? ""} onChange={(e) => set("backdrop", e.target.value)} className={inp} /></Field>
+          <Field label="Trailer URL (YouTube)" className="sm:col-span-2"><input value={m.trailer ?? ""} onChange={(e) => set("trailer", e.target.value)} className={inp} /></Field>
+        </div>
+      </div>
+
+      <section className="rounded-xl border border-border bg-card p-4">
+        <div className="mb-2 flex items-center justify-between">
+          <div><h3 className="font-semibold">Official Download / Watch Links</h3><p className="text-xs text-muted-foreground">Sirf official/legal links. Khali link website par nahi dikhega.</p></div>
+          <button onClick={() => setLinks([...links, { label: `Server ${links.length + 1}`, url: "", quality: "" }])} className={btn2}>+ Add link</button>
+        </div>
+        <Field label="Official App link (main button)"><input value={m.dl ?? ""} onChange={(e) => set("dl", e.target.value)} placeholder="https://…" className={inp} /></Field>
+        <div className="mt-3 space-y-2">
+          {links.map((l, i) => (
+            <div key={i} className="grid grid-cols-[1fr_90px_auto] gap-2 sm:grid-cols-[160px_1fr_110px_auto]">
+              <input value={l.label} onChange={(e) => setLinks(links.map((x, k) => (k === i ? { ...x, label: e.target.value } : x)))} placeholder="Label" className={inp} />
+              <input value={l.url} onChange={(e) => setLinks(links.map((x, k) => (k === i ? { ...x, url: e.target.value } : x)))} placeholder="https://…" className={`${inp} col-span-3 row-start-2 sm:col-span-1 sm:row-start-auto`} />
+              <select value={l.quality ?? ""} onChange={(e) => setLinks(links.map((x, k) => (k === i ? { ...x, quality: e.target.value } : x)))} className={inp}><option value="">Quality</option>{["480p", "720p", "1080p", "4K"].map((x) => <option key={x}>{x}</option>)}</select>
+              <button onClick={() => setLinks(links.filter((_, k) => k !== i))} className={btn2} aria-label="Remove link">✕</button>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {m.type !== "Movie" && (
+        <section className="rounded-xl border border-border bg-card p-4">
+          <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+            <div><h3 className="font-semibold">Episodes Manager</h3><p className="text-xs text-muted-foreground">{eps.length} episodes</p></div>
+            <div className="flex flex-wrap items-end gap-2">
+              <Field label="Season"><input type="number" min={1} value={bulk.s} onChange={(e) => setBulk({ ...bulk, s: Number(e.target.value) })} className={`${inp} w-20`} /></Field>
+              <Field label="Count"><input type="number" min={1} max={200} value={bulk.n} onChange={(e) => setBulk({ ...bulk, n: Number(e.target.value) })} className={`${inp} w-20`} /></Field>
+              <button onClick={() => { const have = new Set(eps.filter((e) => e.s === bulk.s).map((e) => e.e)); const add = Array.from({ length: bulk.n }, (_, i) => i + 1).filter((n) => !have.has(n)).map((n) => ({ s: bulk.s, e: n, title: `Episode ${n}`, url: "", audio: m.audio ?? "" })); setEps([...eps, ...add]); }} className={btn2}>+ Add bulk</button>
+            </div>
+          </div>
+          <div className="max-h-[420px] space-y-2 overflow-y-auto">
+            {[...eps].map((ep, i) => (
+              <div key={i} className="grid grid-cols-[52px_52px_1fr_auto] gap-2 sm:grid-cols-[60px_60px_1fr_1.4fr_130px_auto]">
+                <input type="number" value={ep.s} onChange={(e) => setEps(eps.map((x, k) => (k === i ? { ...x, s: Number(e.target.value) } : x)))} className={inp} aria-label="Season" />
+                <input type="number" value={ep.e} onChange={(e) => setEps(eps.map((x, k) => (k === i ? { ...x, e: Number(e.target.value) } : x)))} className={inp} aria-label="Episode" />
+                <input value={ep.title} onChange={(e) => setEps(eps.map((x, k) => (k === i ? { ...x, title: e.target.value } : x)))} placeholder="Title" className={inp} />
+                <input value={ep.url ?? ""} onChange={(e) => setEps(eps.map((x, k) => (k === i ? { ...x, url: e.target.value } : x)))} placeholder="Official link" className={`${inp} col-span-3 row-start-2 sm:col-span-1 sm:row-start-auto`} />
+                <input value={ep.audio ?? ""} onChange={(e) => setEps(eps.map((x, k) => (k === i ? { ...x, audio: e.target.value } : x)))} placeholder="Audio" className={`${inp} hidden sm:block`} />
+                <button onClick={() => setEps(eps.filter((_, k) => k !== i))} className={btn2} aria-label="Remove episode">✕</button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <div className="flex justify-end gap-2"><button onClick={onDone} className={btn2}>Cancel</button><button onClick={save} disabled={busy} className={btn}>{busy ? "Saving…" : isNew ? "Publish" : "Save"}</button></div>
+    </div>
+  );
+}

@@ -1,0 +1,85 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import logo from "@/assets/m4u-logo.png";
+import { useAuth } from "@/lib/auth";
+import { supabase } from "@/integrations/supabase/client";
+import { TitleEditor } from "@/components/admin/TitleEditor";
+import { Ads, ApiKeys, Backup, Dashboard, Requests, SiteSettings, TitlesList } from "@/components/admin/Panels";
+import type { Row } from "@/components/admin/data";
+
+type O = string | undefined;
+export const Route = createFileRoute("/_authenticated/m4u-admin")({
+  validateSearch: (s: Record<string, unknown>): { tab?: O } => ({ tab: typeof s["tab"] === "string" ? s["tab"] : undefined }),
+  head: () => ({
+    meta: [
+      { title: "Admin Panel – movietub4u" },
+      { name: "description", content: "movietub4u control panel." },
+      { property: "og:title", content: "Admin – movietub4u" },
+      { property: "og:description", content: "movietub4u control panel." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
+  component: Admin,
+});
+
+const TABS: [string, string, string][] = [
+  ["dashboard", "Dashboard", "◧"], ["titles", "Movies & Anime", "▤"], ["requests", "Requests", "✉"],
+  ["ads", "Ads & Earning", "₹"], ["settings", "Site Settings", "⚙"], ["keys", "API Keys", "⚿"], ["backup", "Backup", "⛁"],
+];
+
+function Admin() {
+  const { user, isAdmin, ready } = useAuth();
+  const { tab = "dashboard" } = Route.useSearch();
+  const nav = Route.useNavigate();
+  const [edit, setEdit] = useState<Row | null | undefined>(undefined);
+  const go = (t: string) => { if (t === "new") { setEdit(null); nav({ search: { tab: "titles" } }); } else { setEdit(undefined); nav({ search: { tab: t } }); } };
+
+  if (!ready) return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Loading…</div>;
+  if (!isAdmin) {
+    return (
+      <div className="flex min-h-screen items-center justify-center px-4">
+        <div className="max-w-sm text-center">
+          <h1 className="font-display text-5xl">Access Denied</h1>
+          <p className="mt-2 text-sm text-muted-foreground">Ye account ({user?.email}) admin nahi hai.</p>
+          <Link to="/" className="mt-5 inline-block rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground">Home</Link>
+        </div>
+      </div>
+    );
+  }
+  const label = TABS.find((t) => t[0] === tab)?.[1] ?? "Dashboard";
+  return (
+    <div className="min-h-screen bg-background lg:grid lg:grid-cols-[230px_1fr]">
+      <aside className="sticky top-0 z-30 border-b border-border bg-card lg:h-screen lg:border-b-0 lg:border-r">
+        <div className="flex items-center gap-2 px-4 py-3 lg:py-5">
+          <img src={logo} alt="" className="h-8 w-8 rounded-md" />
+          <div className="flex-1"><p className="font-display text-xl leading-none tracking-wider">movie<span className="text-primary">tub</span><span className="text-accent">4u</span></p><p className="text-[10px] uppercase tracking-widest text-muted-foreground">Control Panel</p></div>
+          <Link to="/" className="text-xs text-muted-foreground hover:text-foreground lg:hidden">View site ↗</Link>
+        </div>
+        <nav className="no-scrollbar flex gap-1 overflow-x-auto px-2 pb-2 lg:flex-col lg:px-3">
+          {TABS.map(([k, l, i]) => (
+            <button key={k} onClick={() => go(k)} className={`flex flex-none items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm font-semibold ${tab === k ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}>
+              <span className="w-4 text-center">{i}</span>{l}
+            </button>
+          ))}
+        </nav>
+        <div className="hidden space-y-2 px-4 pt-6 text-xs text-muted-foreground lg:block">
+          <p className="truncate">{user?.email}</p>
+          <Link to="/" className="block hover:text-foreground">View website ↗</Link>
+          <button onClick={() => supabase.auth.signOut()} className="hover:text-foreground">Logout</button>
+        </div>
+      </aside>
+      <main className="mx-auto w-full max-w-6xl p-4 sm:p-6">
+        {!(tab === "titles" && edit !== undefined) && <h1 className="mb-5 font-display text-4xl tracking-wide">{label}</h1>}
+        {tab === "dashboard" && <Dashboard go={go} />}
+        {tab === "titles" && (edit !== undefined ? <TitleEditor key={edit?.slug ?? "new"} row={edit} onDone={() => setEdit(undefined)} /> : <TitlesList onEdit={setEdit} />)}
+        {tab === "requests" && <Requests />}
+        {tab === "ads" && <Ads />}
+        {tab === "settings" && <SiteSettings />}
+        {tab === "keys" && <ApiKeys />}
+        {tab === "backup" && <Backup />}
+      </main>
+    </div>
+  );
+}

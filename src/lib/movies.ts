@@ -4,7 +4,16 @@ export type Movie = {
   dur: string; cast: string; director: string; rating: number; ott: string; release: string;
   desc: string; c: [string, string]; watch: [string, string][]; dl?: string; trending?: boolean; featured?: boolean;
   audio?: "Hindi Dubbed" | "Dual Audio" | "Subbed"; quality?: string; seasons?: string; upcoming?: boolean;
+  poster?: string; backdrop?: string; trailer?: string; tmdb?: number; imdb?: string;
+  links?: DlLink[]; episodes?: Episode[];
 };
+// Official/legal links only (own app, OTT pages). Empty URLs are never shown.
+export type DlLink = { label: string; url: string; quality?: string };
+export type Episode = { s: number; e: number; title: string; url?: string; audio?: string };
+export const visibleLinks = (m: Pick<Movie, "dl" | "links">): DlLink[] => [
+  ...(m.dl ? [{ label: "Official App", url: m.dl }] : []),
+  ...(m.links ?? []).filter((l) => /^https?:\/\//.test(l.url.trim())),
+];
 
 const yt = "https://www.youtube.com";
 export const MOVIES: Movie[] = [
@@ -30,13 +39,33 @@ export const MOVIES: Movie[] = [
 ];
 
 export const GENRES = ["Action", "Comedy", "Drama", "Thriller", "Horror", "Romance", "Sci-Fi", "Crime", "Mystery", "Family", "Fantasy"];
-export const LANGS = [...new Set(MOVIES.map((m) => m.lang))];
-export const YEARS = [...new Set(MOVIES.map((m) => m.y))].sort((a, b) => b - a);
+export const langsOf = (l: Movie[]) => [...new Set(l.map((m) => m.lang))];
+export const yearsOf = (l: Movie[]) => [...new Set(l.map((m) => m.y))].sort((a, b) => b - a);
 export const grad = (m: Movie) => `linear-gradient(160deg,${m.c[0]} 0%,${m.c[1]} 85%)`;
-export const similar = (m: Movie, n = 6) =>
-  MOVIES.filter((x) => x.slug !== m.slug)
+export const similar = (m: Movie, list: Movie[], n = 6) =>
+  list.filter((x) => x.slug !== m.slug)
     .map((x) => ({ x, s: x.genres.filter((g) => m.genres.includes(g)).length + (x.lang === m.lang ? 0.5 : 0) }))
     .sort((a, b) => b.s - a.s).slice(0, n).map((r) => r.x);
 export const AUDIOS = ["Hindi Dubbed", "Dual Audio", "Subbed"] as const;
 export const TELEGRAM_URL = "https://t.me/movietub4u";
-export const trailerUrl = (m: Movie) => `https://www.youtube.com/results?search_query=${encodeURIComponent(`${m.t} ${m.y} official trailer`)}`;
+export const trailerUrl = (m: Movie) => m.trailer || `https://www.youtube.com/results?search_query=${encodeURIComponent(`${m.t} ${m.y} official trailer`)}`;
+
+export type AdSlotCfg = { on: boolean; code: string };
+export type Settings = {
+  telegram: string; notice: string; noticeOn: boolean;
+  socials: { youtube?: string; instagram?: string; whatsapp?: string; facebook?: string; x?: string };
+  ads: { adsense: string; slots: { top: AdSlotCfg; middle: AdSlotCfg; download: AdSlotCfg } };
+  seo: { google?: string; bing?: string; ga?: string; headCode?: string };
+};
+export const DEFAULT_SETTINGS: Settings = {
+  telegram: TELEGRAM_URL, notice: "", noticeOn: false, socials: {},
+  ads: { adsense: "", slots: { top: { on: false, code: "" }, middle: { on: false, code: "" }, download: { on: false, code: "" } } },
+  seo: {},
+};
+export const mergeSettings = (d: unknown): Settings => {
+  const x = (d ?? {}) as Partial<Settings>;
+  const slots = { ...DEFAULT_SETTINGS.ads.slots, ...(x.ads?.slots ?? {}) };
+  return { ...DEFAULT_SETTINGS, ...x, socials: { ...(x.socials ?? {}) }, seo: { ...(x.seo ?? {}) }, ads: { adsense: x.ads?.adsense ?? "", slots } };
+};
+export const slugify = (t: string, y?: number) =>
+  `${t}${y ? ` ${y}` : ""}`.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);

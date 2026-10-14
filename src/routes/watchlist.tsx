@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Shell } from "@/components/Shell";
 import { PosterCard } from "@/components/Poster";
-import { MOVIES } from "@/lib/movies";
+import { useCatalog } from "@/lib/catalog";
 import { useWatchlist } from "@/lib/watchlist";
 
 export const Route = createFileRoute("/watchlist")({
@@ -21,6 +21,7 @@ export const Route = createFileRoute("/watchlist")({
 
 function Watchlist() {
   const { list } = useWatchlist();
+  const { titles: MOVIES } = useCatalog();
   const items = list.map((s) => MOVIES.find((m) => m.slug === s)).filter((m) => !!m);
   return (
     <Shell>
