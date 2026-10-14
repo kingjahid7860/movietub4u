@@ -19,6 +19,7 @@ import { Route as DmcaRouteImport } from './routes/dmca'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RequestRouteImport } from './routes/request'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as WatchlistRouteImport } from './routes/watchlist'
 import { Route as AuthenticatedM4uAdminRouteImport } from './routes/_authenticated/m4u-admin'
 import { Route as MovieSlugRouteImport } from './routes/movie.$slug'
@@ -72,6 +73,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WatchlistRoute = WatchlistRouteImport.update({
   id: '/watchlist',
   path: '/watchlist',
@@ -98,6 +104,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/request': typeof RequestRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/watchlist': typeof WatchlistRoute
   '/m4u-admin': typeof AuthenticatedM4uAdminRoute
   '/movie/$slug': typeof MovieSlugRoute
@@ -112,6 +119,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/request': typeof RequestRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/watchlist': typeof WatchlistRoute
   '/m4u-admin': typeof AuthenticatedM4uAdminRoute
   '/movie/$slug': typeof MovieSlugRoute
@@ -128,6 +136,7 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/request': typeof RequestRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/watchlist': typeof WatchlistRoute
   '/_authenticated/m4u-admin': typeof AuthenticatedM4uAdminRoute
   '/movie/$slug': typeof MovieSlugRoute
@@ -144,6 +153,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/request'
     | '/reset-password'
+    | '/sitemap.xml'
     | '/watchlist'
     | '/m4u-admin'
     | '/movie/$slug'
@@ -158,6 +168,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/request'
     | '/reset-password'
+    | '/sitemap.xml'
     | '/watchlist'
     | '/m4u-admin'
     | '/movie/$slug'
@@ -173,6 +184,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/request'
     | '/reset-password'
+    | '/sitemap.xml'
     | '/watchlist'
     | '/_authenticated/m4u-admin'
     | '/movie/$slug'
@@ -189,6 +201,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   RequestRoute: typeof RequestRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   WatchlistRoute: typeof WatchlistRoute
   MovieSlugRoute: typeof MovieSlugRoute
 }
@@ -265,6 +278,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/watchlist': {
       id: '/watchlist'
       path: '/watchlist'
@@ -311,6 +331,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   RequestRoute: RequestRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   WatchlistRoute: WatchlistRoute,
   MovieSlugRoute: MovieSlugRoute,
 }
