@@ -9,6 +9,10 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { Toaster } from "@/components/ui/sonner";
+import { HtmlCode } from "@/components/AdSlot";
+import { catalogQuery, useCatalog } from "@/lib/catalog";
+import { supabase } from "@/integrations/supabase/client";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -74,8 +78,15 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
+  loader: async ({ context }) => {
+    const c = await context.queryClient.ensureQueryData(catalogQuery);
+    return { seo: c.settings.seo, adsense: c.settings.ads.adsense };
+  },
+  head: ({ loaderData }) => ({
     meta: [
+      ...(loaderData?.seo.google ? [{ name: "google-site-verification", content: loaderData.seo.google }] : []),
+      ...(loaderData?.seo.bing ? [{ name: "msvalidate.01", content: loaderData.seo.bing }] : []),
+      ...(loaderData?.adsense ? [{ name: "google-adsense-account", content: loaderData.adsense }] : []),
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "theme-color", content: "#141218" },
@@ -96,6 +107,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", type: "image/png", href: "/favicon.png" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
       { rel: "manifest", href: "/manifest.webmanifest" },
+    ],
+    scripts: [
+      ...(loaderData?.adsense ? [{ async: true, src: `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(loaderData.adsense)}`, crossOrigin: "anonymous" as const }] : []),
+      ...(loaderData?.seo.ga ? [{ async: true, src: `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(loaderData.seo.ga)}` }, { children: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config',${JSON.stringify(loaderData.seo.ga)});` }] : []),
     ],
   }),
   shellComponent: RootShell,
@@ -118,13 +133,29 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+function ExtraHead() {
+  const { settings } = useCatalog();
+  return settings.seo.headCode ? <HtmlCode html={settings.seo.headCode} /> : null;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      router.invalidate();
+      if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
+    });
+    return () => data.subscription.unsubscribe();
+  }, [router, queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
+      <ExtraHead />
+      <Toaster />
     </QueryClientProvider>
   );
 }
