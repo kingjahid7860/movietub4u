@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 
-export function Shell({ children, q = "" }: { children: ReactNode; q?: string }) {
+export function Shell({ children, q = "" }: { children: ReactNode; q?: string | undefined }) {
   const [v, setV] = useState(q);
   const nav = useNavigate();
   const go = () => nav({ to: "/", search: { q: v.trim() || undefined, c: undefined } });

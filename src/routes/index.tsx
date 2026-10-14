@@ -6,8 +6,8 @@ type S = { q?: string | undefined; c?: string | undefined };
 
 export const Route = createFileRoute("/")({
   validateSearch: (s: Record<string, unknown>): S => ({
-    q: typeof s.q === "string" ? s.q : undefined,
-    c: typeof s.c === "string" ? s.c : undefined,
+    q: typeof s["q"] === "string" ? s["q"] : undefined,
+    c: typeof s["c"] === "string" ? s["c"] : undefined,
   }),
   head: () => ({
     meta: [
