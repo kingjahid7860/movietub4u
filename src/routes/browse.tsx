@@ -1,0 +1,60 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Shell } from "@/components/Shell";
+import { PosterCard } from "@/components/Poster";
+import { GENRES, LANGS, MOVIES, YEARS } from "@/lib/movies";
+
+type O = string | undefined;
+type S = { q?: O; type?: O; genre?: O; lang?: O; year?: O; sort?: O };
+const str = (v: unknown) => (typeof v === "string" && v ? v : typeof v === "number" ? String(v) : undefined);
+
+export const Route = createFileRoute("/browse")({
+  validateSearch: (s: Record<string, unknown>): S => ({ q: str(s["q"]), type: str(s["type"]), genre: str(s["genre"]), lang: str(s["lang"]), year: str(s["year"]), sort: str(s["sort"]) }),
+  head: () => ({
+    meta: [
+      { title: "Browse Movies & Web Series by Genre, Language, Year | movietub4u" },
+      { name: "description", content: "movietub4u par Hindi, Tamil, Telugu, Malayalam, Punjabi aur English movies aur web series ko genre, language aur year se filter karein." },
+      { property: "og:title", content: "Browse Movies & Web Series | movietub4u" },
+      { property: "og:description", content: "Genre, language aur year ke hisaab se movies dhundhein." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: Browse,
+});
+
+function Browse() {
+  const s = Route.useSearch();
+  const nav = Route.useNavigate();
+  const set = (k: keyof S, v: string) => nav({ search: (p) => ({ ...p, [k]: v || undefined }) });
+  let list = MOVIES.filter((m) =>
+    (!s.q || `${m.t} ${m.cast} ${m.director}`.toLowerCase().includes(s.q.toLowerCase())) &&
+    (!s.type || m.type === s.type) && (!s.genre || m.genres.includes(s.genre)) &&
+    (!s.lang || m.lang === s.lang) && (!s.year || String(m.y) === s.year));
+  list = [...list].sort((a, b) => (s.sort === "rating" ? b.rating - a.rating : s.sort === "az" ? a.t.localeCompare(b.t) : b.y - a.y));
+  const title = s.q ? `Results for “${s.q}”` : s.genre ? `${s.genre} ${s.type === "Series" ? "Series" : "Movies"}` : s.type === "Series" ? "Web Series" : s.type === "Movie" ? "Movies" : "All Titles";
+  const sel = "rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground";
+  return (
+    <Shell q={s.q}>
+      <div className="pb-4 pt-8">
+        <h1 className="font-display text-5xl tracking-wide">{title}</h1>
+        <p className="text-sm text-muted-foreground">{list.length} titles</p>
+      </div>
+      <div className="sticky top-[65px] z-20 -mx-4 flex flex-wrap gap-2 border-y border-border bg-background/90 px-4 py-3 backdrop-blur">
+        <select aria-label="Type" className={sel} value={s.type ?? ""} onChange={(e) => set("type", e.target.value)}><option value="">All types</option><option value="Movie">Movies</option><option value="Series">Series</option></select>
+        <select aria-label="Genre" className={sel} value={s.genre ?? ""} onChange={(e) => set("genre", e.target.value)}><option value="">All genres</option>{GENRES.map((g) => <option key={g}>{g}</option>)}</select>
+        <select aria-label="Language" className={sel} value={s.lang ?? ""} onChange={(e) => set("lang", e.target.value)}><option value="">All languages</option>{LANGS.map((g) => <option key={g}>{g}</option>)}</select>
+        <select aria-label="Year" className={sel} value={s.year ?? ""} onChange={(e) => set("year", e.target.value)}><option value="">All years</option>{YEARS.map((g) => <option key={g}>{g}</option>)}</select>
+        <select aria-label="Sort" className={`${sel} ml-auto`} value={s.sort ?? ""} onChange={(e) => set("sort", e.target.value)}><option value="">Newest</option><option value="rating">Top rated</option><option value="az">A–Z</option></select>
+      </div>
+      {list.length ? (
+        <div className="grid grid-cols-2 gap-5 py-6 sm:grid-cols-4 lg:grid-cols-6">{list.map((m) => <PosterCard key={m.slug} m={m} />)}</div>
+      ) : (
+        <div className="py-20 text-center">
+          <p className="text-lg font-semibold">Koi title nahi mila</p>
+          <p className="mt-1 text-sm text-muted-foreground">Filters badal kar ya dusra naam search karke dekhein.</p>
+          <Link to="/browse" className="mt-4 inline-block rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground">Clear filters</Link>
+        </div>
+      )}
+    </Shell>
+  );
+}
