@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
+import { TELEGRAM_URL } from "@/lib/movies";
 import logo from "@/assets/m4u-logo.png";
 
 export function Shell({ children, q = "" }: { children: ReactNode; q?: string | undefined }) {
@@ -18,6 +19,7 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
             <Link to="/" className="text-muted-foreground hover:text-foreground" activeOptions={{ exact: true }} activeProps={{ className: "text-foreground" }}>Home</Link>
             <Link to="/browse" search={{ type: "Movie" }} className="text-muted-foreground hover:text-foreground">Movies</Link>
             <Link to="/browse" search={{ type: "Series" }} className="text-muted-foreground hover:text-foreground">Web Series</Link>
+            <Link to="/browse" search={{ type: "Anime" }} className="text-muted-foreground hover:text-foreground">Anime</Link>
             <Link to="/watchlist" className="text-muted-foreground hover:text-foreground" activeProps={{ className: "text-foreground" }}>Watchlist</Link>
           </nav>
           <form onSubmit={go} className="ml-auto flex min-w-0 flex-1 sm:max-w-xs">
@@ -28,6 +30,10 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4">{children}</main>
+      <a href={TELEGRAM_URL} target="_blank" rel="noopener" aria-label="Join our Telegram channel" className="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full bg-tg px-4 py-3 text-sm font-bold text-primary-foreground shadow-lg hover:opacity-90">
+        <svg viewBox="0 0 24 24" className="h-5 w-5 fill-current" aria-hidden><path d="M9.8 15.6 9.4 20c.6 0 .9-.3 1.2-.6l2.9-2.8 6 4.4c1.1.6 1.9.3 2.2-1L24 3.6c.4-1.6-.6-2.3-1.7-1.9L1.2 9.9c-1.5.6-1.5 1.5-.3 1.9l5.4 1.7L18.9 5.6c.6-.4 1.1-.2.7.2"/></svg>
+        Join Telegram
+      </a>
       <footer className="mt-12 border-t border-border bg-card">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-3">
           <div>

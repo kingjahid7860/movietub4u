@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { AdSlot } from "@/components/AdSlot";
 import { Shell } from "@/components/Shell";
 import { PosterArt, Row } from "@/components/Poster";
-import { GENRES, MOVIES, grad } from "@/lib/movies";
+import { GENRES, MOVIES, grad, trailerUrl } from "@/lib/movies";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -25,8 +26,9 @@ function Index() {
   const [i, setI] = useState(0);
   useEffect(() => { const t = setInterval(() => setI((x) => (x + 1) % feat.length), 6000); return () => clearInterval(t); }, [feat.length]);
   const m = feat[i]!;
-  const latest = [...MOVIES].sort((a, b) => b.y - a.y);
-  const top = [...MOVIES].sort((a, b) => b.rating - a.rating).slice(0, 10);
+  const out = MOVIES.filter((x) => !x.upcoming);
+  const latest = [...out].sort((a, b) => b.y - a.y);
+  const top = [...out].sort((a, b) => b.rating - a.rating).slice(0, 10);
   return (
     <Shell>
       <h1 className="sr-only">movietub4u – Latest Movies aur Web Series</h1>
@@ -40,7 +42,7 @@ function Index() {
             <p className="mt-4 max-w-lg text-foreground/90">{m.desc}</p>
             <div className="mt-6 flex gap-3">
               <Link to="/movie/$slug" params={{ slug: m.slug }} className="rounded-md bg-primary px-6 py-3 font-semibold text-primary-foreground hover:opacity-90">View Details</Link>
-              <a href={m.watch[0]?.[1]} target="_blank" rel="noopener" className="rounded-md border border-border bg-background/40 px-6 py-3 font-semibold hover:bg-background/70">▶ Trailer</a>
+              <a href={trailerUrl(m)} target="_blank" rel="noopener" className="rounded-md border border-border bg-background/40 px-6 py-3 font-semibold hover:bg-background/70">▶ Trailer</a>
             </div>
             <div className="mt-6 flex gap-2">
               {feat.map((f, k) => <button key={f.slug} aria-label={f.t} onClick={() => setI(k)} className={`h-1.5 rounded-full transition-all ${k === i ? "w-8 bg-primary" : "w-4 bg-foreground/30"}`} />)}
@@ -50,6 +52,7 @@ function Index() {
         </div>
       </section>
 
+      <AdSlot />
       <Row title="Trending Now" items={MOVIES.filter((x) => x.trending)} />
       <section className="py-6">
         <h2 className="mb-3 flex items-center gap-2 font-display text-2xl tracking-wide"><span className="h-5 w-1 rounded bg-primary" />Top 10 This Week</h2>
@@ -65,8 +68,11 @@ function Index() {
           ))}
         </ol>
       </section>
+      <Row title="Anime – Hindi Dubbed & Subbed" items={out.filter((x) => x.type === "Anime")} />
       <Row title="Latest Releases" items={latest} />
-      <Row title="Web Series" items={MOVIES.filter((x) => x.type === "Series")} />
+      <AdSlot />
+      <Row title="Coming Soon" items={MOVIES.filter((x) => x.upcoming)} />
+      <Row title="Web Series" items={out.filter((x) => x.type === "Series")} />
       <Row title="South Indian Hits" items={MOVIES.filter((x) => ["Tamil", "Telugu", "Malayalam", "Kannada"].includes(x.lang))} />
 
       <section className="py-6">

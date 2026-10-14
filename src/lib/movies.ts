@@ -1,8 +1,9 @@
 // Sample catalog. "dl" is only for an official/legal download link (e.g. the official app).
 export type Movie = {
-  slug: string; t: string; y: number; type: "Movie" | "Series"; genres: string[]; lang: string;
+  slug: string; t: string; y: number; type: "Movie" | "Series" | "Anime"; genres: string[]; lang: string;
   dur: string; cast: string; director: string; rating: number; ott: string; release: string;
   desc: string; c: [string, string]; watch: [string, string][]; dl?: string; trending?: boolean; featured?: boolean;
+  audio?: "Hindi Dubbed" | "Dual Audio" | "Subbed"; quality?: string; seasons?: string; upcoming?: boolean;
 };
 
 const yt = "https://www.youtube.com";
@@ -19,9 +20,16 @@ export const MOVIES: Movie[] = [
   { slug: "lallu-ki-dukaan-2026", t: "Lallu Ki Dukaan", y: 2026, type: "Movie", genres: ["Comedy", "Family"], lang: "Hindi", dur: "2h 01m", cast: "Pankaj Mishra, Ritu Sharma", director: "Amar Kaushik", rating: 7.1, ott: "ZEE5", release: "17 Jan 2026", desc: "A small-town shopkeeper accidentally becomes a viral star and has to keep the act going.", c: ["#7a6a12", "#1a1604"], watch: [["Official Trailer", yt]] },
   { slug: "red-sand-2025", t: "Red Sand", y: 2025, type: "Movie", genres: ["Action", "Drama"], lang: "Kannada", dur: "2h 36m", cast: "Yash Gowda, Rachana Shetty", director: "Prashanth Raj", rating: 7.7, ott: "Prime Video", release: "5 Dec 2025", desc: "A mine worker rises against the syndicate that buried his village under red dust.", c: ["#9a2f12", "#200a04"], watch: [["Official Trailer", yt]] },
   { slug: "quiet-house-s01", t: "The Quiet House", y: 2025, type: "Series", genres: ["Horror", "Mystery"], lang: "English", dur: "7 Episodes", cast: "Emma Hart, Lucas Reid", director: "Mara Quinn", rating: 7.4, ott: "Netflix", release: "24 Oct 2025", desc: "A family moves into a silent countryside home where every sound has a price.", c: ["#3a2a4a", "#0d0911"], watch: [["Official Trailer", yt]] },
+  { slug: "solo-leveling", t: "Solo Leveling", y: 2024, type: "Anime", genres: ["Action", "Fantasy"], lang: "Japanese", dur: "25 Episodes", seasons: "2 Seasons", cast: "Taito Ban, Genta Nakamura", director: "Shunsuke Nakashige", rating: 8.3, ott: "Crunchyroll", release: "7 Jan 2024", desc: "The world's weakest hunter gains a mysterious power that lets him level up without limit.", c: ["#1d3a8a", "#070b1c"], watch: [["Official Trailer", yt]], audio: "Hindi Dubbed", quality: "1080p", trending: true, featured: true },
+  { slug: "demon-slayer", t: "Demon Slayer", y: 2019, type: "Anime", genres: ["Action", "Fantasy"], lang: "Japanese", dur: "63 Episodes", seasons: "4 Seasons", cast: "Natsuki Hanae, Akari Kito", director: "Haruo Sotozaki", rating: 8.6, ott: "Crunchyroll", release: "6 Apr 2019", desc: "Tanjiro becomes a demon slayer to avenge his family and cure his sister Nezuko.", c: ["#7a1030", "#14060a"], watch: [["Official Trailer", yt]], audio: "Hindi Dubbed", quality: "1080p", trending: true },
+  { slug: "jujutsu-kaisen", t: "Jujutsu Kaisen", y: 2020, type: "Anime", genres: ["Action", "Horror"], lang: "Japanese", dur: "47 Episodes", seasons: "2 Seasons", cast: "Junya Enoki, Yuichi Nakamura", director: "Sunghoo Park", rating: 8.5, ott: "Crunchyroll", release: "3 Oct 2020", desc: "A student swallows a cursed finger and joins a secret school of sorcerers.", c: ["#3a1a6b", "#0c0718"], watch: [["Official Trailer", yt]], audio: "Dual Audio", quality: "1080p", trending: true },
+  { slug: "attack-on-titan", t: "Attack on Titan", y: 2013, type: "Anime", genres: ["Action", "Drama"], lang: "Japanese", dur: "94 Episodes", seasons: "4 Seasons", cast: "Yuki Kaji, Yui Ishikawa", director: "Tetsuro Araki", rating: 9.1, ott: "Netflix", release: "7 Apr 2013", desc: "Humanity lives behind walls to survive giant Titans, until the walls fall.", c: ["#5a3a1a", "#140c05"], watch: [["Official Trailer", yt]], audio: "Subbed", quality: "1080p" },
+  { slug: "one-piece", t: "One Piece", y: 1999, type: "Anime", genres: ["Action", "Comedy"], lang: "Japanese", dur: "1100+ Episodes", seasons: "20+ Arcs", cast: "Mayumi Tanaka, Kazuya Nakai", director: "Eiichiro Oda", rating: 9.0, ott: "Netflix", release: "20 Oct 1999", desc: "Monkey D. Luffy sails the seas with his crew to find the legendary One Piece treasure.", c: ["#b5451b", "#200a04"], watch: [["Official Trailer", yt]], audio: "Hindi Dubbed", quality: "1080p" },
+  { slug: "doraemon-movie-2026", t: "Doraemon: Nobita's Art World", y: 2026, type: "Anime", genres: ["Family", "Comedy"], lang: "Japanese", dur: "1h 50m", cast: "Wasabi Mizuta, Megumi Ohara", director: "Yukiyo Teramoto", rating: 7.3, ott: "JioHotstar", release: "Coming Soon", desc: "Nobita and Doraemon step inside a painting and discover a hidden kingdom.", c: ["#1a6b9a", "#06121c"], watch: [["Official Trailer", yt]], audio: "Hindi Dubbed", upcoming: true },
+  { slug: "raakh-2026", t: "Raakh", y: 2026, type: "Movie", genres: ["Action", "Thriller"], lang: "Hindi", dur: "2h 30m", cast: "Ranveer Malhotra, Tara Joshi", director: "Kabir Anand", rating: 0, ott: "Theatres", release: "Coming Soon", desc: "A fire-fighter uncovers the arson ring that burned his city.", c: ["#8a3010", "#180804"], watch: [["Official Teaser", yt]], upcoming: true },
 ];
 
-export const GENRES = ["Action", "Comedy", "Drama", "Thriller", "Horror", "Romance", "Sci-Fi", "Crime", "Mystery", "Family"];
+export const GENRES = ["Action", "Comedy", "Drama", "Thriller", "Horror", "Romance", "Sci-Fi", "Crime", "Mystery", "Family", "Fantasy"];
 export const LANGS = [...new Set(MOVIES.map((m) => m.lang))];
 export const YEARS = [...new Set(MOVIES.map((m) => m.y))].sort((a, b) => b - a);
 export const grad = (m: Movie) => `linear-gradient(160deg,${m.c[0]} 0%,${m.c[1]} 85%)`;
@@ -29,3 +37,6 @@ export const similar = (m: Movie, n = 6) =>
   MOVIES.filter((x) => x.slug !== m.slug)
     .map((x) => ({ x, s: x.genres.filter((g) => m.genres.includes(g)).length + (x.lang === m.lang ? 0.5 : 0) }))
     .sort((a, b) => b.s - a.s).slice(0, n).map((r) => r.x);
+export const AUDIOS = ["Hindi Dubbed", "Dual Audio", "Subbed"] as const;
+export const TELEGRAM_URL = "https://t.me/movietub4u";
+export const trailerUrl = (m: Movie) => `https://www.youtube.com/results?search_query=${encodeURIComponent(`${m.t} ${m.y} official trailer`)}`;
