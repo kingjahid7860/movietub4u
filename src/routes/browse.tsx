@@ -7,7 +7,7 @@ type S = { q?: string; type?: string; genre?: string; lang?: string; year?: stri
 const str = (v: unknown) => (typeof v === "string" && v ? v : typeof v === "number" ? String(v) : undefined);
 
 export const Route = createFileRoute("/browse")({
-  validateSearch: (s: Record<string, unknown>): S => ({ q: str(s.q), type: str(s.type), genre: str(s.genre), lang: str(s.lang), year: str(s.year), sort: str(s.sort) }),
+  validateSearch: (s: Record<string, unknown>): S => ({ q: str(s["q"]), type: str(s["type"]), genre: str(s["genre"]), lang: str(s["lang"]), year: str(s["year"]), sort: str(s["sort"]) }),
   head: () => ({
     meta: [
       { title: "Browse Movies & Web Series by Genre, Language, Year | movietub4u" },
