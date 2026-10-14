@@ -3,7 +3,8 @@ import { Shell } from "@/components/Shell";
 import { PosterCard } from "@/components/Poster";
 import { GENRES, LANGS, MOVIES, YEARS } from "@/lib/movies";
 
-type S = { q?: string; type?: string; genre?: string; lang?: string; year?: string; sort?: string };
+type O = string | undefined;
+type S = { q?: O; type?: O; genre?: O; lang?: O; year?: O; sort?: O };
 const str = (v: unknown) => (typeof v === "string" && v ? v : typeof v === "number" ? String(v) : undefined);
 
 export const Route = createFileRoute("/browse")({

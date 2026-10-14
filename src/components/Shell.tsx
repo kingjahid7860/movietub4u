@@ -2,12 +2,6 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import logo from "@/assets/m4u-logo.png";
 
-const NAV = [
-  { l: "Home", s: {} },
-  { l: "Movies", s: { type: "Movie" } },
-  { l: "Web Series", s: { type: "Series" } },
-] as const;
-
 export function Shell({ children, q = "" }: { children: ReactNode; q?: string | undefined }) {
   const [v, setV] = useState(q);
   const nav = useNavigate();
@@ -21,11 +15,9 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
             <span>movie<span className="text-primary">tub</span><span className="text-accent">4u</span></span>
           </Link>
           <nav className="order-3 flex w-full gap-5 text-sm font-semibold sm:order-none sm:w-auto">
-            {NAV.map((n) => (
-              <Link key={n.l} to={n.l === "Home" ? "/" : "/browse"} search={n.l === "Home" ? undefined : n.s}
-                className="text-muted-foreground hover:text-foreground" activeOptions={{ exact: true, includeSearch: true }}
-                activeProps={{ className: "text-foreground" }}>{n.l}</Link>
-            ))}
+            <Link to="/" className="text-muted-foreground hover:text-foreground" activeOptions={{ exact: true }} activeProps={{ className: "text-foreground" }}>Home</Link>
+            <Link to="/browse" search={{ type: "Movie" }} className="text-muted-foreground hover:text-foreground">Movies</Link>
+            <Link to="/browse" search={{ type: "Series" }} className="text-muted-foreground hover:text-foreground">Web Series</Link>
             <Link to="/watchlist" className="text-muted-foreground hover:text-foreground" activeProps={{ className: "text-foreground" }}>Watchlist</Link>
           </nav>
           <form onSubmit={go} className="ml-auto flex min-w-0 flex-1 sm:max-w-xs">
