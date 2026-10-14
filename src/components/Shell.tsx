@@ -18,7 +18,7 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
           <Link to="/" className="flex items-center gap-2 font-display text-3xl tracking-wider text-foreground">
             <img src={logo} alt="m4u logo" width={36} height={36} className="h-9 w-9 rounded-lg" />
-            movie<span className="text-primary">tub</span><span className="text-accent">4u</span>
+            <span>movie<span className="text-primary">tub</span><span className="text-accent">4u</span></span>
           </Link>
           <nav className="order-3 flex w-full gap-5 text-sm font-semibold sm:order-none sm:w-auto">
             {NAV.map((n) => (
