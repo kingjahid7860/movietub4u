@@ -5,7 +5,7 @@ export type Movie = {
   desc: string; c: [string, string]; watch: [string, string][]; dl?: string; trending?: boolean; featured?: boolean;
   audio?: "Hindi Dubbed" | "Dual Audio" | "Subbed"; quality?: string; seasons?: string; upcoming?: boolean;
   poster?: string; backdrop?: string; trailer?: string; tmdb?: number; imdb?: string;
-  links?: DlLink[]; episodes?: Episode[];
+  links?: DlLink[]; episodes?: Episode[]; shots?: string[];
 };
 // Official/legal links only (own app, OTT pages). Empty URLs are never shown.
 export type DlLink = { label: string; url: string; quality?: string };
