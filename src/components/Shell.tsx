@@ -29,8 +29,13 @@ function Account() {
 
 export function Shell({ children, q = "" }: { children: ReactNode; q?: string | undefined }) {
   const [v, setV] = useState(q);
+  const [open, setOpen] = useState(false);
   const nav = useNavigate();
-  const { settings } = useCatalog();
+  const { settings, titles } = useCatalog();
+  const qq = v.trim().toLowerCase();
+  const hits = !qq ? [] : titles
+    .map((m) => { const t = m.t.toLowerCase(); const r = t.startsWith(qq) ? 0 : t.split(/\s+/).some((w) => w.startsWith(qq)) ? 1 : `${t} ${m.cast} ${m.director}`.toLowerCase().includes(qq) ? 2 : -1; return { m, r }; })
+    .filter((x) => x.r >= 0).sort((a, b) => a.r - b.r).slice(0, 8).map((x) => x.m);
   const go = (e: React.FormEvent) => { e.preventDefault(); nav({ to: "/browse", search: { q: v.trim() || undefined } }); };
   const soc = Object.entries(settings.socials).filter(([, u]) => u);
   return (
@@ -52,10 +57,22 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
             <Link to="/browse" search={{ type: "Anime" }} className="text-muted-foreground hover:text-foreground">Anime</Link>
             <Link to="/request" className="text-muted-foreground hover:text-foreground" activeProps={{ className: "text-foreground" }}>Request</Link>
           </nav>
-          <form onSubmit={go} className="flex min-w-0 flex-1 sm:max-w-xs">
-            <input value={v} onChange={(e) => setV(e.target.value)} placeholder="Search movies, series…" aria-label="Search"
+          <form onSubmit={go} className="relative flex min-w-0 flex-1 sm:max-w-xs">
+            <input value={v} onChange={(e) => { setV(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)} placeholder="Search movies, series…" aria-label="Search"
               className="min-w-0 flex-1 rounded-l-md border border-input bg-card px-3 py-2 text-sm text-foreground outline-none focus:border-primary" />
             <button className="rounded-r-md bg-primary px-4 text-sm font-semibold text-primary-foreground">Search</button>
+            {open && hits.length > 0 && (
+              <ul className="absolute left-0 right-0 top-full z-50 mt-1 max-h-80 overflow-y-auto rounded-md border border-border bg-card shadow-xl">
+                {hits.map((m) => (
+                  <li key={m.slug}>
+                    <Link to="/movie/$slug" params={{ slug: m.slug }} onClick={() => { setOpen(false); setV(""); }} className="flex items-center justify-between gap-2 px-3 py-2 text-sm hover:bg-secondary">
+                      <span className="truncate font-semibold">{m.t}</span>
+                      <span className="shrink-0 text-xs text-muted-foreground">{m.type} · {m.y}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
           </form>
         </div>
       </header>
