@@ -8,6 +8,13 @@
       "when": 1791957364324,
       "tag": "0000_m4u_admin_core",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1792023034985,
+      "tag": "0001_media_bucket_policies",
+      "breakpoints": true
     }
   ]
 }
