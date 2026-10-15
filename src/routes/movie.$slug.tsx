@@ -90,6 +90,14 @@ function Detail() {
           <dl className="divide-y divide-border overflow-hidden rounded-lg bg-card">
             {rows.map(([k, v]) => <div key={k} className="grid grid-cols-[130px_1fr] gap-3 p-3 text-sm"><dt className="text-muted-foreground">{k}</dt><dd className="font-medium">{v}</dd></div>)}
           </dl>
+          {m.shots && m.shots.length > 0 && (
+            <>
+              <h2 className="mb-3 mt-8 font-display text-2xl tracking-wide">Screenshots</h2>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {m.shots.map((s, i) => <a key={i} href={s} target="_blank" rel="noopener" className="aspect-video overflow-hidden rounded-lg bg-card"><img src={s} alt={`${m.t} screenshot ${i + 1}`} loading="lazy" className="h-full w-full object-cover" /></a>)}
+              </div>
+            </>
+          )}
           <AdSlot />
           {m.episodes && m.episodes.length > 0 && (
             <>

@@ -7,6 +7,25 @@ import { AUDIOS, GENRES, slugify, type DlLink, type Episode, type Movie } from "
 import { omdbRating, tmdbDetails, tmdbSearch, type TmdbHit } from "@/lib/tmdb";
 import { activeKey, refresh, type Row } from "./data";
 import { Field, Toggle, btn, btn2, inp } from "./ui";
+import { uploadImage } from "./upload";
+
+function UploadBtn({ folder, onUrls, multiple, label = "📁 Upload" }: { folder: string; onUrls: (u: string[]) => void; multiple?: boolean; label?: string }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <label className={`${btn2} shrink-0 cursor-pointer whitespace-nowrap ${busy ? "opacity-60" : ""}`}>
+      {busy ? "Uploading…" : label}
+      <input type="file" accept="image/*" multiple={multiple} hidden disabled={busy} onChange={async (e) => {
+        const files = Array.from(e.target.files ?? []);
+        e.target.value = "";
+        if (!files.length) return;
+        setBusy(true);
+        try { onUrls(await Promise.all(files.map((f) => uploadImage(f, folder)))); toast.success("Photo upload ho gayi"); }
+        catch (err) { toast.error(err instanceof Error ? err.message : "Upload fail"); }
+        setBusy(false);
+      }} />
+    </label>
+  );
+}
 
 const PALETTE: [string, string][] = [["#8a1020", "#16090c"], ["#0f4c7a", "#0a1622"], ["#5b1a7a", "#12081a"], ["#1c6b5a", "#071a16"], ["#8a5a00", "#1d1303"], ["#3a1a6b", "#0c0718"]];
 const blank = (): Movie => ({
@@ -27,6 +46,8 @@ export function TitleEditor({ row, onDone }: { row: Row | null; onDone: () => vo
   const set = <K extends keyof Movie>(k: K, v: Movie[K]) => setM((p) => ({ ...p, [k]: v }));
   const links = m.links ?? [];
   const eps = m.episodes ?? [];
+  const shots = m.shots ?? [];
+  const [shotUrl, setShotUrl] = useState("");
   const setLinks = (l: DlLink[]) => set("links", l);
   const setEps = (e: Episode[]) => set("episodes", e);
 
@@ -124,8 +145,28 @@ export function TitleEditor({ row, onDone }: { row: Row | null; onDone: () => vo
           <Field label="Director"><input value={m.director} onChange={(e) => set("director", e.target.value)} className={inp} /></Field>
           <Field label="Starcast" className="sm:col-span-2"><input value={m.cast} onChange={(e) => set("cast", e.target.value)} className={inp} /></Field>
           <Field label="Story / Description" className="sm:col-span-2"><textarea rows={4} value={m.desc} onChange={(e) => set("desc", e.target.value)} className={inp} /></Field>
-          <Field label="Poster image URL"><input value={m.poster ?? ""} onChange={(e) => set("poster", e.target.value)} className={inp} /></Field>
-          <Field label="Backdrop image URL"><input value={m.backdrop ?? ""} onChange={(e) => set("backdrop", e.target.value)} className={inp} /></Field>
+          <Field label="Poster image (URL ya upload)"><div className="flex gap-2"><input value={m.poster ?? ""} onChange={(e) => set("poster", e.target.value)} placeholder="https://…" className={inp} /><UploadBtn folder="posters" onUrls={(u) => set("poster", u[0])} /></div></Field>
+          <Field label="Backdrop image (URL ya upload)"><div className="flex gap-2"><input value={m.backdrop ?? ""} onChange={(e) => set("backdrop", e.target.value)} placeholder="https://…" className={inp} /><UploadBtn folder="backdrops" onUrls={(u) => set("backdrop", u[0])} /></div></Field>
+          <div className="sm:col-span-2 rounded-lg border border-border p-3">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-semibold">Screenshots ({shots.length})</p>
+              <UploadBtn folder="shots" multiple label="📷 Gallery se upload" onUrls={(u) => set("shots", [...shots, ...u])} />
+            </div>
+            <div className="flex gap-2">
+              <input value={shotUrl} onChange={(e) => setShotUrl(e.target.value)} placeholder="Ya screenshot ka URL paste karein" className={inp} />
+              <button type="button" onClick={() => { if (/^https?:\/\//.test(shotUrl.trim())) { set("shots", [...shots, shotUrl.trim()]); setShotUrl(""); } else toast.error("Sahi URL daalein"); }} className={btn2}>+ Add</button>
+            </div>
+            {shots.length > 0 && (
+              <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
+                {shots.map((s, i) => (
+                  <div key={i} className="relative aspect-video overflow-hidden rounded bg-secondary">
+                    <img src={s} alt="" className="h-full w-full object-cover" />
+                    <button type="button" onClick={() => set("shots", shots.filter((_, k) => k !== i))} className="absolute right-1 top-1 rounded bg-background/80 px-1.5 text-xs" aria-label="Remove screenshot">✕</button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
           <Field label="Trailer URL (YouTube)" className="sm:col-span-2"><input value={m.trailer ?? ""} onChange={(e) => set("trailer", e.target.value)} className={inp} /></Field>
         </div>
       </div>
