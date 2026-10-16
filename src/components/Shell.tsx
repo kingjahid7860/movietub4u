@@ -63,23 +63,32 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
             <Link to="/browse" search={{ type: "Anime" }} className="text-muted-foreground hover:text-foreground">Anime</Link>
             <Link to="/request" className="text-muted-foreground hover:text-foreground" activeProps={{ className: "text-foreground" }}>Request</Link>
           </nav>
-          <form onSubmit={go} className="relative flex min-w-0 flex-1 items-center gap-2 sm:max-w-sm">
-            <div className="relative flex min-w-0 flex-1 items-center">
-              <input value={v} onChange={(e) => { setV(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 200)}
-                placeholder={open ? "Type here to search..." : "Search here..."} aria-label="Search"
-                className="min-w-0 flex-1 rounded-md border border-input bg-card py-2.5 pl-3 pr-9 text-sm text-foreground outline-none transition-all focus:border-primary focus:py-3" />
-              {v && <button type="button" aria-label="Clear search" onMouseDown={(e) => e.preventDefault()} onClick={() => setV("")} className="absolute right-2 px-1 text-lg font-bold text-primary">✕</button>}
-            </div>
-            <button aria-label="Search" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-foreground hover:text-primary">
-              <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-            </button>
-            {open && qq && (
-              <div className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-md border border-border bg-card shadow-2xl">
-                {hits.length === 0 ? <p className="px-4 py-4 text-sm text-muted-foreground">Kuch nahi mila "{v.trim()}"</p> : (
-                  <ul className="max-h-96 overflow-y-auto">
+          <button type="button" onClick={() => setOpen(true)} aria-label="Open search" className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md border border-input bg-card py-2.5 pl-3 pr-2 text-left text-sm text-muted-foreground hover:border-primary sm:max-w-sm">
+            <span className="truncate">{v || "Search here..."}</span>
+            <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-foreground" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          </button>
+          {open && (
+            <div className="fixed inset-0 z-[60] flex flex-col bg-background">
+              <form onSubmit={go} className="flex items-center gap-2 border-b border-border px-3 py-3">
+                <button type="button" aria-label="Close search" onClick={() => setOpen(false)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-foreground hover:text-primary">
+                  <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 18l-6-6 6-6" /></svg>
+                </button>
+                <div className="relative flex min-w-0 flex-1 items-center">
+                  <input autoFocus value={v} onChange={(e) => setV(e.target.value)} placeholder="Type here to search..." aria-label="Search"
+                    className="min-w-0 flex-1 rounded-md border border-primary bg-card py-3.5 pl-4 pr-10 text-base text-foreground outline-none" />
+                  {v && <button type="button" aria-label="Clear search" onClick={() => setV("")} className="absolute right-3 px-1 text-lg font-bold text-primary">✕</button>}
+                </div>
+                <button aria-label="Search" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-foreground hover:text-primary">
+                  <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+                </button>
+              </form>
+              <div className="mx-auto w-full max-w-3xl flex-1 overflow-y-auto">
+                {!qq ? <p className="px-4 py-6 text-center text-sm text-muted-foreground">Movie, web series ya anime ka naam likhiye...</p>
+                  : hits.length === 0 ? <p className="px-4 py-6 text-sm text-muted-foreground">Kuch nahi mila "{v.trim()}"</p> : (
+                  <ul>
                     {hits.map((m) => (
-                      <li key={m.slug} className="border-b border-border last:border-0">
-                        <Link to="/movie/$slug" params={{ slug: m.slug }} onClick={() => { setOpen(false); setV(""); }} className="flex items-center gap-3 px-3 py-3 hover:bg-secondary">
+                      <li key={m.slug} className="border-b border-border">
+                        <Link to="/movie/$slug" params={{ slug: m.slug }} onClick={() => { setOpen(false); setV(""); }} className="flex items-center gap-3 px-4 py-3 hover:bg-secondary">
                           <span className="h-16 w-12 shrink-0 overflow-hidden rounded-md bg-secondary">
                             {m.poster && <img src={m.poster} alt="" loading="lazy" className="h-full w-full object-cover" />}
                           </span>
@@ -89,10 +98,10 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
                     ))}
                   </ul>
                 )}
-                <button type="submit" onMouseDown={(e) => e.preventDefault()} className="block w-full bg-secondary px-4 py-3 text-center text-sm font-bold text-accent hover:text-primary">View all results for "{v.trim()}"</button>
+                {qq && <button type="button" onClick={go} className="block w-full bg-secondary px-4 py-3 text-center text-sm font-bold text-accent hover:text-primary">View all results for "{v.trim()}"</button>}
               </div>
-            )}
-          </form>
+            </div>
+          )}
         </div>
       </header>
       <div className="mx-auto max-w-6xl px-4"><AdSlot slot="top" /></div>
