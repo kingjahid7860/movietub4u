@@ -27,6 +27,12 @@ function Account() {
   );
 }
 
+function Hl({ text, q }: { text: string; q: string }) {
+  const i = q ? text.toLowerCase().indexOf(q.toLowerCase()) : -1;
+  if (i < 0) return <>{text}</>;
+  return <>{text.slice(0, i)}<mark className="rounded-sm bg-accent px-0.5 text-accent-foreground">{text.slice(i, i + q.length)}</mark>{text.slice(i + q.length)}</>;
+}
+
 export function Shell({ children, q = "" }: { children: ReactNode; q?: string | undefined }) {
   const [v, setV] = useState(q);
   const [open, setOpen] = useState(false);
@@ -36,7 +42,7 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
   const hits = !qq ? [] : titles
     .map((m) => { const t = m.t.toLowerCase(); const r = t.startsWith(qq) ? 0 : t.split(/\s+/).some((w) => w.startsWith(qq)) ? 1 : `${t} ${m.cast} ${m.director}`.toLowerCase().includes(qq) ? 2 : -1; return { m, r }; })
     .filter((x) => x.r >= 0).sort((a, b) => a.r - b.r).slice(0, 8).map((x) => x.m);
-  const go = (e: React.FormEvent) => { e.preventDefault(); nav({ to: "/browse", search: { q: v.trim() || undefined } }); };
+  const go = (e: React.FormEvent) => { e.preventDefault(); setOpen(false); nav({ to: "/browse", search: { q: v.trim() || undefined } }); };
   const soc = Object.entries(settings.socials).filter(([, u]) => u);
   return (
     <div className="min-h-screen bg-background">
@@ -57,21 +63,34 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
             <Link to="/browse" search={{ type: "Anime" }} className="text-muted-foreground hover:text-foreground">Anime</Link>
             <Link to="/request" className="text-muted-foreground hover:text-foreground" activeProps={{ className: "text-foreground" }}>Request</Link>
           </nav>
-          <form onSubmit={go} className="relative flex min-w-0 flex-1 sm:max-w-xs">
-            <input value={v} onChange={(e) => { setV(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)} placeholder="Search movies, series…" aria-label="Search"
-              className="min-w-0 flex-1 rounded-l-md border border-input bg-card px-3 py-2 text-sm text-foreground outline-none focus:border-primary" />
-            <button className="rounded-r-md bg-primary px-4 text-sm font-semibold text-primary-foreground">Search</button>
-            {open && hits.length > 0 && (
-              <ul className="absolute left-0 right-0 top-full z-50 mt-1 max-h-80 overflow-y-auto rounded-md border border-border bg-card shadow-xl">
-                {hits.map((m) => (
-                  <li key={m.slug}>
-                    <Link to="/movie/$slug" params={{ slug: m.slug }} onClick={() => { setOpen(false); setV(""); }} className="flex items-center justify-between gap-2 px-3 py-2 text-sm hover:bg-secondary">
-                      <span className="truncate font-semibold">{m.t}</span>
-                      <span className="shrink-0 text-xs text-muted-foreground">{m.type} · {m.y}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+          <form onSubmit={go} className="relative flex min-w-0 flex-1 items-center gap-2 sm:max-w-sm">
+            <div className="relative flex min-w-0 flex-1 items-center">
+              <input value={v} onChange={(e) => { setV(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 200)}
+                placeholder={open ? "Type here to search..." : "Search here..."} aria-label="Search"
+                className="min-w-0 flex-1 rounded-md border border-input bg-card py-2.5 pl-3 pr-9 text-sm text-foreground outline-none transition-all focus:border-primary focus:py-3" />
+              {v && <button type="button" aria-label="Clear search" onMouseDown={(e) => e.preventDefault()} onClick={() => setV("")} className="absolute right-2 px-1 text-lg font-bold text-primary">✕</button>}
+            </div>
+            <button aria-label="Search" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-foreground hover:text-primary">
+              <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            </button>
+            {open && qq && (
+              <div className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-md border border-border bg-card shadow-2xl">
+                {hits.length === 0 ? <p className="px-4 py-4 text-sm text-muted-foreground">Kuch nahi mila "{v.trim()}"</p> : (
+                  <ul className="max-h-96 overflow-y-auto">
+                    {hits.map((m) => (
+                      <li key={m.slug} className="border-b border-border last:border-0">
+                        <Link to="/movie/$slug" params={{ slug: m.slug }} onClick={() => { setOpen(false); setV(""); }} className="flex items-center gap-3 px-3 py-3 hover:bg-secondary">
+                          <span className="h-16 w-12 shrink-0 overflow-hidden rounded-md bg-secondary">
+                            {m.poster && <img src={m.poster} alt="" loading="lazy" className="h-full w-full object-cover" />}
+                          </span>
+                          <span className="line-clamp-2 text-sm font-semibold leading-snug"><Hl text={`${m.t} (${m.y})${m.audio ? ` ${m.audio}` : ""}`} q={v.trim()} /></span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <button type="submit" onMouseDown={(e) => e.preventDefault()} className="block w-full bg-secondary px-4 py-3 text-center text-sm font-bold text-accent hover:text-primary">View all results for "{v.trim()}"</button>
+              </div>
             )}
           </form>
         </div>
