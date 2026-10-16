@@ -42,7 +42,7 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
   const hits = !qq ? [] : titles
     .map((m) => { const t = m.t.toLowerCase(); const r = t.startsWith(qq) ? 0 : t.split(/\s+/).some((w) => w.startsWith(qq)) ? 1 : `${t} ${m.cast} ${m.director}`.toLowerCase().includes(qq) ? 2 : -1; return { m, r }; })
     .filter((x) => x.r >= 0).sort((a, b) => a.r - b.r).slice(0, 8).map((x) => x.m);
-  const go = (e: React.FormEvent) => { e.preventDefault(); setOpen(false); nav({ to: "/browse", search: { q: v.trim() || undefined } }); };
+  const go = (e: React.SyntheticEvent) => { e.preventDefault(); setOpen(false); nav({ to: "/browse", search: { q: v.trim() || undefined } }); };
   const soc = Object.entries(settings.socials).filter(([, u]) => u);
   return (
     <div className="min-h-screen bg-background">
