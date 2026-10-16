@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import logo from "@/assets/m4u-logo.png";
 import { useCatalog } from "@/lib/catalog";
 import { useAuth } from "@/lib/auth";
@@ -67,8 +68,8 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
             <span className="truncate">{v || "Search here..."}</span>
             <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-foreground" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           </button>
-          {open && (
-            <div className="fixed inset-0 z-[60] flex flex-col bg-background">
+          {open && typeof document !== "undefined" && createPortal(
+            <div className="fixed inset-0 z-[9999] flex h-[100dvh] flex-col bg-background">
               <form onSubmit={go} className="flex items-center gap-2 border-b border-border px-3 py-3">
                 <button type="button" aria-label="Close search" onClick={() => setOpen(false)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-foreground hover:text-primary">
                   <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 18l-6-6 6-6" /></svg>
@@ -100,7 +101,8 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
                 )}
                 {qq && <button type="button" onClick={go} className="block w-full bg-secondary px-4 py-3 text-center text-sm font-bold text-accent hover:text-primary">View all results for "{v.trim()}"</button>}
               </div>
-            </div>
+            </div>,
+            document.body
           )}
         </div>
       </header>
