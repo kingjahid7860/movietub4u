@@ -26,16 +26,22 @@ export function PosterCard({ m }: { m: Movie }) {
   );
 }
 
-export function Row({ title, items }: { title: string; items: Movie[] }) {
+export function Row({ title, items, grid = false }: { title: string; items: Movie[]; grid?: boolean }) {
   if (!items.length) return null;
   return (
     <section className="py-6">
       <h2 className="mb-3 flex items-center gap-2 font-display text-2xl tracking-wide text-foreground">
         <span className="h-5 w-1 rounded bg-primary" />{title}
       </h2>
-      <div className="no-scrollbar -mx-4 flex gap-4 overflow-x-auto px-4">
-        {items.map((m) => <div key={m.slug} className="w-36 flex-none sm:w-44"><PosterCard m={m} /></div>)}
-      </div>
+      {grid ? (
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6">
+          {items.map((m) => <PosterCard key={m.slug} m={m} />)}
+        </div>
+      ) : (
+        <div className="no-scrollbar -mx-4 flex gap-4 overflow-x-auto px-4">
+          {items.map((m) => <div key={m.slug} className="w-36 flex-none sm:w-44"><PosterCard m={m} /></div>)}
+        </div>
+      )}
     </section>
   );
 }

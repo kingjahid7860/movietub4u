@@ -44,7 +44,8 @@ function Index() {
     <Shell>
       <h1 className="sr-only">movietub4u – Latest Movies aur Web Series</h1>
       <section className="relative -mx-4 overflow-hidden sm:mx-0 sm:mt-6 sm:rounded-2xl" style={{ background: grad(m) }}>
-        <div className="absolute inset-0 bg-gradient-to-r from-background via-background/70 to-transparent" />
+        {(m.backdrop || m.poster) && <img key={m.slug} src={m.backdrop || m.poster} alt="" className="absolute inset-0 h-full w-full object-cover animate-in fade-in duration-700" />}
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-background/10 sm:bg-gradient-to-r sm:from-background sm:via-background/70 sm:to-transparent" />
         <div className="relative grid items-center gap-8 p-6 sm:grid-cols-[1fr_220px] sm:p-12">
           <div key={m.slug} className="animate-in fade-in duration-700">
             <p className="text-xs font-bold uppercase tracking-[0.3em] text-accent">Featured · {m.ott}</p>
@@ -79,12 +80,12 @@ function Index() {
           ))}
         </ol>
       </section>
-      <Row title="Anime – Hindi Dubbed & Subbed" items={out.filter((x) => x.type === "Anime")} />
-      <Row title="Latest Releases" items={latest} />
+      <Row grid title="Anime – Hindi Dubbed & Subbed" items={out.filter((x) => x.type === "Anime")} />
+      <Row grid title="Latest Releases" items={latest} />
       <AdSlot />
-      <Row title="Coming Soon" items={MOVIES.filter((x) => x.upcoming)} />
-      <Row title="Web Series" items={out.filter((x) => x.type === "Series")} />
-      <Row title="South Indian Hits" items={MOVIES.filter((x) => ["Tamil", "Telugu", "Malayalam", "Kannada"].includes(x.lang))} />
+      <Row grid title="Coming Soon" items={MOVIES.filter((x) => x.upcoming)} />
+      <Row grid title="Web Series" items={out.filter((x) => x.type === "Series")} />
+      <Row grid title="South Indian Hits" items={MOVIES.filter((x) => ["Tamil", "Telugu", "Malayalam", "Kannada"].includes(x.lang))} />
 
       <section className="py-6">
         <h2 className="mb-3 flex items-center gap-2 font-display text-2xl tracking-wide"><span className="h-5 w-1 rounded bg-primary" />Browse by Genre</h2>
