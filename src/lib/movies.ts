@@ -5,8 +5,21 @@ export type Movie = {
   desc: string; c: [string, string]; watch: [string, string][]; dl?: string; trending?: boolean; featured?: boolean;
   audio?: "Hindi Dubbed" | "Dual Audio" | "Subbed"; quality?: string; seasons?: string; upcoming?: boolean;
   poster?: string; backdrop?: string; trailer?: string; tmdb?: number; imdb?: string;
-  links?: DlLink[]; episodes?: Episode[]; shots?: string[];
+  links?: DlLink[]; episodes?: Episode[]; shots?: string[]; industry?: Industry;
 };
+export const INDUSTRIES = ["Bollywood", "Hollywood", "South", "K-Drama"] as const;
+export type Industry = (typeof INDUSTRIES)[number];
+// Saved industry wins; otherwise guess from language.
+export function industryOf(m: Pick<Movie, "industry" | "lang" | "type">): Industry | undefined {
+  if (m.industry) return m.industry;
+  if (m.type === "Anime") return undefined;
+  const l = m.lang.toLowerCase();
+  if (l.includes("korean")) return "K-Drama";
+  if (/tamil|telugu|malayalam|kannada/.test(l)) return "South";
+  if (l.startsWith("english")) return "Hollywood";
+  if (l.startsWith("hindi")) return "Bollywood";
+  return undefined;
+}
 // Official/legal links only (own app, OTT pages). Empty URLs are never shown.
 export type DlLink = { label: string; url: string; quality?: string };
 export type Episode = { s: number; e: number; title: string; url?: string; audio?: string };

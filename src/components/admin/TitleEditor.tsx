@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
-import { AUDIOS, GENRES, slugify, type DlLink, type Episode, type Movie } from "@/lib/movies";
+import { AUDIOS, GENRES, INDUSTRIES, slugify, type DlLink, type Episode, type Movie } from "@/lib/movies";
 import { omdbRating, tmdbDetails, tmdbSearch, type TmdbHit } from "@/lib/tmdb";
 import { activeKey, refresh, type Row } from "./data";
 import { Field, Toggle, btn, btn2, inp } from "./ui";
@@ -132,6 +132,7 @@ export function TitleEditor({ row, onDone }: { row: Row | null; onDone: () => vo
           <Field label="Title *"><input value={m.t} onChange={(e) => set("t", e.target.value)} className={inp} /></Field>
           <Field label="URL slug" hint={`/movie/${m.slug || slugify(m.t, m.y) || "…"}`}><input value={m.slug} onChange={(e) => set("slug", slugify(e.target.value))} disabled={!isNew} className={inp} /></Field>
           <Field label="Type"><select value={m.type} onChange={(e) => set("type", e.target.value as Movie["type"])} className={inp}><option>Movie</option><option>Series</option><option>Anime</option></select></Field>
+          <Field label="Industry"><select value={m.industry ?? ""} onChange={(e) => set("industry", (e.target.value || undefined) as Movie["industry"])} className={inp}><option value="">Auto (language se)</option>{INDUSTRIES.map((x) => <option key={x}>{x}</option>)}</select></Field>
           <Field label="Year"><input type="number" value={m.y} onChange={(e) => set("y", Number(e.target.value))} className={inp} /></Field>
           <Field label="Language"><input value={m.lang} onChange={(e) => set("lang", e.target.value)} className={inp} /></Field>
           <Field label="Genres" hint={`Comma se alag: ${GENRES.slice(0, 5).join(", ")}…`}><input value={m.genres.join(", ")} onChange={(e) => set("genres", e.target.value.split(",").map((x) => x.trim()).filter(Boolean))} className={inp} /></Field>
