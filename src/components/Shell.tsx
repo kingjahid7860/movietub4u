@@ -62,6 +62,9 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
             <Link to="/browse" search={{ type: "Movie" }} className="text-muted-foreground hover:text-foreground">Movies</Link>
             <Link to="/browse" search={{ type: "Series" }} className="whitespace-nowrap text-muted-foreground hover:text-foreground">Web Series</Link>
             <Link to="/browse" search={{ type: "Anime" }} className="text-muted-foreground hover:text-foreground">Anime</Link>
+            <Link to="/browse" search={{ ind: "Bollywood" }} className="whitespace-nowrap text-muted-foreground hover:text-foreground">Bollywood</Link>
+            <Link to="/browse" search={{ ind: "Hollywood" }} className="whitespace-nowrap text-muted-foreground hover:text-foreground">Hollywood</Link>
+            <Link to="/browse" search={{ ind: "K-Drama" }} className="whitespace-nowrap text-muted-foreground hover:text-foreground">K-Drama</Link>
             <Link to="/request" className="text-muted-foreground hover:text-foreground" activeProps={{ className: "text-foreground" }}>Request</Link>
           </nav>
           <button type="button" onClick={() => setOpen(true)} aria-label="Open search" className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md border border-input bg-card py-2.5 pl-3 pr-2 text-left text-sm text-muted-foreground hover:border-primary sm:max-w-sm">
@@ -131,6 +134,9 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
               <li><Link to="/browse" search={{ type: "Movie" }} className="hover:text-foreground">Movies</Link></li>
               <li><Link to="/browse" search={{ type: "Series" }} className="hover:text-foreground">Web Series</Link></li>
               <li><Link to="/browse" search={{ type: "Anime" }} className="hover:text-foreground">Anime</Link></li>
+              <li><Link to="/browse" search={{ ind: "Bollywood" }} className="hover:text-foreground">Bollywood</Link></li>
+              <li><Link to="/browse" search={{ ind: "Hollywood" }} className="hover:text-foreground">Hollywood</Link></li>
+              <li><Link to="/browse" search={{ ind: "K-Drama" }} className="hover:text-foreground">K-Drama</Link></li>
               <li><Link to="/request" className="hover:text-foreground">Request a Movie</Link></li>
               <li><Link to="/watchlist" className="hover:text-foreground">My Watchlist</Link></li>
             </ul>
