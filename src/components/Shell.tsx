@@ -6,6 +6,7 @@ import { useCatalog } from "@/lib/catalog";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { AdSlot } from "./AdSlot";
+import { AiChat } from "./AiChat";
 
 function Account() {
   const { user, isAdmin, ready } = useAuth();
@@ -111,8 +112,9 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
       </header>
       <div className="mx-auto max-w-6xl px-4"><AdSlot slot="top" /></div>
       <main className="mx-auto max-w-6xl px-4">{children}</main>
+      <AiChat titles={titles} />
       {settings.telegram && (
-        <a href={settings.telegram} target="_blank" rel="noopener" aria-label="Join our Telegram channel" className="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full bg-tg px-4 py-3 text-sm font-bold text-primary-foreground shadow-lg hover:opacity-90">
+        <a href={settings.telegram} target="_blank" rel="noopener" aria-label="Join our Telegram channel" className="fixed bottom-20 right-4 z-40 flex items-center gap-2 rounded-full bg-tg px-4 py-3 text-sm font-bold text-primary-foreground shadow-lg hover:opacity-90">
           <svg viewBox="0 0 24 24" className="h-5 w-5 fill-current" aria-hidden><path d="M9.8 15.6 9.4 20c.6 0 .9-.3 1.2-.6l2.9-2.8 6 4.4c1.1.6 1.9.3 2.2-1L24 3.6c.4-1.6-.6-2.3-1.7-1.9L1.2 9.9c-1.5.6-1.5 1.5-.3 1.9l5.4 1.7L18.9 5.6c.6-.4 1.1-.2.7.2"/></svg>
           Join Telegram
         </a>
