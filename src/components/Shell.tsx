@@ -7,6 +7,7 @@ import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { AdSlot } from "./AdSlot";
 import { AiChat } from "./AiChat";
+import { DiscoverResults } from "./DiscoverResults";
 
 function Account() {
   const { user, isAdmin, ready } = useAuth();
@@ -104,6 +105,7 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
                   </ul>
                 )}
                 {qq && <button type="button" onClick={go} className="block w-full bg-secondary px-4 py-3 text-center text-sm font-bold text-accent hover:text-primary">View all results for "{v.trim()}"</button>}
+                {qq && <DiscoverResults q={v} have={titles.map((m) => m.t)} />}
               </div>
             </div>,
             document.body
