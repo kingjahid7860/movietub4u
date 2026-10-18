@@ -5,6 +5,9 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { AUDIOS, GENRES, INDUSTRIES, slugify, type DlLink, type Episode, type Movie } from "@/lib/movies";
 import { omdbRating, tmdbDetails, tmdbSearch, type TmdbHit } from "@/lib/tmdb";
+import { mdDetails, mdSearch, type MdHit } from "@/lib/mangadex";
+
+type Hit = (TmdbHit & { src: "tmdb" }) | (MdHit & { src: "md" });
 import { activeKey, refresh, type Row } from "./data";
 import { Field, Toggle, btn, btn2, inp } from "./ui";
 import { uploadImage } from "./upload";
@@ -53,23 +56,36 @@ export function TitleEditor({ row, onDone }: { row: Row | null; onDone: () => vo
 
   const search = async () => {
     if (!q.trim()) return;
-    const key = await activeKey("tmdb");
-    if (!key) { toast.error("Pehle 'API Keys' me TMDB key add karein"); return; }
     setBusy(true);
-    try { setHits(await tmdbSearch(q, key)); } catch (e) { toast.error(e instanceof Error ? e.message : "Search fail"); }
+    const key = await activeKey("tmdb");
+    const [t, md] = await Promise.allSettled([
+      key ? tmdbSearch(q, key) : Promise.resolve([] as TmdbHit[]),
+      mdSearch(q),
+    ]);
+    const all: Hit[] = [
+      ...(t.status === "fulfilled" ? t.value.map((h) => ({ ...h, src: "tmdb" as const })) : []),
+      ...(md.status === "fulfilled" ? md.value.map((h) => ({ ...h, src: "md" as const })) : []),
+    ];
+    setHits(all);
+    if (!all.length) toast.error(!key ? "Kuch nahi mila (TMDB key bhi OFF hai)" : "Kuch nahi mila — naam dobara check karein");
     setBusy(false);
   };
-  const pick = async (h: TmdbHit) => {
-    const key = await activeKey("tmdb");
-    if (!key) return;
+  const pick = async (h: Hit) => {
     setBusy(true);
     try {
-      const d = await tmdbDetails(h, key);
-      const omdb = d.imdb ? await activeKey("omdb") : null;
-      if (omdb && d.imdb) { const r = await omdbRating(d.imdb, omdb).catch(() => null); if (r) d.rating = r; }
-      setM((p) => ({ ...p, ...d, slug: isNew ? slugify(d.t ?? p.t, d.y) : p.slug }));
+      let d: Partial<Movie>;
+      if (h.src === "md") d = await mdDetails(h.id);
+      else {
+        const key = await activeKey("tmdb");
+        if (!key) throw new Error("TMDB key OFF hai");
+        d = await tmdbDetails(h, key);
+        const omdb = d.imdb ? await activeKey("omdb") : null;
+        if (omdb && d.imdb) { const r = await omdbRating(d.imdb, omdb).catch(() => null); if (r) d.rating = r; }
+      }
+      const newShots = d.shots ?? [];
+      setM((p) => ({ ...p, ...d, shots: [...new Set([...(p.shots ?? []), ...newShots])], slug: isNew ? slugify(d.t ?? p.t, d.y) : p.slug }));
       setHits([]);
-      toast.success("Details aa gayi! Ab links daal kar Save karein.");
+      toast.success(newShots.length ? `Details + ${newShots.length} screenshots aa gaye!` : "Details aa gayi! Ab links daal kar Save karein.");
     } catch (e) { toast.error(e instanceof Error ? e.message : "Fetch fail"); }
     setBusy(false);
   };
