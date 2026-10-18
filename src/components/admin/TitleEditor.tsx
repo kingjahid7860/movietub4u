@@ -42,7 +42,7 @@ export function TitleEditor({ row, onDone }: { row: Row | null; onDone: () => vo
   const [hidden, setHidden] = useState(row?.hidden ?? false);
   const [sort, setSort] = useState(row?.sort ?? 0);
   const [q, setQ] = useState("");
-  const [hits, setHits] = useState<TmdbHit[]>([]);
+  const [hits, setHits] = useState<Hit[]>([]);
   const [busy, setBusy] = useState(false);
   const [bulk, setBulk] = useState({ s: 1, n: 12 });
   const isNew = !row;
@@ -112,7 +112,7 @@ export function TitleEditor({ row, onDone }: { row: Row | null; onDone: () => vo
       </div>
 
       <section className="rounded-xl border border-accent/40 bg-accent/5 p-4">
-        <p className="mb-2 text-sm font-semibold text-accent">⚡ Auto-fill from TMDB — sirf naam likho</p>
+        <p className="mb-2 text-sm font-semibold text-accent">⚡ Auto-fill (TMDB + MangaDex ek saath) — sirf naam likho</p>
         <div className="flex gap-2">
           <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), search())} placeholder="e.g. Pushpa 2, Solo Leveling" className={inp} />
           <button onClick={search} disabled={busy} className={btn}>Fetch</button>
@@ -120,10 +120,10 @@ export function TitleEditor({ row, onDone }: { row: Row | null; onDone: () => vo
         {hits.length > 0 && (
           <div className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-6">
             {hits.map((h) => (
-              <button key={`${h.media}${h.id}`} onClick={() => pick(h)} className="text-left">
+              <button key={`${h.src}${h.id}`} onClick={() => pick(h)} className="text-left">
                 <div className="aspect-[2/3] overflow-hidden rounded-md bg-secondary">{h.poster && <img src={h.poster} alt="" className="h-full w-full object-cover" />}</div>
                 <p className="mt-1 truncate text-xs font-semibold">{h.title}</p>
-                <p className="text-[10px] uppercase text-muted-foreground">{h.media === "tv" ? "Series" : "Movie"} · {h.year}</p>
+                <p className="text-[10px] uppercase text-muted-foreground">{h.src === "md" ? "Manga · MangaDex" : `${h.media === "tv" ? "Series" : "Movie"} · TMDB`}{h.year && ` · ${h.year}`}</p>
               </button>
             ))}
           </div>
