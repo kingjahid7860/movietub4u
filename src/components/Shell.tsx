@@ -8,6 +8,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { AdSlot } from "./AdSlot";
 import { AiChat } from "./AiChat";
 import { DiscoverResults } from "./DiscoverResults";
+import { useWebMCP } from "use-webmcp-tool";
+import { runWebMCPTool } from "@/lib/webmcp-telemetry";
 
 function Account() {
   const { user, isAdmin, ready } = useAuth();
@@ -47,6 +49,24 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
     .filter((x) => x.r >= 0).sort((a, b) => a.r - b.r).slice(0, 8).map((x) => x.m);
   const go = (e: React.SyntheticEvent) => { e.preventDefault(); setOpen(false); nav({ to: "/browse", search: { q: v.trim() || undefined } }); };
   const soc = Object.entries(settings.socials).filter(([, u]) => u);
+  function searchTitles(query: string) {
+    if (typeof query !== "string") throw new Error("Search must be text.");
+    setV(query); setOpen(true);
+  }
+  useWebMCP({
+    name: "search_titles", description: "Open M4U search and show live results for the supplied title.",
+    inputSchema: { type: "object", properties: { query: { type: "string", description: "Movie, series or anime name to search." } }, required: ["query"] },
+    execute: ({ query }: { query: string }) => runWebMCPTool("search_titles", () => { searchTitles(query); return "Search opened."; }),
+  });
+  useWebMCP({
+    name: "read_search_results", description: "Read the published title matches currently visible in M4U search.",
+    enabled: open, annotations: { readOnlyHint: true, untrustedContentHint: true },
+    execute: () => runWebMCPTool("read_search_results", () => !qq ? "No query entered." : hits.length ? hits.map((m) => `${m.slug}: ${m.t} (${m.y})`).join("\n") : "No published titles match. External discovery results are separate."),
+  });
+  useWebMCP({
+    name: "close_search", description: "Close the open M4U search screen.", enabled: open,
+    execute: () => runWebMCPTool("close_search", () => { setOpen(false); return "Search closed."; }),
+  });
   return (
     <div className="min-h-screen bg-background">
       {settings.noticeOn && settings.notice && (
@@ -69,7 +89,7 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
             <Link to="/browse" search={{ ind: "K-Drama" }} className="whitespace-nowrap text-muted-foreground hover:text-foreground">K-Drama</Link>
             <Link to="/request" className="text-muted-foreground hover:text-foreground" activeProps={{ className: "text-foreground" }}>Request</Link>
           </nav>
-          <button type="button" onClick={() => setOpen(true)} aria-label="Open search" className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md border border-input bg-card py-2.5 pl-3 pr-2 text-left text-sm text-muted-foreground hover:border-primary sm:max-w-sm">
+          <button type="button" onClick={() => searchTitles(v)} aria-label="Open search" className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md border border-input bg-card py-2.5 pl-3 pr-2 text-left text-sm text-muted-foreground hover:border-primary sm:max-w-sm">
             <span className="truncate">{v || "Search here..."}</span>
             <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-foreground" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           </button>

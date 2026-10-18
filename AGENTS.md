@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 # Architecture rules
+- Agent access uses OAuth-verified MCP read tools with caller-scoped database clients; browser tools share visible search actions and never expose privileged mutations or keys.
 - Catalog (titles + site_settings) is loaded once via the public `getCatalog` server fn in the root loader and read with `useCatalog()`; why: SSR content for SEO and one source for all pages.
 - Each title is stored as a `Movie` JSON in `titles.data`; why: admin can add fields without migrations.
 - Admin panel talks to the database from the browser; database policies (`has_role`) are the security boundary; why: no server secrets needed.

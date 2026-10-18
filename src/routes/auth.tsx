@@ -4,9 +4,11 @@ import { toast } from "sonner";
 import { Shell } from "@/components/Shell";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
+import { oauthReturnPath } from "@/lib/oauth-return-path";
 
 export const Route = createFileRoute("/auth")({
   staticData: { sitemap: false },
+  validateSearch: (s: Record<string, unknown>) => ({ next: oauthReturnPath(s.next) }),
   head: () => ({
     meta: [
       { title: "Login or Sign up – movietub4u" },
@@ -22,6 +24,7 @@ export const Route = createFileRoute("/auth")({
 });
 
 function AuthPage() {
+  const { next } = Route.useSearch();
   const [mode, setMode] = useState<"in" | "up" | "forgot">("in");
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
@@ -36,9 +39,9 @@ function AuthPage() {
         const { error } = await supabase.auth.signInWithPassword({ email, password: pw });
         if (error) throw error;
         toast.success("Welcome back!");
-        nav({ to: "/" });
+        await nav({ href: next });
       } else if (mode === "up") {
-        const { error } = await supabase.auth.signUp({ email, password: pw, options: { emailRedirectTo: window.location.origin } });
+        const { error } = await supabase.auth.signUp({ email, password: pw, options: { emailRedirectTo: new URL(next, window.location.origin).href } });
         if (error) throw error;
         toast.success("Account ban gaya! Apna email check karke confirm link par click karein.");
         setMode("in");
@@ -56,10 +59,10 @@ function AuthPage() {
   };
 
   const google = async () => {
-    const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
+    const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: new URL(next, window.location.origin).href });
     if (r.error) { toast.error("Google login nahi ho paaya"); return; }
     if (r.redirected) return;
-    nav({ to: "/" });
+    await nav({ href: next });
   };
 
   const inp = "w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm outline-none focus:border-primary";
