@@ -3,7 +3,7 @@ import type { Movie } from "./movies";
 // Browser-side MangaDex helpers for the admin panel (free public API, no key needed).
 const API = "https://api.mangadex.org";
 
-export type MdHit = { id: string; title: string; year: string; poster?: string; overview: string };
+export type MdHit = { id: string; title: string; year: string; poster?: string | undefined; overview: string };
 
 type MdRel = { type: string; attributes?: { fileName?: string; name?: string } };
 type MdManga = {
