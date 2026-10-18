@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Agent integrations: OAuth MCP catalog tools, consent/login return, browser search tools, verification
 - [x] Professional website redesign
 - [x] m4u logo + phone home-screen icon
 - [x] Login (Google + Email, optional)
