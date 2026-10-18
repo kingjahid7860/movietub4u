@@ -32,7 +32,8 @@ const LANG: Record<string, string> = { hi: "Hindi", en: "English", ta: "Tamil", 
 const GMAP: Record<string, string> = { "Science Fiction": "Sci-Fi", "Sci-Fi & Fantasy": "Fantasy", "Action & Adventure": "Action", Adventure: "Action", Animation: "Animation" };
 
 export async function tmdbDetails(hit: Pick<TmdbHit, "id" | "media">, key: string): Promise<Partial<Movie>> {
-  const d = await get(`/${hit.media}/${hit.id}`, key, { append_to_response: "credits,videos,watch/providers,external_ids" });
+  const d = await get(`/${hit.media}/${hit.id}`, key, { append_to_response: "credits,videos,watch/providers,external_ids,images", include_image_language: "null,en,hi" });
+  const shots: string[] = (d.images?.backdrops ?? []).slice(0, 6).map((b: { file_path: string }) => `${IMG}w1280${b.file_path}`);
   const isTv = hit.media === "tv";
   const date: string = d.release_date || d.first_air_date || "";
   const isAnime = (d.genres ?? []).some((g: { name: string }) => g.name === "Animation") && d.original_language === "ja";
@@ -57,6 +58,7 @@ export async function tmdbDetails(hit: Pick<TmdbHit, "id" | "media">, key: strin
     ...(vid ? { trailer: `https://www.youtube.com/watch?v=${vid.key}` } : {}),
     tmdb: d.id, ...(d.external_ids?.imdb_id || d.imdb_id ? { imdb: d.external_ids?.imdb_id || d.imdb_id } : {}),
     upcoming: !!date && new Date(date) > new Date(),
+    ...(shots.length ? { shots } : {}),
   };
 }
 
