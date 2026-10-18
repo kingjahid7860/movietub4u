@@ -171,6 +171,7 @@ export function SiteSettings() {
 const PROVIDERS: [string, string, string][] = [
   ["tmdb", "TMDB", "Movie/Anime ka poster, cast, story, OTT — themoviedb.org → Settings → API"],
   ["omdb", "OMDb (IMDb rating)", "omdbapi.com → API Key (free)"],
+  ["mangadex", "MangaDex (Manga/Anime)", "Free hai — key ki zaroorat nahi, Fetch box apne aap MangaDex bhi search karta hai. Yahan 'free' likh kar ON/OFF control kar sakte ho."],
   ["youtube", "YouTube Data", "Google Cloud Console → YouTube Data API v3"],
   ["custom", "Other / Custom", "Kisi bhi platform ki key yahan safe rakhein"],
 ];
