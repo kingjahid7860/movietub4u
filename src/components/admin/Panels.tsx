@@ -80,7 +80,7 @@ export function TitlesList({ onEdit }: { onEdit: (r: Row | null) => void }) {
   );
 }
 
-export function Requests() {
+export function Requests({ onAdd }: { onAdd?: (title: string, id: string) => void }) {
   const qc = useQueryClient();
   const { data = [] } = useQuery(requestsQ);
   const [f, setF] = useState("open");
@@ -95,7 +95,7 @@ export function Requests() {
             <li key={x.id} className="flex flex-wrap items-start gap-3 py-3 text-sm">
               <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${x.kind === "broken" ? "bg-primary text-primary-foreground" : "bg-accent text-accent-foreground"}`}>{x.kind === "broken" ? "Broken" : "Request"}</span>
               <div className="min-w-0 flex-1"><p className="font-semibold">{x.title}</p>{x.message && <p className="text-muted-foreground">{x.message}</p>}<p className="text-xs text-muted-foreground">{new Date(x.created_at).toLocaleString("en-IN")}{x.contact && ` · ${x.contact}`}</p></div>
-              <div className="flex gap-1.5">{x.status === "open" ? <button onClick={() => upd(x.id, "done")} className={btn}>✓ Done</button> : <button onClick={() => upd(x.id, "open")} className={btn2}>Reopen</button>}<button onClick={() => del(x.id)} className={btn2} aria-label="Delete">🗑</button></div>
+              <div className="flex flex-wrap gap-1.5">{x.kind !== "broken" && x.status === "open" && onAdd && <button onClick={() => onAdd(x.title, x.id)} className={btn}>⚡ Auto-Add</button>}{x.status === "open" ? <button onClick={() => upd(x.id, "done")} className={btn2}>✓ Done</button> : <button onClick={() => upd(x.id, "open")} className={btn2}>Reopen</button>}<button onClick={() => del(x.id)} className={btn2} aria-label="Delete">🗑</button></div>
             </li>
           ))}
         </ul>

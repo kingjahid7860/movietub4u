@@ -107,6 +107,7 @@ export function TitleEditor({ row, onDone, initialQuery, requestId }: { row: Row
     const res = isNew ? await supabase.from("titles").insert(payload) : await supabase.from("titles").update(payload).eq("slug", row.slug);
     setBusy(false);
     if (res.error) { toast.error(res.error.code === "23505" ? "Ye slug pehle se hai, badal dein" : res.error.message); return; }
+    if (requestId) await supabase.from("requests").update({ status: "done" }).eq("id", requestId);
     await refresh(qc);
     toast.success(isNew ? "Title publish ho gaya!" : "Changes save ho gaye");
     onDone();

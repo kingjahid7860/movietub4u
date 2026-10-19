@@ -35,7 +35,9 @@ function Admin() {
   const { tab = "dashboard" } = Route.useSearch();
   const nav = Route.useNavigate();
   const [edit, setEdit] = useState<Row | null | undefined>(undefined);
-  const go = (t: string) => { if (t === "new") { setEdit(null); nav({ search: { tab: "titles" } }); } else { setEdit(undefined); nav({ search: { tab: t } }); } };
+  const [req, setReq] = useState<{ q: string; id: string } | null>(null);
+  const go = (t: string) => { setReq(null); if (t === "new") { setEdit(null); nav({ search: { tab: "titles" } }); } else { setEdit(undefined); nav({ search: { tab: t } }); } };
+  const autoAdd = (q: string, id: string) => { setReq({ q, id }); setEdit(null); nav({ search: { tab: "titles" } }); };
 
   if (!ready) return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Loading…</div>;
   if (!isAdmin) {
