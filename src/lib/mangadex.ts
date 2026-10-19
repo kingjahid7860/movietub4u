@@ -29,7 +29,7 @@ export async function mdSearch(q: string): Promise<MdHit[]> {
   u.searchParams.set("limit", "8");
   u.searchParams.append("includes[]", "cover_art");
   ["safe", "suggestive"].forEach((c) => u.searchParams.append("contentRating[]", c));
-  const r = await fetch(u);
+  const r = await fetch(u, { headers: { "User-Agent": "movietub4u/1.0" } });
   if (!r.ok) throw new Error(`MangaDex error ${r.status}`);
   const d = (await r.json()) as { data: MdManga[] };
   return d.data.map((m) => ({
@@ -41,7 +41,7 @@ export async function mdSearch(q: string): Promise<MdHit[]> {
 const LANG: Record<string, string> = { ja: "Japanese", ko: "Korean", zh: "Chinese", "zh-hk": "Chinese", en: "English" };
 
 export async function mdDetails(id: string): Promise<Partial<Movie>> {
-  const r = await fetch(`${API}/manga/${id}?includes[]=cover_art&includes[]=author`);
+  const r = await fetch(`${API}/manga/${id}?includes[]=cover_art&includes[]=author`, { headers: { "User-Agent": "movietub4u/1.0" } });
   if (!r.ok) throw new Error(`MangaDex error ${r.status}`);
   const m = ((await r.json()) as { data: MdManga }).data;
   const a = m.attributes;

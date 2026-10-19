@@ -1,11 +1,14 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { AUDIOS, GENRES, INDUSTRIES, slugify, type DlLink, type Episode, type Movie } from "@/lib/movies";
 import { omdbRating, tmdbDetails, tmdbSearch, type TmdbHit } from "@/lib/tmdb";
-import { mdDetails, mdSearch, type MdHit } from "@/lib/mangadex";
+import type { MdHit } from "@/lib/mangadex";
+import { mdDetailsFn, mdSearchFn } from "@/lib/mangadex.functions";
+const mdSearch = (q: string) => mdSearchFn({ data: { q } });
+const mdDetails = (id: string) => mdDetailsFn({ data: { id } });
 
 type Hit = (TmdbHit & { src: "tmdb" }) | (MdHit & { src: "md" });
 import { activeKey, refresh, type Row } from "./data";
