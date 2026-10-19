@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
@@ -11,7 +11,7 @@ const mdSearch = (q: string) => mdSearchFn({ data: { q } });
 const mdDetails = (id: string) => mdDetailsFn({ data: { id } });
 
 type Hit = (TmdbHit & { src: "tmdb" }) | (MdHit & { src: "md" });
-import { activeKey, refresh, type Row } from "./data";
+import { activeKey, refresh, titlesQ, type Row } from "./data";
 import { Field, Toggle, btn, btn2, inp } from "./ui";
 import { uploadImage } from "./upload";
 
@@ -41,6 +41,7 @@ const blank = (): Movie => ({
 
 export function TitleEditor({ row, onDone, initialQuery, requestId }: { row: Row | null; onDone: () => void; initialQuery?: string | undefined; requestId?: string | undefined }) {
   const qc = useQueryClient();
+  const { data: allTitles } = useQuery(titlesQ);
   const [m, setM] = useState<Movie>(row?.data ?? blank());
   const [hidden, setHidden] = useState(row?.hidden ?? false);
   const [sort, setSort] = useState(row?.sort ?? 0);
@@ -128,13 +129,20 @@ export function TitleEditor({ row, onDone, initialQuery, requestId }: { row: Row
         </div>
         {hits.length > 0 && (
           <div className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-6">
-            {hits.map((h) => (
+            {hits.map((h) => {
+              const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+              const found = (allTitles ?? []).find((r) => (h.src === "tmdb" && r.data.tmdb === Number(h.id)) || (norm(r.data.t) === norm(h.title) && (!h.year || !r.data.y || String(r.data.y) === String(h.year))));
+              return (
               <button key={`${h.src}${h.id}`} onClick={() => pick(h)} className="text-left">
-                <div className="aspect-[2/3] overflow-hidden rounded-md bg-secondary">{h.poster && <img src={h.poster} alt="" className="h-full w-full object-cover" />}</div>
+                <div className={`relative aspect-[2/3] overflow-hidden rounded-md bg-secondary ${found ? (found.hidden ? "ring-2 ring-accent" : "ring-2 ring-green-500") : ""}`}>
+                  {h.poster && <img src={h.poster} alt="" className="h-full w-full object-cover" />}
+                  {found && <span className={`absolute left-1 top-1 rounded px-1.5 py-0.5 text-[10px] font-bold ${found.hidden ? "bg-accent text-accent-foreground" : "bg-green-600 text-white"}`}>{found.hidden ? "DRAFT" : "✓ PUBLISHED"}</span>}
+                </div>
                 <p className="mt-1 truncate text-xs font-semibold">{h.title}</p>
                 <p className="text-[10px] uppercase text-muted-foreground">{h.src === "md" ? "Manga · MangaDex" : `${h.media === "tv" ? "Series" : "Movie"} · TMDB`}{h.year && ` · ${h.year}`}</p>
               </button>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>
@@ -163,6 +171,13 @@ export function TitleEditor({ row, onDone, initialQuery, requestId }: { row: Row
           <Field label="Genres" hint={`Comma se alag: ${GENRES.slice(0, 5).join(", ")}…`}><input value={m.genres.join(", ")} onChange={(e) => set("genres", e.target.value.split(",").map((x) => x.trim()).filter(Boolean))} className={inp} /></Field>
           <Field label="Audio"><select value={m.audio ?? ""} onChange={(e) => setM((p) => { const { audio: _a, ...r } = p; return e.target.value ? { ...r, audio: e.target.value as NonNullable<Movie["audio"]> } : r; })} className={inp}><option value="">—</option>{AUDIOS.map((a) => <option key={a}>{a}</option>)}</select></Field>
           <Field label="Quality"><input value={m.quality ?? ""} onChange={(e) => set("quality", e.target.value)} placeholder="1080p, 4K, 720p" className={inp} /></Field>
+          <div className="sm:col-span-2">
+            <p className="mb-1 text-xs font-semibold text-muted-foreground">⚡ Quick Tags (1 tap)</p>
+            <div className="flex flex-wrap gap-2">
+              {AUDIOS.map((a) => <button type="button" key={a} onClick={() => setM((p) => ({ ...p, audio: a }))} className={`rounded-full border px-3 py-1 text-xs ${m.audio === a ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{a}</button>)}
+              {["480p", "720p", "1080p", "4K", "1080p Web-DL", "4K Ultra HD"].map((q2) => <button type="button" key={q2} onClick={() => set("quality", q2)} className={`rounded-full border px-3 py-1 text-xs ${m.quality === q2 ? "border-accent bg-accent text-accent-foreground" : "border-border"}`}>{q2}</button>)}
+            </div>
+          </div>
           <Field label="Rating (out of 10)"><input type="number" step="0.1" min="0" max="10" value={m.rating} onChange={(e) => set("rating", Number(e.target.value))} className={inp} /></Field>
           <Field label="Available On (OTT)"><input value={m.ott} onChange={(e) => set("ott", e.target.value)} placeholder="Netflix, Prime Video…" className={inp} /></Field>
           <Field label="Duration / Episodes"><input value={m.dur} onChange={(e) => set("dur", e.target.value)} placeholder="2h 30m or 24 Episodes" className={inp} /></Field>
