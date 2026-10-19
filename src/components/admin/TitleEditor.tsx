@@ -39,12 +39,12 @@ const blank = (): Movie => ({
   rating: 0, ott: "", release: "", desc: "", c: PALETTE[Math.floor(Math.random() * PALETTE.length)]!, watch: [["Official Trailer", "https://www.youtube.com"]],
 });
 
-export function TitleEditor({ row, onDone }: { row: Row | null; onDone: () => void }) {
+export function TitleEditor({ row, onDone, initialQuery, requestId }: { row: Row | null; onDone: () => void; initialQuery?: string; requestId?: string }) {
   const qc = useQueryClient();
   const [m, setM] = useState<Movie>(row?.data ?? blank());
   const [hidden, setHidden] = useState(row?.hidden ?? false);
   const [sort, setSort] = useState(row?.sort ?? 0);
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(initialQuery ?? "");
   const [hits, setHits] = useState<Hit[]>([]);
   const [busy, setBusy] = useState(false);
   const [bulk, setBulk] = useState({ s: 1, n: 12 });
@@ -56,14 +56,19 @@ export function TitleEditor({ row, onDone }: { row: Row | null; onDone: () => vo
   const [shotUrl, setShotUrl] = useState("");
   const setLinks = (l: DlLink[]) => set("links", l);
   const setEps = (e: Episode[]) => set("episodes", e);
+  const autoRan = useRef(false);
+  useEffect(() => {
+    if (initialQuery && !autoRan.current) { autoRan.current = true; void search(initialQuery); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialQuery]);
 
-  const search = async () => {
-    if (!q.trim()) return;
+  const search = async (qq: string = q) => {
+    if (!qq.trim()) return;
     setBusy(true);
     const key = await activeKey("tmdb");
     const [t, md] = await Promise.allSettled([
-      key ? tmdbSearch(q, key) : Promise.resolve([] as TmdbHit[]),
-      mdSearch(q),
+      key ? tmdbSearch(qq, key) : Promise.resolve([] as TmdbHit[]),
+      mdSearch(qq),
     ]);
     const all: Hit[] = [
       ...(t.status === "fulfilled" ? t.value.map((h) => ({ ...h, src: "tmdb" as const })) : []),
