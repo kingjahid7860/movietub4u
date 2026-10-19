@@ -1,11 +1,14 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { AUDIOS, GENRES, INDUSTRIES, slugify, type DlLink, type Episode, type Movie } from "@/lib/movies";
 import { omdbRating, tmdbDetails, tmdbSearch, type TmdbHit } from "@/lib/tmdb";
-import { mdDetails, mdSearch, type MdHit } from "@/lib/mangadex";
+import type { MdHit } from "@/lib/mangadex";
+import { mdDetailsFn, mdSearchFn } from "@/lib/mangadex.functions";
+const mdSearch = (q: string) => mdSearchFn({ data: { q } });
+const mdDetails = (id: string) => mdDetailsFn({ data: { id } });
 
 type Hit = (TmdbHit & { src: "tmdb" }) | (MdHit & { src: "md" });
 import { activeKey, refresh, type Row } from "./data";
@@ -36,12 +39,12 @@ const blank = (): Movie => ({
   rating: 0, ott: "", release: "", desc: "", c: PALETTE[Math.floor(Math.random() * PALETTE.length)]!, watch: [["Official Trailer", "https://www.youtube.com"]],
 });
 
-export function TitleEditor({ row, onDone }: { row: Row | null; onDone: () => void }) {
+export function TitleEditor({ row, onDone, initialQuery, requestId }: { row: Row | null; onDone: () => void; initialQuery?: string | undefined; requestId?: string | undefined }) {
   const qc = useQueryClient();
   const [m, setM] = useState<Movie>(row?.data ?? blank());
   const [hidden, setHidden] = useState(row?.hidden ?? false);
   const [sort, setSort] = useState(row?.sort ?? 0);
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(initialQuery ?? "");
   const [hits, setHits] = useState<Hit[]>([]);
   const [busy, setBusy] = useState(false);
   const [bulk, setBulk] = useState({ s: 1, n: 12 });
@@ -53,14 +56,19 @@ export function TitleEditor({ row, onDone }: { row: Row | null; onDone: () => vo
   const [shotUrl, setShotUrl] = useState("");
   const setLinks = (l: DlLink[]) => set("links", l);
   const setEps = (e: Episode[]) => set("episodes", e);
+  const autoRan = useRef(false);
+  useEffect(() => {
+    if (initialQuery && !autoRan.current) { autoRan.current = true; void search(initialQuery); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialQuery]);
 
-  const search = async () => {
-    if (!q.trim()) return;
+  const search = async (qq: string = q) => {
+    if (!qq.trim()) return;
     setBusy(true);
     const key = await activeKey("tmdb");
     const [t, md] = await Promise.allSettled([
-      key ? tmdbSearch(q, key) : Promise.resolve([] as TmdbHit[]),
-      mdSearch(q),
+      key ? tmdbSearch(qq, key) : Promise.resolve([] as TmdbHit[]),
+      mdSearch(qq),
     ]);
     const all: Hit[] = [
       ...(t.status === "fulfilled" ? t.value.map((h) => ({ ...h, src: "tmdb" as const })) : []),
@@ -99,6 +107,7 @@ export function TitleEditor({ row, onDone }: { row: Row | null; onDone: () => vo
     const res = isNew ? await supabase.from("titles").insert(payload) : await supabase.from("titles").update(payload).eq("slug", row.slug);
     setBusy(false);
     if (res.error) { toast.error(res.error.code === "23505" ? "Ye slug pehle se hai, badal dein" : res.error.message); return; }
+    if (requestId) await supabase.from("requests").update({ status: "done" }).eq("id", requestId);
     await refresh(qc);
     toast.success(isNew ? "Title publish ho gaya!" : "Changes save ho gaye");
     onDone();
@@ -115,7 +124,7 @@ export function TitleEditor({ row, onDone }: { row: Row | null; onDone: () => vo
         <p className="mb-2 text-sm font-semibold text-accent">⚡ Auto-fill (TMDB + MangaDex ek saath) — sirf naam likho</p>
         <div className="flex gap-2">
           <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), search())} placeholder="e.g. Pushpa 2, Solo Leveling" className={inp} />
-          <button onClick={search} disabled={busy} className={btn}>Fetch</button>
+          <button onClick={() => search()} disabled={busy} className={btn}>Fetch</button>
         </div>
         {hits.length > 0 && (
           <div className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-6">

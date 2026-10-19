@@ -34,6 +34,7 @@ function Index() {
   const feat0 = MOVIES.filter((m) => m.featured);
   const feat = feat0.length ? feat0 : MOVIES.slice(0, 5);
   const [i, setI] = useState(0);
+  const [all, setAll] = useState(false);
   useEffect(() => { const t = setInterval(() => setI((x) => (x + 1) % feat.length), 6000); return () => clearInterval(t); }, [feat.length]);
   const m = feat[i % Math.max(feat.length, 1)];
   if (!m) return <Shell><p className="py-20 text-center text-muted-foreground">Jald hi nayi movies aa rahi hain.</p></Shell>;
@@ -67,14 +68,23 @@ function Index() {
       <AdSlot />
       <Row title="Trending Now" items={MOVIES.filter((x) => x.trending)} />
       <section className="py-6">
-        <h2 className="mb-3 flex items-center gap-2 font-display text-2xl tracking-wide"><span className="h-5 w-1 rounded bg-primary" />Top 10 This Week</h2>
-        <ol className="grid gap-2 sm:grid-cols-2">
-          {top.map((x, k) => (
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="flex items-center gap-2 font-display text-2xl tracking-wide"><span className="h-5 w-1 rounded bg-primary" />Top 10 This Week</h2>
+          {top.length > 3 && <button onClick={() => setAll((v) => !v)} className="text-sm font-semibold text-primary">{all ? "Show Less ‹" : "See All ›"}</button>}
+        </div>
+        <ol className="divide-y divide-border overflow-hidden rounded-xl bg-card">
+          {(all ? top : top.slice(0, 3)).map((x, k) => (
             <li key={x.slug}>
-              <Link to="/movie/$slug" params={{ slug: x.slug }} className="flex items-center gap-4 rounded-lg bg-card p-3 hover:bg-secondary">
-                <span className="w-8 font-display text-3xl text-primary">{k + 1}</span>
-                <span className="flex-1"><b className="block">{x.t}</b><span className="text-xs text-muted-foreground">{x.type} · {x.lang} · {x.ott}</span></span>
-                <span className="text-sm font-bold text-accent">★ {x.rating}</span>
+              <Link to="/movie/$slug" params={{ slug: x.slug }} className="flex items-center gap-3 p-3 hover:bg-secondary">
+                <span className="w-7 flex-none text-center font-display text-3xl text-primary">{k + 1}</span>
+                <div className="h-20 w-14 flex-none overflow-hidden rounded-md ring-1 ring-border" style={{ background: grad(x) }}>
+                  {x.poster && <img src={x.poster} alt={x.t} loading="lazy" className="h-full w-full object-cover" />}
+                </div>
+                <span className="min-w-0 flex-1">
+                  <b className="line-clamp-2 block leading-tight">{x.t}</b>
+                  <span className="mt-1 block truncate text-xs text-muted-foreground">{[x.type, x.lang, x.ott].filter(Boolean).join(" · ")}</span>
+                </span>
+                <span className="flex-none text-sm font-bold text-accent">★ {x.rating}</span>
               </Link>
             </li>
           ))}
