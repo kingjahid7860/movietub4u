@@ -39,7 +39,7 @@ const blank = (): Movie => ({
   rating: 0, ott: "", release: "", desc: "", c: PALETTE[Math.floor(Math.random() * PALETTE.length)]!, watch: [["Official Trailer", "https://www.youtube.com"]],
 });
 
-export function TitleEditor({ row, onDone, initialQuery, requestId }: { row: Row | null; onDone: () => void; initialQuery?: string; requestId?: string }) {
+export function TitleEditor({ row, onDone, initialQuery, requestId }: { row: Row | null; onDone: () => void; initialQuery?: string | undefined; requestId?: string | undefined }) {
   const qc = useQueryClient();
   const [m, setM] = useState<Movie>(row?.data ?? blank());
   const [hidden, setHidden] = useState(row?.hidden ?? false);
@@ -124,7 +124,7 @@ export function TitleEditor({ row, onDone, initialQuery, requestId }: { row: Row
         <p className="mb-2 text-sm font-semibold text-accent">⚡ Auto-fill (TMDB + MangaDex ek saath) — sirf naam likho</p>
         <div className="flex gap-2">
           <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), search())} placeholder="e.g. Pushpa 2, Solo Leveling" className={inp} />
-          <button onClick={search} disabled={busy} className={btn}>Fetch</button>
+          <button onClick={() => search()} disabled={busy} className={btn}>Fetch</button>
         </div>
         {hits.length > 0 && (
           <div className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-6">
