@@ -14,7 +14,7 @@ export const Route = createFileRoute("/.lovable/oauth/consent")({
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
     { name: "robots", content: "noindex, nofollow" },
   ] }),
-  validateSearch: (s: Record<string, unknown>) => ({ authorization_id: typeof s.authorization_id === "string" ? s.authorization_id : "" }),
+  validateSearch: (s: Record<string, unknown>) => ({ authorization_id: typeof s["authorization_id"] === "string" ? s["authorization_id"] : "" }),
   beforeLoad: async ({ search, location }) => {
     if (!search.authorization_id) throw new Error("Connection request missing. Start again from your assistant.");
     const { data, error } = await supabase.auth.getSession();
@@ -32,7 +32,7 @@ export const Route = createFileRoute("/.lovable/oauth/consent")({
     return { details: data, email: account.user?.email };
   },
   pendingComponent: () => <main className="mx-auto max-w-lg px-6 py-16 text-muted-foreground">Loading connection…</main>,
-  errorComponent: ({ error }) => <main className="mx-auto max-w-lg space-y-4 px-6 py-16"><h1 className="font-display text-3xl">Connection unavailable</h1><p role="alert" className="text-muted-foreground">{error.message}</p><Button onClick={() => window.location.reload()}>Retry</Button></main>,
+  errorComponent: ({ error }) => <main className="mx-auto max-w-lg space-y-4 px-6 py-16"><h1 className="font-display text-3xl">Connection unavailable</h1><p role="alert" className="text-muted-foreground">{error instanceof Error ? error.message : "Something went wrong"}</p><Button onClick={() => window.location.reload()}>Retry</Button></main>,
   component: Consent,
 });
 
