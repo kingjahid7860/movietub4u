@@ -141,7 +141,9 @@ function Detail() {
         <aside>
           <h2 className="mb-3 font-display text-2xl tracking-wide">Share</h2>
           <div className="grid gap-2 rounded-lg bg-card p-4">
-            {settings.telegram && <a href={settings.telegram} target="_blank" rel="noopener" className="rounded-md bg-tg px-4 py-2 text-center text-sm font-semibold text-primary-foreground">Join our Telegram</a>}
+            <a href={`https://wa.me/?text=${encodeURIComponent(url)}`} target="_blank" rel="noopener" className="rounded-md bg-primary px-4 py-2 text-center text-sm font-semibold text-primary-foreground">Share on WhatsApp</a>
+            <a href={`https://t.me/share/url?url=${encodeURIComponent(url)}`} target="_blank" rel="noopener" className="rounded-md bg-tg px-4 py-2 text-center text-sm font-semibold text-primary-foreground">Share on Telegram</a>
+            {settings.telegram && <a href={settings.telegram} target="_blank" rel="noopener" className="rounded-md border border-border px-4 py-2 text-center text-sm font-semibold">Join our Telegram</a>}
             <button onClick={() => { navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1500); }} className="rounded-md border border-border px-4 py-2 text-sm font-semibold">{copied ? "Link copied ✓" : "Copy link"}</button>
           </div>
         </aside>
