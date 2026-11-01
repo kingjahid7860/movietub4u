@@ -33,7 +33,7 @@ export function AiChat({ titles }: { titles: Movie[] }) {
 
   return (
     <>
-      <button onClick={() => setOpen(true)} aria-label="Ask M4U AI" className="fixed bottom-4 left-4 z-40 flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-bold text-primary-foreground shadow-lg hover:opacity-90">
+      <button onClick={() => setOpen(true)} aria-label="Ask M4U AI" className="fixed bottom-20 left-4 z-40 sm:bottom-4 flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-bold text-primary-foreground shadow-lg hover:opacity-90">
         <svg viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-current" strokeWidth="2" aria-hidden><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/></svg>
         Ask AI
       </button>
