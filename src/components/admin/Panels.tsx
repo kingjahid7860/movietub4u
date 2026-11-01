@@ -261,7 +261,7 @@ export function Workers() {
   const [email, setEmail] = useState("");
   const add = async () => {
     const e = email.trim().toLowerCase();
-    if (!/^\S+@\S+\.\S+$/.test(e)) return toast.error("Sahi Gmail likhiye");
+    if (!/^\S+@\S+\.\S+$/.test(e)) { toast.error("Sahi Gmail likhiye"); return; }
     const { error } = await supabase.from("staff_emails").insert({ email: e });
     if (error) toast.error(error.message); else { setEmail(""); qc.invalidateQueries({ queryKey: ["admin", "staff"] }); toast.success("Worker add ho gaya"); }
   };
