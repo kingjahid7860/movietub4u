@@ -39,7 +39,7 @@ const blank = (): Movie => ({
   rating: 0, ott: "", release: "", desc: "", c: PALETTE[Math.floor(Math.random() * PALETTE.length)]!, watch: [["Official Trailer", "https://www.youtube.com"]],
 });
 
-export function TitleEditor({ row, onDone, initialQuery, requestId }: { row: Row | null; onDone: () => void; initialQuery?: string | undefined; requestId?: string | undefined }) {
+export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }: { row: Row | null; onDone: () => void; onSavedNew?: () => void; initialQuery?: string | undefined; requestId?: string | undefined }) {
   const qc = useQueryClient();
   const { data: allTitles } = useQuery(titlesQ);
   const [m, setM] = useState<Movie>(row?.data ?? blank());

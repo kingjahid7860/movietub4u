@@ -36,6 +36,7 @@ function Admin() {
   const nav = Route.useNavigate();
   const [edit, setEdit] = useState<Row | null | undefined>(undefined);
   const [req, setReq] = useState<{ q: string; id: string } | null>(null);
+  const [fresh, setFresh] = useState(0);
   const go = (t: string) => { setReq(null); if (t === "new") { setEdit(null); nav({ search: { tab: "titles" } }); } else { setEdit(undefined); nav({ search: { tab: t } }); } };
   const autoAdd = (q: string, id: string) => { setReq({ q, id }); setEdit(null); nav({ search: { tab: "titles" } }); };
 
@@ -76,7 +77,7 @@ function Admin() {
       <main className="mx-auto w-full max-w-6xl p-4 sm:p-6">
         {!(tab === "titles" && edit !== undefined) && <h1 className="mb-5 font-display text-4xl tracking-wide">{label}</h1>}
         {tab === "dashboard" && <Dashboard go={go} />}
-        {tab === "titles" && (edit !== undefined ? <TitleEditor key={edit?.slug ?? `new-${req?.id ?? ""}`} row={edit} initialQuery={req?.q} requestId={req?.id} onDone={() => { setEdit(undefined); setReq(null); }} /> : <TitlesList onEdit={(r) => { setReq(null); setEdit(r); }} />)}
+        {tab === "titles" && (edit !== undefined ? <TitleEditor key={edit?.slug ?? `new-${req?.id ?? ""}-${fresh}`} row={edit} initialQuery={req?.q} requestId={req?.id} onDone={() => { setEdit(undefined); setReq(null); }} onSavedNew={() => { setReq(null); setFresh((n) => n + 1); }} /> : <TitlesList onEdit={(r) => { setReq(null); setEdit(r); }} />)}
         {tab === "requests" && <Requests onAdd={autoAdd} />}
         {tab === "ads" && <Ads />}
         {tab === "settings" && <SiteSettings />}
