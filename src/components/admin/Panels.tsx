@@ -4,7 +4,9 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { mergeSettings, type Settings } from "@/lib/movies";
-import { keysQ, refresh, requestsQ, saveSettings, settingsQ, titlesQ, type Row } from "./data";
+import { activeKey, keysQ, refresh, requestsQ, saveSettings, settingsQ, titlesQ, type Row } from "./data";
+import { tmdbDetails, tmdbSearch } from "@/lib/tmdb";
+import type { Movie } from "@/lib/movies";
 import { Card, Field, Toggle, btn, btn2, inp } from "./ui";
 
 export function Dashboard({ go }: { go: (t: string) => void }) {
@@ -249,6 +251,108 @@ export function Backup() {
         <button onClick={exportAll} className={btn}>⬇ Download Backup</button>
         <label className={`${btn2} cursor-pointer`}>{busy ? "Restoring…" : "⬆ Restore from file"}<input type="file" accept="application/json" className="hidden" onChange={(e) => e.target.files?.[0] && importAll(e.target.files[0])} /></label>
       </div>
+    </Card>
+  );
+}
+
+export function Workers() {
+  const qc = useQueryClient();
+  const { data = [] } = useQuery({ queryKey: ["admin", "staff"], queryFn: async () => { const { data, error } = await supabase.from("staff_emails").select("*").order("created_at"); if (error) throw error; return data ?? []; } });
+  const [email, setEmail] = useState("");
+  const add = async () => {
+    const e = email.trim().toLowerCase();
+    if (!/^\S+@\S+\.\S+$/.test(e)) return toast.error("Sahi Gmail likhiye");
+    const { error } = await supabase.from("staff_emails").insert({ email: e });
+    if (error) toast.error(error.message); else { setEmail(""); qc.invalidateQueries({ queryKey: ["admin", "staff"] }); toast.success("Worker add ho gaya"); }
+  };
+  const del = async (e: string) => { if (!confirm(`${e} ko hatayein?`)) return; await supabase.from("staff_emails").delete().eq("email", e); qc.invalidateQueries({ queryKey: ["admin", "staff"] }); };
+  return (
+    <Card title="Worker Access" desc="Yahan jis Gmail ko add karoge, woh worker wale panel se movies add/edit aur photo upload kar sakega. Delete, settings aur ads sirf aap (owner) ke paas rahenge.">
+      <div className="flex flex-wrap gap-3">
+        <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="worker@gmail.com" className={`${inp} min-w-0 flex-1`} />
+        <button onClick={add} className={btn}>Add Worker</button>
+      </div>
+      <ul className="mt-4 divide-y divide-border">
+        {data.map((s) => <li key={s.email} className="flex items-center gap-3 py-2 text-sm"><span className="flex-1 font-semibold">{s.email}</span><button onClick={() => del(s.email)} className={btn2} aria-label="Remove">🗑</button></li>)}
+        {!data.length && <li className="py-2 text-sm text-muted-foreground">Abhi koi worker nahi.</li>}
+      </ul>
+    </Card>
+  );
+}
+
+const SIGN_RE = /\/storage\/v1\/object\/sign\/media\/([^?"\\]+)/g;
+const pathOf = (u?: string) => { if (!u) return null; const m = /\/storage\/v1\/object\/sign\/media\/([^?]+)/.exec(u); return m?.[1] ? decodeURIComponent(m[1]) : null; };
+
+async function listAll(prefix = ""): Promise<string[]> {
+  const { data, error } = await supabase.storage.from("media").list(prefix, { limit: 1000 });
+  if (error) throw error;
+  const out: string[] = [];
+  for (const f of data ?? []) {
+    const p = prefix ? `${prefix}/${f.name}` : f.name;
+    if (f.id === null) out.push(...await listAll(p)); else out.push(p);
+  }
+  return out;
+}
+
+async function findTmdb(d: Movie, key: string) {
+  const want = d.type === "Movie" ? "movie" : "tv";
+  if (d.tmdb) {
+    for (const media of [want, want === "movie" ? "tv" : "movie"] as const) {
+      try { const r = await tmdbDetails({ id: Number(d.tmdb), media }, key); if (r.t) return r; } catch { /* try next */ }
+    }
+  }
+  const hits = await tmdbSearch(d.t, key);
+  const hit = hits.find((h) => h.year === String(d.y)) ?? hits[0];
+  return hit ? tmdbDetails(hit, key) : null;
+}
+
+export function StorageClean() {
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState("");
+  const run = async () => {
+    if (!confirm("Purane upload kiye photos TMDB ke online photos se badal kar storage se delete ho jayenge. Jin movies ka TMDB photo nahi milega unke photos safe rahenge. Shuru karein?")) return;
+    try {
+      const key = await activeKey("tmdb");
+      if (!key) throw new Error("Pehle API Keys me TMDB key ON karein");
+      const { data: rows, error } = await supabase.from("titles").select("slug,data");
+      if (error) throw error;
+      let changed = 0;
+      const all = (rows ?? []) as unknown as { slug: string; data: Movie }[];
+      for (const [n, r] of all.entries()) {
+        const d = r.data;
+        const upShots = (d.shots ?? []).some((s) => pathOf(s));
+        if (!pathOf(d.poster) && !pathOf(d.backdrop) && !upShots) continue;
+        setBusy(`TMDB se photo la rahe hain… ${n + 1}/${all.length}`);
+        let t: Partial<Movie> | null = null;
+        try { t = await findTmdb(d, key); } catch { t = null; }
+        if (!t) continue;
+        const next: Movie = { ...d };
+        if (pathOf(d.poster) && t.poster) next.poster = t.poster;
+        if (pathOf(d.backdrop) && t.backdrop) next.backdrop = t.backdrop;
+        if (upShots && t.shots?.length) next.shots = t.shots;
+        if (!next.tmdb && t.tmdb) next.tmdb = t.tmdb;
+        if (JSON.stringify(next) === JSON.stringify(d)) continue;
+        const u = await supabase.from("titles").update({ data: next as unknown as Json, updated_at: new Date().toISOString() }).eq("slug", r.slug);
+        if (!u.error) { changed++; r.data = next; }
+      }
+      setBusy("Storage saaf kar rahe hain…");
+      const s = await supabase.from("site_settings").select("data").eq("id", 1).maybeSingle();
+      const used = new Set<string>();
+      for (const m of JSON.stringify([all.map((r) => r.data), s.data?.data ?? null]).matchAll(SIGN_RE)) if (m[1]) used.add(decodeURIComponent(m[1]));
+      const files = await listAll();
+      const dead = files.filter((f) => !used.has(f));
+      for (let i = 0; i < dead.length; i += 100) {
+        const del = await supabase.storage.from("media").remove(dead.slice(i, i + 100));
+        if (del.error) throw del.error;
+      }
+      await refresh(qc);
+      toast.success(`${changed} titles me TMDB photos lag gaye · ${dead.length} purani files delete · ${files.length - dead.length} files abhi use me hain`);
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Kuch galat ho gaya"); }
+    setBusy("");
+  };
+  return (
+    <Card title="Storage Khali Karein (TMDB Photos)" desc="Upload kiye gaye poster/screenshots ko TMDB ke online photos se badal deta hai aur bekaar files cloud storage se hata deta hai. Jo photo kisi movie me abhi bhi lagi hai, woh kabhi delete nahi hogi.">
+      <button onClick={run} disabled={!!busy} className={btn}>{busy || "🧹 Auto Fetch & Clean Storage"}</button>
     </Card>
   );
 }
