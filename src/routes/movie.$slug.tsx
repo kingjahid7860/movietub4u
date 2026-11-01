@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { AdSlot } from "@/components/AdSlot";
 import { Shell } from "@/components/Shell";
 import { PosterArt, Row } from "@/components/Poster";
-import { grad, similar, trailerUrl, visibleLinks } from "@/lib/movies";
+import { grad, similar, visibleLinks } from "@/lib/movies";
 import { catalogQuery, useCatalog } from "@/lib/catalog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -56,7 +56,6 @@ function Detail() {
   const [url, setUrl] = useState("");
   const [copied, setCopied] = useState(false);
   useEffect(() => setUrl(window.location.href), [m.slug]);
-  const text = encodeURIComponent(`${m.t} (${m.y}) – movietub4u par dekhein: ${url}`);
   const rows: [string, string][] = [["Release Date", m.release], ["Language", m.lang], ["Genre", m.genres.join(", ")], ["Duration", m.dur], ...(m.seasons ? [["Seasons", m.seasons] as [string, string]] : []), ...(m.audio ? [["Audio", m.audio] as [string, string]] : []), ["Director", m.director], ["Starcast", m.cast], ["Available On", m.ott]];
   return (
     <Shell>
@@ -77,7 +76,9 @@ function Detail() {
             </div>
             <p className="mt-5 max-w-2xl text-lg text-foreground/90">{m.desc}</p>
             <div className="mt-6 flex flex-wrap gap-3">
-              {m.watch.map(([l]) => <a key={l} href={trailerUrl(m)} target="_blank" rel="noopener" className="rounded-md bg-ok px-6 py-3 font-semibold text-primary-foreground hover:opacity-90">▶ {l}</a>)}
+              {links.length > 0
+                ? <button onClick={() => document.getElementById("download")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="rounded-md bg-ok px-6 py-3 font-semibold text-primary-foreground hover:opacity-90">⬇ Download Link</button>
+                : <span className="rounded-md bg-secondary px-6 py-3 font-semibold text-muted-foreground">⏳ Coming Soon</span>}
               <button onClick={() => wl.toggle(m.slug)} className="rounded-md border border-border bg-background/40 px-6 py-3 font-semibold hover:bg-background/70">{wl.has(m.slug) ? "✓ In Watchlist" : "+ Watchlist"}</button>
             </div>
           </div>
@@ -120,7 +121,7 @@ function Detail() {
           )}
           {links.length > 0 && (
             <>
-              <h2 className="mb-3 mt-8 font-display text-2xl tracking-wide">Official Download</h2>
+              <h2 id="download" className="mb-3 mt-8 scroll-mt-24 font-display text-2xl tracking-wide">Download Link</h2>
               <AdSlot slot="download" />
               <div className="grid gap-2 rounded-lg bg-card p-4 sm:grid-cols-2">
                 {links.map((l, k) => (
@@ -140,9 +141,7 @@ function Detail() {
         <aside>
           <h2 className="mb-3 font-display text-2xl tracking-wide">Share</h2>
           <div className="grid gap-2 rounded-lg bg-card p-4">
-            <a href={`https://wa.me/?text=${text}`} target="_blank" rel="noopener" className="rounded-md bg-ok px-4 py-2 text-center text-sm font-semibold text-primary-foreground">WhatsApp</a>
-            <a href={`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(m.t)}`} target="_blank" rel="noopener" className="rounded-md bg-secondary px-4 py-2 text-center text-sm font-semibold">Telegram</a>
-            <a href={settings.telegram} target="_blank" rel="noopener" className="rounded-md bg-tg px-4 py-2 text-center text-sm font-semibold text-primary-foreground">Join our Telegram</a>
+            {settings.telegram && <a href={settings.telegram} target="_blank" rel="noopener" className="rounded-md bg-tg px-4 py-2 text-center text-sm font-semibold text-primary-foreground">Join our Telegram</a>}
             <button onClick={() => { navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1500); }} className="rounded-md border border-border px-4 py-2 text-sm font-semibold">{copied ? "Link copied ✓" : "Copy link"}</button>
           </div>
         </aside>
