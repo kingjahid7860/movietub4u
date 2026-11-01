@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { AdSlot } from "@/components/AdSlot";
 import { Shell } from "@/components/Shell";
 import { PosterArt, Row } from "@/components/Poster";
-import { grad, similar, trailerUrl, visibleLinks } from "@/lib/movies";
+import { grad, similar, visibleLinks } from "@/lib/movies";
 import { catalogQuery, useCatalog } from "@/lib/catalog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -56,7 +56,6 @@ function Detail() {
   const [url, setUrl] = useState("");
   const [copied, setCopied] = useState(false);
   useEffect(() => setUrl(window.location.href), [m.slug]);
-  const text = encodeURIComponent(`${m.t} (${m.y}) – movietub4u par dekhein: ${url}`);
   const rows: [string, string][] = [["Release Date", m.release], ["Language", m.lang], ["Genre", m.genres.join(", ")], ["Duration", m.dur], ...(m.seasons ? [["Seasons", m.seasons] as [string, string]] : []), ...(m.audio ? [["Audio", m.audio] as [string, string]] : []), ["Director", m.director], ["Starcast", m.cast], ["Available On", m.ott]];
   return (
     <Shell>
