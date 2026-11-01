@@ -104,7 +104,7 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
             <img src={logo} alt="m4u logo" width={36} height={36} className="h-9 w-9 rounded-lg" />
             <span>movie<span className="text-primary">tub</span><span className="text-accent">4u</span></span>
           </Link>
-          <div className="ml-auto sm:order-last sm:ml-0"><Account /></div>
+          <div className="ml-auto hidden sm:order-last sm:ml-0 sm:block"><Account /></div>
           <nav className="no-scrollbar order-3 flex w-full gap-5 overflow-x-auto text-sm font-semibold sm:order-none sm:w-auto">
             <Link to="/" className="text-muted-foreground hover:text-foreground" activeOptions={{ exact: true }} activeProps={{ className: "text-foreground" }}>Home</Link>
             <Link to="/browse" search={{ type: "Movie" }} className="text-muted-foreground hover:text-foreground">Movies</Link>
