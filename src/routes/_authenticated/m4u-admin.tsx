@@ -4,7 +4,7 @@ import logo from "@/assets/m4u-logo.png";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { TitleEditor } from "@/components/admin/TitleEditor";
-import { Ads, ApiKeys, Backup, Dashboard, Requests, SiteSettings, TitlesList } from "@/components/admin/Panels";
+import { Ads, ApiKeys, Backup, Dashboard, Requests, SiteSettings, StorageClean, TitlesList, Workers } from "@/components/admin/Panels";
 import type { Row } from "@/components/admin/data";
 
 type O = string | undefined;
@@ -27,7 +27,7 @@ export const Route = createFileRoute("/_authenticated/m4u-admin")({
 
 const TABS: [string, string, string][] = [
   ["dashboard", "Dashboard", "◧"], ["titles", "Movies & Anime", "▤"], ["requests", "Requests", "✉"],
-  ["ads", "Ads & Earning", "₹"], ["settings", "Site Settings", "⚙"], ["keys", "API Keys", "⚿"], ["backup", "Backup", "⛁"],
+  ["ads", "Ads & Earning", "₹"], ["settings", "Site Settings", "⚙"], ["keys", "API Keys", "⚿"], ["team", "Workers", "☺"], ["backup", "Backup & Storage", "⛁"],
 ];
 
 function Admin() {
@@ -81,7 +81,8 @@ function Admin() {
         {tab === "ads" && <Ads />}
         {tab === "settings" && <SiteSettings />}
         {tab === "keys" && <ApiKeys />}
-        {tab === "backup" && <Backup />}
+        {tab === "team" && <Workers />}
+        {tab === "backup" && <div className="space-y-5"><StorageClean /><Backup /></div>}
       </main>
     </div>
   );
