@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { AdSlot } from "@/components/AdSlot";
 import { Shell } from "@/components/Shell";
 import { PosterArt, Row } from "@/components/Poster";
-import { GENRES, grad, trailerUrl } from "@/lib/movies";
+import { GENRES, grad } from "@/lib/movies";
 import { useCatalog } from "@/lib/catalog";
 
 export const Route = createFileRoute("/")({
@@ -45,23 +45,19 @@ function Index() {
     <Shell>
       <h1 className="sr-only">movietub4u – Latest Movies aur Web Series</h1>
       <section className="relative -mx-4 overflow-hidden sm:mx-0 sm:mt-6 sm:rounded-2xl" style={{ background: grad(m) }}>
-        {(m.backdrop || m.poster) && <img key={m.slug} src={m.backdrop || m.poster} alt="" className="absolute inset-0 h-full w-full object-cover animate-in fade-in duration-700" />}
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-background/10 sm:bg-gradient-to-r sm:from-background sm:via-background/70 sm:to-transparent" />
-        <div className="relative grid items-center gap-8 p-6 sm:grid-cols-[1fr_220px] sm:p-12">
-          <div key={m.slug} className="animate-in fade-in duration-700">
-            <p className="text-xs font-bold uppercase tracking-[0.3em] text-accent">Featured · {m.ott}</p>
-            <h2 className="mt-2 font-display text-6xl leading-none tracking-wide sm:text-7xl">{m.t}</h2>
-            <p className="mt-3 text-sm text-muted-foreground">★ <b className="text-foreground">{m.rating}</b> · {m.y} · {m.lang} · {m.dur} · {m.genres.join(", ")}</p>
-            <p className="mt-4 max-w-lg text-foreground/90">{m.desc}</p>
-            <div className="mt-6 flex gap-3">
-              <Link to="/movie/$slug" params={{ slug: m.slug }} className="rounded-md bg-primary px-6 py-3 font-semibold text-primary-foreground hover:opacity-90">View Details</Link>
-              <a href={trailerUrl(m)} target="_blank" rel="noopener" className="rounded-md border border-border bg-background/40 px-6 py-3 font-semibold hover:bg-background/70">▶ Trailer</a>
+        <Link to="/movie/$slug" params={{ slug: m.slug }} aria-label={m.t} className="block">
+          {(m.backdrop || m.poster) && <img key={m.slug} src={m.backdrop || m.poster} alt="" className="absolute inset-0 h-full w-full object-cover animate-in fade-in duration-700" />}
+          <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent sm:bg-gradient-to-r sm:from-background/90 sm:via-background/20 sm:to-transparent" />
+          <div className="relative grid min-h-[56vw] items-end gap-8 p-5 sm:min-h-0 sm:grid-cols-[1fr_220px] sm:items-center sm:p-12">
+            <div key={m.slug} className="animate-in fade-in duration-700">
+              <h2 className="font-display text-5xl leading-none tracking-wide drop-shadow-lg sm:text-7xl">{m.t}</h2>
+              <p className="mt-2 text-sm font-semibold text-foreground/90 drop-shadow">{[m.lang, ...m.genres.slice(0, 2)].filter(Boolean).join(" · ")}</p>
             </div>
-            <div className="mt-6 flex gap-2">
-              {feat.map((f, k) => <button key={f.slug} aria-label={f.t} onClick={() => setI(k)} className={`h-1.5 rounded-full transition-all ${k === i ? "w-8 bg-primary" : "w-4 bg-foreground/30"}`} />)}
-            </div>
+            <div className="hidden sm:block"><PosterArt m={m} big /></div>
           </div>
-          <div className="hidden sm:block"><PosterArt m={m} big /></div>
+        </Link>
+        <div className="absolute bottom-3 right-4 flex gap-2 sm:bottom-6 sm:left-12 sm:right-auto">
+          {feat.map((f, k) => <button key={f.slug} aria-label={f.t} onClick={() => setI(k)} className={`h-1.5 rounded-full transition-all ${k === i ? "w-8 bg-primary" : "w-4 bg-foreground/40"}`} />)}
         </div>
       </section>
 
