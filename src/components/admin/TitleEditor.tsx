@@ -110,8 +110,8 @@ export function TitleEditor({ row, onDone, initialQuery, requestId }: { row: Row
     if (res.error) { toast.error(res.error.code === "23505" ? "Ye slug pehle se hai, badal dein" : res.error.message); return; }
     if (requestId) await supabase.from("requests").update({ status: "done" }).eq("id", requestId);
     await refresh(qc);
-    toast.success(isNew ? "Title publish ho gaya!" : "Changes save ho gaye");
-    onDone();
+    toast.success(isNew ? "Title public ho gaya! Agli movie ke liye form ready hai." : "Changes save ho gaye");
+    if (isNew && onSavedNew) { onSavedNew(); window.scrollTo({ top: 0 }); } else onDone();
   };
 
   return (
