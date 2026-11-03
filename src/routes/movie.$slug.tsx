@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { AdSlot } from "@/components/AdSlot";
 import { Shell } from "@/components/Shell";
 import { PosterArt, Row } from "@/components/Poster";
-import { grad, similar, visibleLinks } from "@/lib/movies";
+import { grad, seasonTabs, similar, visibleLinks } from "@/lib/movies";
 import { catalogQuery, useCatalog } from "@/lib/catalog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -45,8 +45,13 @@ function Detail() {
   const m = Route.useLoaderData();
   const { titles, settings } = useCatalog();
   const links = visibleLinks(m);
-  const seasons = [...new Set((m.episodes ?? []).map((e) => e.s))].sort((a, b) => a - b);
-  const [season, setSeason] = useState(seasons[0] ?? 1);
+  const tabs = seasonTabs(m, titles);
+  const [season, setSeason] = useState<number | null>(null);
+  const [more, setMore] = useState(false);
+  useEffect(() => { setSeason(null); setMore(false); }, [m.slug]);
+  const cur = tabs.find((t) => t.s === season) ?? tabs.find((t) => t.slug === m.slug) ?? tabs[0];
+  const curEps = [...(cur?.eps ?? [])].sort((a, b) => a.e - b.e);
+  const shown = more ? curEps : curEps.slice(0, 8);
   useEffect(() => { void supabase.rpc("bump_click", { _slug: m.slug }); }, [m.slug]);
   const report = async () => {
     const { error } = await supabase.from("requests").insert({ kind: "broken", title: `${m.t} (${m.y})`, message: `Link problem on /movie/${m.slug}` });
@@ -100,23 +105,28 @@ function Detail() {
             </>
           )}
           <AdSlot />
-          {m.episodes && m.episodes.length > 0 && (
+          {tabs.length > 0 && (tabs.length > 1 || cur?.eps.length) && (
             <>
               <h2 className="mb-3 mt-8 font-display text-2xl tracking-wide">Episodes</h2>
-              {seasons.length > 1 && (
-                <div className="no-scrollbar mb-3 flex gap-2 overflow-x-auto">
-                  {seasons.map((n) => <button key={n} onClick={() => setSeason(n)} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${n === season ? "bg-primary text-primary-foreground" : "bg-card"}`}>Season {n}</button>)}
-                </div>
-              )}
-              <ul className="divide-y divide-border overflow-hidden rounded-lg bg-card">
-                {m.episodes.filter((e) => e.s === season).sort((a, b) => a.e - b.e).map((e) => (
-                  <li key={`${e.s}-${e.e}`} className="flex items-center gap-3 p-3 text-sm">
-                    <span className="w-14 font-display text-xl text-primary">E{String(e.e).padStart(2, "0")}</span>
-                    <span className="flex-1"><b className="block">{e.title || `Episode ${e.e}`}</b>{e.audio && <span className="text-xs text-muted-foreground">{e.audio}</span>}</span>
-                    {e.url && <a href={e.url} target="_blank" rel="noopener" className="rounded-md bg-ok px-3 py-1.5 text-xs font-bold text-primary-foreground">▶ Watch</a>}
+              <div className="no-scrollbar mb-3 flex gap-5 overflow-x-auto border-b border-border">
+                {tabs.map((t) => <button key={t.s} onClick={() => { setSeason(t.s); setMore(false); }} className={`shrink-0 border-b-2 pb-2 text-sm font-semibold ${t.s === cur?.s ? "border-primary text-foreground" : "border-transparent text-muted-foreground"}`}>Season {t.s}</button>)}
+              </div>
+              {cur && cur.eps.length === 0 && <Link to="/movie/$slug" params={{ slug: cur.slug }} className="inline-block rounded-md bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">Season {cur.s} kholo →</Link>}
+              <ul className="space-y-3">
+                {shown.map((e) => (
+                  <li key={`${e.s}-${e.e}`} className="flex items-center gap-3 rounded-lg bg-card p-2 text-sm">
+                    <div className="relative aspect-video w-28 shrink-0 overflow-hidden rounded-md bg-muted sm:w-36">
+                      {e.img ? <img src={e.img} alt={e.title} loading="lazy" className="h-full w-full object-cover" /> : <span className="grid h-full place-items-center font-display text-xl text-primary">E{String(e.e).padStart(2, "0")}</span>}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <b className="line-clamp-2 block">{e.title || `Episode ${e.e}`}</b>
+                      <span className="text-xs text-muted-foreground">S{e.s} E{e.e}{e.date && ` • ${e.date}`}{e.dur && ` • ${e.dur}`}{e.audio && ` • ${e.audio}`}</span>
+                    </div>
+                    {e.url && <a href={e.url} target="_blank" rel="noopener" aria-label="Download" className="rounded-md bg-primary px-3 py-2 text-xs font-bold text-primary-foreground">⬇</a>}
                   </li>
                 ))}
               </ul>
+              {curEps.length > 8 && <button onClick={() => setMore(!more)} className="mx-auto mt-3 block rounded-full bg-card px-5 py-2 text-sm font-semibold">{more ? "⌃ View Less" : "⌄ View More"}</button>}
             </>
           )}
           {links.length > 0 && (
