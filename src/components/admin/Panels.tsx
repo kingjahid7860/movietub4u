@@ -8,6 +8,42 @@ import { activeKey, keysQ, refresh, requestsQ, saveSettings, settingsQ, titlesQ,
 import { tmdbDetails, tmdbSearch } from "@/lib/tmdb";
 import type { Movie } from "@/lib/movies";
 import { Card, Field, Toggle, btn, btn2, inp } from "./ui";
+import { getCustomCodes, type CustomCode } from "@/lib/movies";
+
+function CustomCodes({ s, setS }: { s: Settings; setS: (v: Settings) => void }) {
+  const [name, setName] = useState("");
+  const [code, setCode] = useState("");
+  const list = getCustomCodes(s.seo);
+  const put = (l: CustomCode[]) => setS({ ...s, seo: { ...s.seo, customCodes: l, headCode: "" } });
+  const add = () => {
+    if (!code.trim()) return toast.error("Code paste karo");
+    put([...list, { id: crypto.randomUUID(), name: name.trim() || `Custom code ${list.length + 1}`, code, on: true }]);
+    setName(""); setCode(""); toast.success("Add ho gaya — Save Settings dabao");
+  };
+  return (
+    <Card title="Extra Custom Codes / Ads" desc="Jitne chaho utne script add karo. Jo ON hoga wahi website par chalega.">
+      <div className="grid gap-3">
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Naam (jaise Adsterra Popunder)" className={inp} />
+        <textarea rows={4} value={code} onChange={(e) => setCode(e.target.value)} placeholder="<script ...></script>" className={`${inp} font-mono text-xs`} />
+        <div><button onClick={add} className={btn}>+ Add Code</button></div>
+        {list.length ? (
+          <ul className="divide-y divide-border">
+            {list.map((c) => (
+              <li key={c.id} className="space-y-2 py-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="min-w-0 flex-1 truncate font-semibold">{c.name}</span>
+                  <Toggle on={c.on} onChange={(v) => put(list.map((x) => (x.id === c.id ? { ...x, on: v } : x)))} label={c.on ? "ON" : "OFF"} />
+                  <button onClick={() => put(list.filter((x) => x.id !== c.id))} className={btn2} aria-label="Delete">🗑</button>
+                </div>
+                <p className="break-all font-mono text-[11px] text-muted-foreground line-clamp-2">{c.code}</p>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-sm text-muted-foreground">Abhi koi code nahi hai.</p>}
+      </div>
+    </Card>
+  );
+}
 
 export function Dashboard({ go }: { go: (t: string) => void }) {
   const t = useQuery(titlesQ).data ?? [];
