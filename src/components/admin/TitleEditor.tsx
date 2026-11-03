@@ -217,7 +217,7 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
           <div><h3 className="font-semibold">Official Download / Watch Links</h3><p className="text-xs text-muted-foreground">Sirf official/legal links. Khali link website par nahi dikhega.</p></div>
           <button onClick={() => setLinks([...links, { label: `Server ${links.length + 1}`, url: "", quality: "" }])} className={btn2}>+ Add link</button>
         </div>
-        <Field label="Official App link (main button)"><input value={m.dl ?? ""} onChange={(e) => set("dl", e.target.value)} placeholder="https://…" className={inp} /></Field>
+        <Field label="Download Now link (main button)"><input value={m.dl ?? ""} onChange={(e) => set("dl", e.target.value)} placeholder="https://…" className={inp} /></Field>
         <div className="mt-3 space-y-2">
           {links.map((l, i) => (
             <div key={i} className="grid grid-cols-[1fr_90px_auto] gap-2 sm:grid-cols-[160px_1fr_110px_auto]">

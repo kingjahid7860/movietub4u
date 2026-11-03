@@ -24,7 +24,7 @@ export function industryOf(m: Pick<Movie, "industry" | "lang" | "type">): Indust
 export type DlLink = { label: string; url: string; quality?: string };
 export type Episode = { s: number; e: number; title: string; url?: string; audio?: string };
 export const visibleLinks = (m: Pick<Movie, "dl" | "links">): DlLink[] => [
-  ...(m.dl ? [{ label: "Official App", url: m.dl }] : []),
+  ...(m.dl ? [{ label: "Download Now", url: m.dl }] : []),
   ...(m.links ?? []).filter((l) => /^https?:\/\//.test(l.url.trim())),
 ];
 
