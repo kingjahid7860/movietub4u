@@ -8,6 +8,42 @@ import { activeKey, keysQ, refresh, requestsQ, saveSettings, settingsQ, titlesQ,
 import { tmdbDetails, tmdbSearch } from "@/lib/tmdb";
 import type { Movie } from "@/lib/movies";
 import { Card, Field, Toggle, btn, btn2, inp } from "./ui";
+import { getCustomCodes, type CustomCode } from "@/lib/movies";
+
+function CustomCodes({ s, setS }: { s: Settings; setS: (v: Settings) => void }) {
+  const [name, setName] = useState("");
+  const [code, setCode] = useState("");
+  const list = getCustomCodes(s.seo);
+  const put = (l: CustomCode[]) => setS({ ...s, seo: { ...s.seo, customCodes: l, headCode: "" } });
+  const add = () => {
+    if (!code.trim()) { toast.error("Code paste karo"); return; }
+    put([...list, { id: crypto.randomUUID(), name: name.trim() || `Custom code ${list.length + 1}`, code, on: true }]);
+    setName(""); setCode(""); toast.success("Add ho gaya — Save Settings dabao");
+  };
+  return (
+    <Card title="Extra Custom Codes / Ads" desc="Jitne chaho utne script add karo. Jo ON hoga wahi website par chalega.">
+      <div className="grid gap-3">
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Naam (jaise Adsterra Popunder)" className={inp} />
+        <textarea rows={4} value={code} onChange={(e) => setCode(e.target.value)} placeholder="<script ...></script>" className={`${inp} font-mono text-xs`} />
+        <div><button onClick={add} className={btn}>+ Add Code</button></div>
+        {list.length ? (
+          <ul className="divide-y divide-border">
+            {list.map((c) => (
+              <li key={c.id} className="space-y-2 py-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="min-w-0 flex-1 truncate font-semibold">{c.name}</span>
+                  <Toggle on={c.on} onChange={(v) => put(list.map((x) => (x.id === c.id ? { ...x, on: v } : x)))} label={c.on ? "ON" : "OFF"} />
+                  <button onClick={() => put(list.filter((x) => x.id !== c.id))} className={btn2} aria-label="Delete">🗑</button>
+                </div>
+                <p className="break-all font-mono text-[11px] text-muted-foreground line-clamp-2">{c.code}</p>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-sm text-muted-foreground">Abhi koi code nahi hai.</p>}
+      </div>
+    </Card>
+  );
+}
 
 export function Dashboard({ go }: { go: (t: string) => void }) {
   const t = useQuery(titlesQ).data ?? [];
@@ -162,9 +198,9 @@ export function SiteSettings() {
           <Field label="Google Search Console code" hint="Sirf content=&quot;…&quot; wala code"><input value={s.seo.google ?? ""} onChange={(e) => setS({ ...s, seo: { ...s.seo, google: e.target.value.trim() } })} className={inp} /></Field>
           <Field label="Bing verification code"><input value={s.seo.bing ?? ""} onChange={(e) => setS({ ...s, seo: { ...s.seo, bing: e.target.value.trim() } })} className={inp} /></Field>
           <Field label="Google Analytics ID" hint="G-XXXXXXX"><input value={s.seo.ga ?? ""} onChange={(e) => setS({ ...s, seo: { ...s.seo, ga: e.target.value.trim() } })} className={inp} /></Field>
-          <Field label="Extra custom code" hint="Koi bhi extra script (chat widget, pixel, etc.)" className="sm:col-span-2"><textarea rows={4} value={s.seo.headCode ?? ""} onChange={(e) => setS({ ...s, seo: { ...s.seo, headCode: e.target.value } })} className={`${inp} font-mono text-xs`} /></Field>
         </div>
       </Card>
+      <CustomCodes s={s} setS={setS} />
       <div className="flex justify-end"><button onClick={save} className={btn}>Save Settings</button></div>
     </div>
   );

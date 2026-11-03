@@ -64,11 +64,15 @@ export const TELEGRAM_URL = "https://t.me/movietub4u";
 export const trailerUrl = (m: Movie) => m.trailer || `https://www.youtube.com/results?search_query=${encodeURIComponent(`${m.t} ${m.y} official trailer`)}`;
 
 export type AdSlotCfg = { on: boolean; code: string };
+export type CustomCode = { id: string; name: string; code: string; on: boolean };
+// Old single headCode is shown as the first entry so nothing is lost.
+export const getCustomCodes = (seo: Settings["seo"]): CustomCode[] =>
+  seo.customCodes ?? (seo.headCode?.trim() ? [{ id: "legacy", name: "Custom code 1", code: seo.headCode, on: true }] : []);
 export type Settings = {
   telegram: string; notice: string; noticeOn: boolean;
   socials: { youtube?: string; instagram?: string; whatsapp?: string; facebook?: string; x?: string };
   ads: { adsense: string; slots: { top: AdSlotCfg; middle: AdSlotCfg; download: AdSlotCfg } };
-  seo: { google?: string; bing?: string; ga?: string; headCode?: string };
+  seo: { google?: string; bing?: string; ga?: string; headCode?: string; customCodes?: CustomCode[] };
 };
 export const DEFAULT_SETTINGS: Settings = {
   telegram: TELEGRAM_URL, notice: "", noticeOn: false, socials: {},
