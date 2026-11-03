@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { AUDIOS, GENRES, INDUSTRIES, slugify, type DlLink, type Episode, type Movie } from "@/lib/movies";
-import { omdbRating, tmdbDetails, tmdbSearch, type TmdbHit } from "@/lib/tmdb";
+import { omdbRating, tmdbDetails, tmdbSearch, tmdbSeasonEpisodes, tmdbSeasons, type TmdbHit, type TmdbSeason } from "@/lib/tmdb";
 import type { MdHit } from "@/lib/mangadex";
 import { mdDetailsFn, mdSearchFn } from "@/lib/mangadex.functions";
 const mdSearch = (q: string) => mdSearchFn({ data: { q } });
@@ -95,6 +95,32 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
       setM((p) => ({ ...p, ...d, shots: [...new Set([...(p.shots ?? []), ...newShots])], slug: isNew ? slugify(d.t ?? p.t, d.y) : p.slug }));
       setHits([]);
       toast.success(newShots.length ? `Details + ${newShots.length} screenshots aa gaye!` : "Details aa gayi! Ab links daal kar Save karein.");
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Fetch fail"); }
+    setBusy(false);
+  };
+  const [tvSeasons, setTvSeasons] = useState<TmdbSeason[]>([]);
+  const loadSeasons = async () => {
+    setBusy(true);
+    try {
+      const key = await activeKey("tmdb");
+      if (!key || !m.tmdb) throw new Error("TMDB key OFF hai");
+      const s = await tmdbSeasons(m.tmdb, key);
+      setTvSeasons(s);
+      if (!s.length) toast.error("Is title ke seasons nahi mile (shayad movie hai)");
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Fetch fail"); }
+    setBusy(false);
+  };
+  const importSeasons = async (list: number[]) => {
+    setBusy(true);
+    try {
+      const key = await activeKey("tmdb");
+      if (!key || !m.tmdb) throw new Error("TMDB key OFF hai");
+      const got = (await Promise.all(list.map((s) => tmdbSeasonEpisodes(m.tmdb!, s, key)))).flat();
+      const old = new Map(eps.map((e) => [`${e.s}-${e.e}`, e]));
+      const merged = got.map((g) => { const o = old.get(`${g.s}-${g.e}`); return { ...g, url: o?.url ?? "", audio: o?.audio ?? m.audio ?? "" }; });
+      const keys = new Set(merged.map((e) => `${e.s}-${e.e}`));
+      setEps([...eps.filter((e) => !keys.has(`${e.s}-${e.e}`)), ...merged].sort((a, b) => a.s - b.s || a.e - b.e));
+      toast.success(`${got.length} episodes aa gaye! Ab links daal kar Save karein.`);
     } catch (e) { toast.error(e instanceof Error ? e.message : "Fetch fail"); }
     setBusy(false);
   };
@@ -233,7 +259,18 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
       {m.type !== "Movie" && (
         <section className="rounded-xl border border-border bg-card p-4">
           <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-            <div><h3 className="font-semibold">Episodes Manager</h3><p className="text-xs text-muted-foreground">{eps.length} episodes</p></div>
+            <div><h3 className="font-semibold">Episodes Manager</h3><p className="text-xs text-muted-foreground">{eps.length} episodes · Same naam + S01/S02 wale alag posts website par apne aap jud jaate hain</p></div>
+            {m.tmdb && (
+              <div className="w-full rounded-lg border border-border p-2">
+                <button onClick={loadSeasons} disabled={busy} className={btn2}>📺 TMDB se saare Seasons laao</button>
+                {tvSeasons.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <button onClick={() => importSeasons(tvSeasons.map((x) => x.s))} disabled={busy} className={btn}>Sab seasons ({tvSeasons.length})</button>
+                    {tvSeasons.map((x) => <button key={x.s} onClick={() => importSeasons([x.s])} disabled={busy} className={btn2}>S{x.s} · {x.count} ep</button>)}
+                  </div>
+                )}
+              </div>
+            )}
             <div className="flex flex-wrap items-end gap-2">
               <Field label="Season"><input type="number" min={1} value={bulk.s} onChange={(e) => setBulk({ ...bulk, s: Number(e.target.value) })} className={`${inp} w-20`} /></Field>
               <Field label="Count"><input type="number" min={1} max={200} value={bulk.n} onChange={(e) => setBulk({ ...bulk, n: Number(e.target.value) })} className={`${inp} w-20`} /></Field>
