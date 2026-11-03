@@ -16,7 +16,7 @@ function CustomCodes({ s, setS }: { s: Settings; setS: (v: Settings) => void }) 
   const list = getCustomCodes(s.seo);
   const put = (l: CustomCode[]) => setS({ ...s, seo: { ...s.seo, customCodes: l, headCode: "" } });
   const add = () => {
-    if (!code.trim()) return toast.error("Code paste karo");
+    if (!code.trim()) { toast.error("Code paste karo"); return; }
     put([...list, { id: crypto.randomUUID(), name: name.trim() || `Custom code ${list.length + 1}`, code, on: true }]);
     setName(""); setCode(""); toast.success("Add ho gaya — Save Settings dabao");
   };
