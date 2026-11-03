@@ -22,7 +22,7 @@ export function industryOf(m: Pick<Movie, "industry" | "lang" | "type">): Indust
 }
 // Official/legal links only (own app, OTT pages). Empty URLs are never shown.
 export type DlLink = { label: string; url: string; quality?: string };
-export type Episode = { s: number; e: number; title: string; url?: string; audio?: string };
+export type Episode = { s: number; e: number; title: string; url?: string; audio?: string; img?: string; date?: string; dur?: string };
 export const visibleLinks = (m: Pick<Movie, "dl" | "links">): DlLink[] => [
   ...(m.dl ? [{ label: "Download Now", url: m.dl }] : []),
   ...(m.links ?? []).filter((l) => /^https?:\/\//.test(l.url.trim())),
@@ -86,3 +86,25 @@ export const mergeSettings = (d: unknown): Settings => {
 };
 export const slugify = (t: string, y?: number) =>
   `${t}${y ? ` ${y}` : ""}`.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
+
+// Season grouping: "Solo Leveling S01" + "Solo Leveling Season 2" are treated as one show.
+const SEASON_RE = /\s*[-:(|]?\s*(?:s|season\s*)(\d{1,2})\)?\s*$/i;
+export const seasonBase = (t: string) => t.replace(SEASON_RE, "").trim().toLowerCase();
+export const seasonNum = (t: string): number | null => { const r = SEASON_RE.exec(t); return r ? Number(r[1]) : null; };
+export type SeasonTab = { s: number; slug: string; eps: Episode[] };
+export function seasonTabs(m: Movie, list: Movie[]): SeasonTab[] {
+  if (m.type === "Movie") return [];
+  const base = seasonBase(m.t);
+  const group = [m, ...list.filter((x) => x.slug !== m.slug && x.type !== "Movie" && seasonBase(x.t) === base)];
+  const out = new Map<number, SeasonTab>();
+  for (const x of group) {
+    const eps = x.episodes ?? [];
+    const own = seasonNum(x.t);
+    const nums = own ? [own] : eps.length ? [...new Set(eps.map((e) => e.s))] : [1];
+    for (const s of nums) {
+      if (out.has(s)) continue;
+      out.set(s, { s, slug: x.slug, eps: eps.filter((e) => own ? true : e.s === s).map((e) => ({ ...e, s })) });
+    }
+  }
+  return [...out.values()].sort((a, b) => a.s - b.s);
+}
