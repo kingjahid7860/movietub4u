@@ -162,9 +162,9 @@ export function SiteSettings() {
           <Field label="Google Search Console code" hint="Sirf content=&quot;…&quot; wala code"><input value={s.seo.google ?? ""} onChange={(e) => setS({ ...s, seo: { ...s.seo, google: e.target.value.trim() } })} className={inp} /></Field>
           <Field label="Bing verification code"><input value={s.seo.bing ?? ""} onChange={(e) => setS({ ...s, seo: { ...s.seo, bing: e.target.value.trim() } })} className={inp} /></Field>
           <Field label="Google Analytics ID" hint="G-XXXXXXX"><input value={s.seo.ga ?? ""} onChange={(e) => setS({ ...s, seo: { ...s.seo, ga: e.target.value.trim() } })} className={inp} /></Field>
-          <Field label="Extra custom code" hint="Koi bhi extra script (chat widget, pixel, etc.)" className="sm:col-span-2"><textarea rows={4} value={s.seo.headCode ?? ""} onChange={(e) => setS({ ...s, seo: { ...s.seo, headCode: e.target.value } })} className={`${inp} font-mono text-xs`} /></Field>
         </div>
       </Card>
+      <CustomCodes s={s} setS={setS} />
       <div className="flex justify-end"><button onClick={save} className={btn}>Save Settings</button></div>
     </div>
   );

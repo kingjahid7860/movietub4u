@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { HtmlCode } from "@/components/AdSlot";
 import { catalogQuery, useCatalog } from "@/lib/catalog";
+import { getCustomCodes } from "@/lib/movies";
 import { supabase } from "@/integrations/supabase/client";
 
 import appCss from "../styles.css?url";
@@ -136,7 +137,8 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function ExtraHead() {
   const { settings } = useCatalog();
-  return settings.seo.headCode ? <HtmlCode html={settings.seo.headCode} /> : null;
+  const codes = getCustomCodes(settings.seo).filter((c) => c.on && c.code.trim());
+  return codes.length ? <>{codes.map((c) => <HtmlCode key={c.id} html={c.code} />)}</> : null;
 }
 
 function RootComponent() {
