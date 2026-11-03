@@ -1,4 +1,4 @@
-import type { Movie } from "./movies";
+import type { Episode, Movie } from "./movies";
 
 // Browser-side TMDB/OMDb helpers used only inside the admin panel (keys come from the admin-only api_keys table).
 const T = "https://api.themoviedb.org/3";
@@ -67,4 +67,20 @@ export async function omdbRating(imdb: string, key: string): Promise<number | nu
   const d = await r.json();
   const n = Number(d.imdbRating);
   return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+export type TmdbSeason = { s: number; name: string; count: number };
+export async function tmdbSeasons(id: number, key: string): Promise<TmdbSeason[]> {
+  const d = await get(`/tv/${id}`, key);
+  return (d.seasons ?? []).filter((x: { season_number: number }) => x.season_number > 0)
+    .map((x: { season_number: number; name: string; episode_count: number }) => ({ s: x.season_number, name: x.name, count: x.episode_count }));
+}
+export async function tmdbSeasonEpisodes(id: number, s: number, key: string): Promise<Episode[]> {
+  const d = await get(`/tv/${id}/season/${s}`, key);
+  return (d.episodes ?? []).map((e: { episode_number: number; name: string; still_path?: string; air_date?: string; runtime?: number }) => ({
+    s, e: e.episode_number, title: e.name || `Episode ${e.episode_number}`, url: "",
+    ...(e.still_path ? { img: `${IMG}w300${e.still_path}` } : {}),
+    ...(e.air_date ? { date: new Date(e.air_date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) } : {}),
+    ...(e.runtime ? { dur: `${e.runtime}m` } : {}),
+  }));
 }
