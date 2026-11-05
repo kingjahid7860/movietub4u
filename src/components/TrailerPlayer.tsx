@@ -3,7 +3,7 @@ import { Play, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { youtubeVideoId } from "@/lib/youtube";
 
-export function TrailerPlayer({ url, title, poster }: { url?: string; title: string; poster?: string }) {
+export function TrailerPlayer({ url, title, poster }: { url?: string | undefined; title: string; poster?: string | undefined }) {
   const id = youtubeVideoId(url);
   const [playing, setPlaying] = useState(false);
   if (!id) return null;
