@@ -9,3 +9,6 @@
 - [x] Worker access (admin adds worker Gmail in Workers tab)
 - [x] Auto Fetch & Clean Storage button (Backup & Storage tab)
 - [ ] AdSense live — waiting on Google review
+- [ ] In-page YouTube trailer below download links, without an API key
+- [ ] Visitor opt-in notifications and admin sender — Firebase web push connection required
+- [ ] Verify existing badges, watchlist, collections and request flow
