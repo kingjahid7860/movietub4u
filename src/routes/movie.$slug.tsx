@@ -8,6 +8,8 @@ import { catalogQuery, useCatalog } from "@/lib/catalog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useWatchlist } from "@/lib/watchlist";
+import { TrailerPlayer } from "@/components/TrailerPlayer";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/movie/$slug")({
   staticData: { sitemap: true },
@@ -143,6 +145,8 @@ function Detail() {
               <button onClick={report} className="mt-2 text-xs text-muted-foreground underline hover:text-foreground">Link kaam nahi kar raha? Report karein</button>
             </>
           )}
+          <TrailerPlayer key={m.slug} url={m.trailer} title={m.t} poster={m.backdrop || m.poster} />
+          {m.upcoming && <Button asChild variant="outline" className="mt-5"><Link to="/request">Request {m.t}</Link></Button>}
           <h2 className="mb-3 mt-8 font-display text-2xl tracking-wide">Where to Watch</h2>
           <div className="rounded-lg bg-card p-4 text-sm">
             <p><b>{m.t}</b> officially <b className="text-accent">{m.ott}</b> par available hai. Best quality aur creators ko support karne ke liye hamesha official platform par hi dekhein.</p>

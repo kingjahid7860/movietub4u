@@ -8,6 +8,7 @@ export function PosterArt({ m, big = false }: { m: Movie; big?: boolean }) {
       <span className="absolute left-2 top-2 rounded bg-background/80 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-foreground">{m.ott}</span>
       {m.upcoming ? <span className="absolute right-2 top-2 rounded bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">SOON</span> : <span className="absolute right-2 top-2 rounded bg-accent px-1.5 py-0.5 text-[10px] font-bold text-accent-foreground">★ {m.rating.toFixed(1)}</span>}
       {m.audio && <span className="absolute left-2 top-8 rounded bg-primary/90 px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">{m.audio}</span>}
+      {m.quality && <span className="absolute bottom-12 right-2 rounded bg-secondary/90 px-1.5 py-0.5 text-[10px] font-bold text-secondary-foreground">{m.quality}</span>}
       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-background/90 to-transparent p-3 pt-10">
         <p className={`${m.poster ? "sr-only" : ""} font-display leading-none tracking-wide text-foreground ${big ? "text-4xl" : "text-xl"}`}>{m.t}</p>
         <p className="mt-1 text-[11px] uppercase tracking-widest text-muted-foreground">{m.type} · {m.y}</p>
