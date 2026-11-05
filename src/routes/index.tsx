@@ -91,6 +91,9 @@ function Index() {
       <AdSlot />
       <Row grid title="Coming Soon" items={MOVIES.filter((x) => x.upcoming)} />
       <Row grid title="Web Series" items={out.filter((x) => x.type === "Series")} />
+      <Row title="Weekend Comedy" items={out.filter((x) => x.genres.includes("Comedy")).slice(0, 12)} />
+      <Row title="Late Night Horror" items={out.filter((x) => x.genres.includes("Horror")).slice(0, 12)} />
+      <Row title="Anime Must-Watch" items={out.filter((x) => x.type === "Anime").sort((a, b) => b.rating - a.rating).slice(0, 12)} />
       <Row grid title="South Indian Hits" items={MOVIES.filter((x) => ["Tamil", "Telugu", "Malayalam", "Kannada"].includes(x.lang))} />
 
       <section className="py-6">
