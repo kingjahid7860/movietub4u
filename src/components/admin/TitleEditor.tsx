@@ -10,7 +10,8 @@ import { mdDetailsFn, mdSearchFn } from "@/lib/mangadex.functions";
 const mdSearch = (q: string) => mdSearchFn({ data: { q } });
 const mdDetails = (id: string) => mdDetailsFn({ data: { id } });
 
-type Hit = (TmdbHit & { src: "tmdb" }) | (MdHit & { src: "md" });
+import { imdbSearch, type ImdbHit } from "@/lib/imdb";
+type Hit = (TmdbHit & { src: "tmdb" }) | (ImdbHit & { src: "imdb" }) | (MdHit & { src: "md" });
 import { activeKey, refresh, titlesQ, type Row } from "./data";
 import { Field, Toggle, btn, btn2, inp } from "./ui";
 import { uploadImage } from "./upload";
@@ -67,17 +68,17 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
   const search = async (qq: string = q) => {
     if (!qq.trim()) return;
     setBusy(true);
+    // Order: main source first, next source only when previous found nothing.
+    let all: Hit[] = [];
     const key = await activeKey("tmdb");
-    const [t, md] = await Promise.allSettled([
-      key ? tmdbSearch(qq, key) : Promise.resolve([] as TmdbHit[]),
-      mdSearch(qq),
-    ]);
-    const all: Hit[] = [
-      ...(t.status === "fulfilled" ? t.value.map((h) => ({ ...h, src: "tmdb" as const })) : []),
-      ...(md.status === "fulfilled" ? md.value.map((h) => ({ ...h, src: "md" as const })) : []),
-    ];
+    if (key) all = (await tmdbSearch(qq, key).catch(() => [] as TmdbHit[])).map((h) => ({ ...h, src: "tmdb" as const }));
+    if (!all.length) {
+      const ik = await activeKey("imdb");
+      if (ik) all = (await imdbSearch(qq, ik).catch((e) => { toast.error(e instanceof Error ? e.message : "IMDb fail"); return []; })).map((h) => ({ ...h, src: "imdb" as const }));
+    }
+    if (!all.length) all = (await mdSearch(qq).catch(() => [] as MdHit[])).map((h) => ({ ...h, src: "md" as const }));
     setHits(all);
-    if (!all.length) toast.error(!key ? "Kuch nahi mila (TMDB key bhi OFF hai)" : "Kuch nahi mila — naam dobara check karein");
+    if (!all.length) toast.error("Kuch nahi mila — naam dobara check karein");
     setBusy(false);
   };
   const pick = async (h: Hit) => {
@@ -85,6 +86,7 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
     try {
       let d: Partial<Movie>;
       if (h.src === "md") d = await mdDetails(h.id);
+      else if (h.src === "imdb") d = h.data;
       else {
         const key = await activeKey("tmdb");
         if (!key) throw new Error("TMDB key OFF hai");
@@ -176,7 +178,7 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
       </div>
 
       <section className="rounded-xl border border-accent/40 bg-accent/5 p-4">
-        <p className="mb-2 text-sm font-semibold text-accent">⚡ Auto-fill (TMDB + MangaDex ek saath) — sirf naam likho</p>
+        <p className="mb-2 text-sm font-semibold text-accent">⚡ Auto-fill — sirf naam likho</p>
         <div className="flex gap-2">
           <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), search())} placeholder="e.g. Pushpa 2, Solo Leveling" className={inp} />
           <button onClick={() => search()} disabled={busy} className={btn}>Fetch</button>
@@ -195,7 +197,7 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
                   {found && <span className={`absolute left-1 top-1 rounded px-1.5 py-0.5 text-[10px] font-bold ${found.hidden ? "bg-accent text-accent-foreground" : "bg-green-600 text-white"}`}>{found.hidden ? "DRAFT" : "✓ PUBLISHED"}</span>}
                 </div>
                 <p className="mt-1 truncate text-xs font-semibold">{h.title}</p>
-                <p className="text-[10px] uppercase text-muted-foreground">{h.src === "md" ? "Manga · MangaDex" : `${h.media === "tv" ? "Series" : "Movie"} · TMDB`}{h.year && ` · ${h.year}`}</p>
+                <p className="text-[10px] uppercase text-muted-foreground">{h.src === "md" ? "Manga" : h.media === "tv" ? "Series" : "Movie"}{h.year && ` · ${h.year}`}</p>
               </button>
               );
             })}
