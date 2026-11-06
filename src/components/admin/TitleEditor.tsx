@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
-import { AUDIOS, GENRES, INDUSTRIES, slugify, type DlLink, type Episode, type Movie } from "@/lib/movies";
+import { AUDIOS, GENRES, INDUSTRIES, seasonNum, slugify, titleBase, type DlLink, type Episode, type Movie } from "@/lib/movies";
 import { omdbRating, tmdbDetails, tmdbSearch, tmdbSeasonEpisodes, tmdbSeasons, type TmdbHit, type TmdbSeason } from "@/lib/tmdb";
 import type { MdHit } from "@/lib/mangadex";
 import { mdDetailsFn, mdSearchFn } from "@/lib/mangadex.functions";
@@ -55,6 +55,7 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
   const eps = m.episodes ?? [];
   const shots = m.shots ?? [];
   const [shotUrl, setShotUrl] = useState("");
+  const [tvSeasons, setTvSeasons] = useState<TmdbSeason[]>([]);
   const setLinks = (l: DlLink[]) => set("links", l);
   const setEps = (e: Episode[]) => set("episodes", e);
   const autoRan = useRef(false);
@@ -94,11 +95,15 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
       const newShots = d.shots ?? [];
       setM((p) => ({ ...p, ...d, shots: [...new Set([...(p.shots ?? []), ...newShots])], slug: isNew ? slugify(d.t ?? p.t, d.y) : p.slug }));
       setHits([]);
+      setTvSeasons([]);
+      if (d.tmdb && d.type === "Series") {
+        const key2 = await activeKey("tmdb");
+        if (key2) setTvSeasons(await tmdbSeasons(d.tmdb, key2).catch(() => []));
+      }
       toast.success(newShots.length ? `Details + ${newShots.length} screenshots aa gaye!` : "Details aa gayi! Ab links daal kar Save karein.");
     } catch (e) { toast.error(e instanceof Error ? e.message : "Fetch fail"); }
     setBusy(false);
   };
-  const [tvSeasons, setTvSeasons] = useState<TmdbSeason[]>([]);
   const loadSeasons = async () => {
     setBusy(true);
     try {
