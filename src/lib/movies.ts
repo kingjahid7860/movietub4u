@@ -89,7 +89,8 @@ export const slugify = (t: string, y?: number) =>
 
 // Season grouping: "Solo Leveling S01" + "Solo Leveling Season 2" are treated as one show.
 const SEASON_RE = /\s*[-:(|]?\s*(?:s|season\s*)(\d{1,2})\)?\s*$/i;
-export const seasonBase = (t: string) => t.replace(SEASON_RE, "").trim().toLowerCase();
+export const titleBase = (t: string) => t.replace(SEASON_RE, "").trim();
+export const seasonBase = (t: string) => titleBase(t).toLowerCase();
 export const seasonNum = (t: string): number | null => { const r = SEASON_RE.exec(t); return r ? Number(r[1]) : null; };
 export type SeasonTab = { s: number; slug: string; eps: Episode[] };
 export function seasonTabs(m: Movie, list: Movie[]): SeasonTab[] {

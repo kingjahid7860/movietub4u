@@ -1,13 +1,15 @@
 import { Link } from "@tanstack/react-router";
-import { grad, type Movie } from "@/lib/movies";
+import { grad, seasonNum, type Movie } from "@/lib/movies";
 
 export function PosterArt({ m, big = false }: { m: Movie; big?: boolean }) {
+  const sn = seasonNum(m.t);
   return (
     <div className="relative aspect-[2/3] w-full overflow-hidden rounded-lg ring-1 ring-border" style={{ background: grad(m) }}>
       {m.poster ? <img src={m.poster} alt={`${m.t} poster`} loading="lazy" className="absolute inset-0 h-full w-full object-cover" /> : <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,oklch(1_0_0/0.18),transparent_55%)]" />}
       <span className="absolute left-2 top-2 rounded bg-background/80 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-foreground">{m.ott}</span>
       {m.upcoming ? <span className="absolute right-2 top-2 rounded bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">SOON</span> : <span className="absolute right-2 top-2 rounded bg-accent px-1.5 py-0.5 text-[10px] font-bold text-accent-foreground">★ {m.rating.toFixed(1)}</span>}
       {m.audio && <span className="absolute left-2 top-8 rounded bg-primary/90 px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">{m.audio}</span>}
+      {sn !== null && <span className={`absolute left-2 ${m.audio ? "top-14" : "top-8"} rounded bg-accent px-1.5 py-0.5 text-[10px] font-bold text-accent-foreground`}>S{String(sn).padStart(2, "0")}</span>}
       {m.quality && <span className="absolute bottom-12 right-2 rounded bg-secondary/90 px-1.5 py-0.5 text-[10px] font-bold text-secondary-foreground">{m.quality}</span>}
       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-background/90 to-transparent p-3 pt-10">
         <p className={`${m.poster ? "sr-only" : ""} font-display leading-none tracking-wide text-foreground ${big ? "text-4xl" : "text-xl"}`}>{m.t}</p>
