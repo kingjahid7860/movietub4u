@@ -274,12 +274,20 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
           <button onClick={() => setLinks([...links, { label: `Server ${links.length + 1}`, url: "", quality: "" }])} className={btn2}>+ Add link</button>
         </div>
         <Field label="Download Now link (main button)"><input value={m.dl ?? ""} onChange={(e) => set("dl", e.target.value)} placeholder="https://…" className={inp} /></Field>
+        {zipLabels.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-border p-2">
+            <span className="text-xs font-semibold text-muted-foreground">📦 ZIP quick-add (URL baad me daalein):</span>
+            {zipLabels.map((z) => (
+              <button key={z} type="button" disabled={links.some((l) => l.label === z)} onClick={() => setLinks([...links, { label: z, url: "", quality: "ZIP" }])} className={`${btn2} disabled:opacity-40`}>+ {z}</button>
+            ))}
+          </div>
+        )}
         <div className="mt-3 space-y-2">
           {links.map((l, i) => (
             <div key={i} className="grid grid-cols-[1fr_90px_auto] gap-2 sm:grid-cols-[160px_1fr_110px_auto]">
               <input value={l.label} onChange={(e) => setLinks(links.map((x, k) => (k === i ? { ...x, label: e.target.value } : x)))} placeholder="Label" className={inp} />
               <input value={l.url} onChange={(e) => setLinks(links.map((x, k) => (k === i ? { ...x, url: e.target.value } : x)))} placeholder="https://…" className={`${inp} col-span-3 row-start-2 sm:col-span-1 sm:row-start-auto`} />
-              <select value={l.quality ?? ""} onChange={(e) => setLinks(links.map((x, k) => (k === i ? { ...x, quality: e.target.value } : x)))} className={inp}><option value="">Quality</option>{["480p", "720p", "1080p", "4K"].map((x) => <option key={x}>{x}</option>)}</select>
+              <select value={l.quality ?? ""} onChange={(e) => setLinks(links.map((x, k) => (k === i ? { ...x, quality: e.target.value } : x)))} className={inp}><option value="">Quality</option>{["480p", "720p", "1080p", "4K", "ZIP"].map((x) => <option key={x}>{x}</option>)}</select>
               <button onClick={() => setLinks(links.filter((_, k) => k !== i))} className={btn2} aria-label="Remove link">✕</button>
             </div>
           ))}
@@ -296,7 +304,12 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
                 {tvSeasons.length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-2">
                     <button onClick={() => importSeasons(tvSeasons.map((x) => x.s))} disabled={busy} className={btn}>Sab seasons ({tvSeasons.length})</button>
-                    {tvSeasons.map((x) => <button key={x.s} onClick={() => importSeasons([x.s])} disabled={busy} className={btn2}>S{x.s} · {x.count} ep</button>)}
+                    {tvSeasons.map((x) => (
+                      <span key={x.s} className="flex items-center gap-1">
+                        <button onClick={() => importSeasons([x.s])} disabled={busy} className={btn2}>S{x.s} · {x.count} ep</button>
+                        <button onClick={() => seasonAsPost(x.s)} disabled={busy} className={btn2} title={`Season ${x.s} ko alag post banao`}>＋S{String(x.s).padStart(2, "0")} post</button>
+                      </span>
+                    ))}
                   </div>
                 )}
               </div>
