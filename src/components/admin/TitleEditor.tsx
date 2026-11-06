@@ -129,6 +129,29 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
     } catch (e) { toast.error(e instanceof Error ? e.message : "Fetch fail"); }
     setBusy(false);
   };
+  // Ek season ko alag post banata hai: title "Show S02", slug naya, sirf us season ke episodes.
+  const seasonAsPost = async (s: number) => {
+    setBusy(true);
+    try {
+      const key = await activeKey("tmdb");
+      if (!key || !m.tmdb) throw new Error("TMDB key OFF hai");
+      const got = await tmdbSeasonEpisodes(m.tmdb, s, key);
+      const t2 = `${titleBase(m.t)} S${String(s).padStart(2, "0")}`;
+      setM((p) => ({
+        ...p, t: t2, slug: isNew ? slugify(t2, p.y) : p.slug,
+        episodes: got.map((g) => ({ ...g, url: "", audio: p.audio ?? "" })),
+      }));
+      toast.success(`Season ${s} alag post ke roop me ready — links daal kar Publish karein`);
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Fetch fail"); }
+    setBusy(false);
+  };
+  // ZIP quick-add labels: All Episodes + 12-12 episode ranges.
+  const zipLabels = (() => {
+    if (m.type === "Movie" || !eps.length) return [] as string[];
+    const out = [`All Episodes ZIP (${eps.length} ep)`];
+    for (let i = 0; i < eps.length; i += 12) out.push(`Ep ${String(i + 1).padStart(2, "0")}-${String(Math.min(i + 12, eps.length)).padStart(2, "0")} ZIP`);
+    return out;
+  })();
 
   const save = async () => {
     if (!m.t.trim()) { toast.error("Title zaroori hai"); return; }
@@ -163,10 +186,12 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
             {hits.map((h) => {
               const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
               const found = (allTitles ?? []).find((r) => (h.src === "tmdb" && r.data.tmdb === Number(h.id)) || (norm(r.data.t) === norm(h.title) && (!h.year || !r.data.y || String(r.data.y) === String(h.year))));
+              const hsn = seasonNum(h.title);
               return (
               <button key={`${h.src}${h.id}`} onClick={() => pick(h)} className="text-left">
                 <div className={`relative aspect-[2/3] overflow-hidden rounded-md bg-secondary ${found ? (found.hidden ? "ring-2 ring-accent" : "ring-2 ring-green-500") : ""}`}>
-                  {h.poster && <img src={h.poster} alt="" className="h-full w-full object-cover" />}
+                  {h.poster && <img src={h.poster} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" />}
+                  {hsn !== null && <span className="absolute right-1 top-1 rounded bg-accent px-1.5 py-0.5 text-[10px] font-bold text-accent-foreground">S{String(hsn).padStart(2, "0")}</span>}
                   {found && <span className={`absolute left-1 top-1 rounded px-1.5 py-0.5 text-[10px] font-bold ${found.hidden ? "bg-accent text-accent-foreground" : "bg-green-600 text-white"}`}>{found.hidden ? "DRAFT" : "✓ PUBLISHED"}</span>}
                 </div>
                 <p className="mt-1 truncate text-xs font-semibold">{h.title}</p>
