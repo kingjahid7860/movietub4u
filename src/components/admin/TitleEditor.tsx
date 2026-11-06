@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
-import { AUDIOS, GENRES, INDUSTRIES, slugify, type DlLink, type Episode, type Movie } from "@/lib/movies";
+import { AUDIOS, GENRES, INDUSTRIES, seasonNum, slugify, titleBase, type DlLink, type Episode, type Movie } from "@/lib/movies";
 import { omdbRating, tmdbDetails, tmdbSearch, tmdbSeasonEpisodes, tmdbSeasons, type TmdbHit, type TmdbSeason } from "@/lib/tmdb";
 import type { MdHit } from "@/lib/mangadex";
 import { mdDetailsFn, mdSearchFn } from "@/lib/mangadex.functions";
@@ -55,6 +55,7 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
   const eps = m.episodes ?? [];
   const shots = m.shots ?? [];
   const [shotUrl, setShotUrl] = useState("");
+  const [tvSeasons, setTvSeasons] = useState<TmdbSeason[]>([]);
   const setLinks = (l: DlLink[]) => set("links", l);
   const setEps = (e: Episode[]) => set("episodes", e);
   const autoRan = useRef(false);
@@ -94,11 +95,15 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
       const newShots = d.shots ?? [];
       setM((p) => ({ ...p, ...d, shots: [...new Set([...(p.shots ?? []), ...newShots])], slug: isNew ? slugify(d.t ?? p.t, d.y) : p.slug }));
       setHits([]);
+      setTvSeasons([]);
+      if (d.tmdb && d.type === "Series") {
+        const key2 = await activeKey("tmdb");
+        if (key2) setTvSeasons(await tmdbSeasons(d.tmdb, key2).catch(() => []));
+      }
       toast.success(newShots.length ? `Details + ${newShots.length} screenshots aa gaye!` : "Details aa gayi! Ab links daal kar Save karein.");
     } catch (e) { toast.error(e instanceof Error ? e.message : "Fetch fail"); }
     setBusy(false);
   };
-  const [tvSeasons, setTvSeasons] = useState<TmdbSeason[]>([]);
   const loadSeasons = async () => {
     setBusy(true);
     try {
@@ -124,6 +129,29 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
     } catch (e) { toast.error(e instanceof Error ? e.message : "Fetch fail"); }
     setBusy(false);
   };
+  // Ek season ko alag post banata hai: title "Show S02", slug naya, sirf us season ke episodes.
+  const seasonAsPost = async (s: number) => {
+    setBusy(true);
+    try {
+      const key = await activeKey("tmdb");
+      if (!key || !m.tmdb) throw new Error("TMDB key OFF hai");
+      const got = await tmdbSeasonEpisodes(m.tmdb, s, key);
+      const t2 = `${titleBase(m.t)} S${String(s).padStart(2, "0")}`;
+      setM((p) => ({
+        ...p, t: t2, slug: isNew ? slugify(t2, p.y) : p.slug,
+        episodes: got.map((g) => ({ ...g, url: "", audio: p.audio ?? "" })),
+      }));
+      toast.success(`Season ${s} alag post ke roop me ready — links daal kar Publish karein`);
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Fetch fail"); }
+    setBusy(false);
+  };
+  // ZIP quick-add labels: All Episodes + 12-12 episode ranges.
+  const zipLabels = (() => {
+    if (m.type === "Movie" || !eps.length) return [] as string[];
+    const out = [`All Episodes ZIP (${eps.length} ep)`];
+    for (let i = 0; i < eps.length; i += 12) out.push(`Ep ${String(i + 1).padStart(2, "0")}-${String(Math.min(i + 12, eps.length)).padStart(2, "0")} ZIP`);
+    return out;
+  })();
 
   const save = async () => {
     if (!m.t.trim()) { toast.error("Title zaroori hai"); return; }
@@ -158,10 +186,12 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
             {hits.map((h) => {
               const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
               const found = (allTitles ?? []).find((r) => (h.src === "tmdb" && r.data.tmdb === Number(h.id)) || (norm(r.data.t) === norm(h.title) && (!h.year || !r.data.y || String(r.data.y) === String(h.year))));
+              const hsn = seasonNum(h.title);
               return (
               <button key={`${h.src}${h.id}`} onClick={() => pick(h)} className="text-left">
                 <div className={`relative aspect-[2/3] overflow-hidden rounded-md bg-secondary ${found ? (found.hidden ? "ring-2 ring-accent" : "ring-2 ring-green-500") : ""}`}>
-                  {h.poster && <img src={h.poster} alt="" className="h-full w-full object-cover" />}
+                  {h.poster && <img src={h.poster} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" />}
+                  {hsn !== null && <span className="absolute right-1 top-1 rounded bg-accent px-1.5 py-0.5 text-[10px] font-bold text-accent-foreground">S{String(hsn).padStart(2, "0")}</span>}
                   {found && <span className={`absolute left-1 top-1 rounded px-1.5 py-0.5 text-[10px] font-bold ${found.hidden ? "bg-accent text-accent-foreground" : "bg-green-600 text-white"}`}>{found.hidden ? "DRAFT" : "✓ PUBLISHED"}</span>}
                 </div>
                 <p className="mt-1 truncate text-xs font-semibold">{h.title}</p>
@@ -244,12 +274,20 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
           <button onClick={() => setLinks([...links, { label: `Server ${links.length + 1}`, url: "", quality: "" }])} className={btn2}>+ Add link</button>
         </div>
         <Field label="Download Now link (main button)"><input value={m.dl ?? ""} onChange={(e) => set("dl", e.target.value)} placeholder="https://…" className={inp} /></Field>
+        {zipLabels.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-border p-2">
+            <span className="text-xs font-semibold text-muted-foreground">📦 ZIP quick-add (URL baad me daalein):</span>
+            {zipLabels.map((z) => (
+              <button key={z} type="button" disabled={links.some((l) => l.label === z)} onClick={() => setLinks([...links, { label: z, url: "", quality: "ZIP" }])} className={`${btn2} disabled:opacity-40`}>+ {z}</button>
+            ))}
+          </div>
+        )}
         <div className="mt-3 space-y-2">
           {links.map((l, i) => (
             <div key={i} className="grid grid-cols-[1fr_90px_auto] gap-2 sm:grid-cols-[160px_1fr_110px_auto]">
               <input value={l.label} onChange={(e) => setLinks(links.map((x, k) => (k === i ? { ...x, label: e.target.value } : x)))} placeholder="Label" className={inp} />
               <input value={l.url} onChange={(e) => setLinks(links.map((x, k) => (k === i ? { ...x, url: e.target.value } : x)))} placeholder="https://…" className={`${inp} col-span-3 row-start-2 sm:col-span-1 sm:row-start-auto`} />
-              <select value={l.quality ?? ""} onChange={(e) => setLinks(links.map((x, k) => (k === i ? { ...x, quality: e.target.value } : x)))} className={inp}><option value="">Quality</option>{["480p", "720p", "1080p", "4K"].map((x) => <option key={x}>{x}</option>)}</select>
+              <select value={l.quality ?? ""} onChange={(e) => setLinks(links.map((x, k) => (k === i ? { ...x, quality: e.target.value } : x)))} className={inp}><option value="">Quality</option>{["480p", "720p", "1080p", "4K", "ZIP"].map((x) => <option key={x}>{x}</option>)}</select>
               <button onClick={() => setLinks(links.filter((_, k) => k !== i))} className={btn2} aria-label="Remove link">✕</button>
             </div>
           ))}
@@ -266,7 +304,12 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
                 {tvSeasons.length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-2">
                     <button onClick={() => importSeasons(tvSeasons.map((x) => x.s))} disabled={busy} className={btn}>Sab seasons ({tvSeasons.length})</button>
-                    {tvSeasons.map((x) => <button key={x.s} onClick={() => importSeasons([x.s])} disabled={busy} className={btn2}>S{x.s} · {x.count} ep</button>)}
+                    {tvSeasons.map((x) => (
+                      <span key={x.s} className="flex items-center gap-1">
+                        <button onClick={() => importSeasons([x.s])} disabled={busy} className={btn2}>S{x.s} · {x.count} ep</button>
+                        <button onClick={() => seasonAsPost(x.s)} disabled={busy} className={btn2} title={`Season ${x.s} ko alag post banao`}>＋S{String(x.s).padStart(2, "0")} post</button>
+                      </span>
+                    ))}
                   </div>
                 )}
               </div>

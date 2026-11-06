@@ -1,4 +1,4 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { AdSlot } from "@/components/AdSlot";
 import { Shell } from "@/components/Shell";
@@ -45,6 +45,7 @@ export const Route = createFileRoute("/movie/$slug")({
 
 function Detail() {
   const m = Route.useLoaderData();
+  const navigate = useNavigate();
   const { titles, settings } = useCatalog();
   const links = visibleLinks(m);
   const tabs = seasonTabs(m, titles);
@@ -111,9 +112,8 @@ function Detail() {
             <>
               <h2 className="mb-3 mt-8 font-display text-2xl tracking-wide">Episodes</h2>
               <div className="no-scrollbar mb-3 flex gap-5 overflow-x-auto border-b border-border">
-                {tabs.map((t) => <button key={t.s} onClick={() => { setSeason(t.s); setMore(false); }} className={`shrink-0 border-b-2 pb-2 text-sm font-semibold ${t.s === cur?.s ? "border-primary text-foreground" : "border-transparent text-muted-foreground"}`}>Season {t.s}</button>)}
+                {tabs.map((t) => <button key={t.s} onClick={() => { if (t.slug !== m.slug) { void navigate({ to: "/movie/$slug", params: { slug: t.slug } }); return; } setSeason(t.s); setMore(false); }} className={`shrink-0 border-b-2 pb-2 text-sm font-semibold ${t.s === cur?.s ? "border-primary text-foreground" : "border-transparent text-muted-foreground"}`}>Season {t.s}</button>)}
               </div>
-              {cur && cur.eps.length === 0 && <Link to="/movie/$slug" params={{ slug: cur.slug }} className="inline-block rounded-md bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">Season {cur.s} kholo →</Link>}
               <ul className="space-y-3">
                 {shown.map((e) => (
                   <li key={`${e.s}-${e.e}`} className="flex items-center gap-3 rounded-lg bg-card p-2 text-sm">

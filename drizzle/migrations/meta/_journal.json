@@ -22,6 +22,13 @@
       "when": 1793495502992,
       "tag": "0002_worker_staff_access",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793926767064,
+      "tag": "0003_titles_authenticated_insert_update",
+      "breakpoints": true
     }
   ]
 }
