@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Fix admin live search feedback, typo matching, both-source season cards and public season badges
 - [x] Professional website redesign
 - [x] m4u logo + phone home-screen icon
 - [x] Login (Google + Email, optional)
