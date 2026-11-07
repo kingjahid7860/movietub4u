@@ -38,9 +38,9 @@ export function mapImdb(r: Raw): ImdbHit {
   return { id: r.id, media: isTv ? "tv" : "movie", title, year: String(y), poster: r.primaryImage ?? undefined, overview: r.description ?? "", data };
 }
 
-export async function imdbSearch(q: string, key: string): Promise<ImdbHit[]> {
+export async function imdbSearch(q: string, key: string, signal?: AbortSignal): Promise<ImdbHit[]> {
   const r = await fetch(`https://${HOST}/api/imdb/autocomplete?query=${encodeURIComponent(q)}`, {
-    headers: { "x-rapidapi-key": key, "x-rapidapi-host": HOST },
+    headers: { "x-rapidapi-key": key, "x-rapidapi-host": HOST }, ...(signal ? { signal } : {}),
   });
   if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? "IMDb key galat hai" : `IMDb error ${r.status}`);
   const d = await r.json();

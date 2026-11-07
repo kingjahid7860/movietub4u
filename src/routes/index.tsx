@@ -5,6 +5,7 @@ import { Shell } from "@/components/Shell";
 import { PosterArt, Row } from "@/components/Poster";
 import { GENRES, grad } from "@/lib/movies";
 import { useCatalog } from "@/lib/catalog";
+import { SeasonBadge } from "@/components/SeasonBadge";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
@@ -46,6 +47,7 @@ function Index() {
       <h1 className="sr-only">movietub4u – Latest Movies aur Web Series</h1>
       <section className="relative -mx-4 overflow-hidden sm:mx-0 sm:mt-6 sm:rounded-2xl" style={{ background: grad(m) }}>
         <Link to="/movie/$slug" params={{ slug: m.slug }} aria-label={m.t} className="block">
+          <SeasonBadge movie={m} />
           {(m.backdrop || m.poster) && <img key={m.slug} src={m.backdrop || m.poster} alt="" className="absolute inset-0 h-full w-full object-cover animate-in fade-in duration-700" />}
           <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent sm:bg-gradient-to-r sm:from-background/90 sm:via-background/20 sm:to-transparent" />
           <div className="relative grid min-h-[56vw] items-end gap-8 p-5 sm:min-h-0 sm:grid-cols-[1fr_220px] sm:items-center sm:p-12">
@@ -73,8 +75,9 @@ function Index() {
             <li key={x.slug}>
               <Link to="/movie/$slug" params={{ slug: x.slug }} className="flex items-center gap-3 p-3 hover:bg-secondary">
                 <span className="w-7 flex-none text-center font-display text-3xl text-primary">{k + 1}</span>
-                <div className="h-20 w-14 flex-none overflow-hidden rounded-md ring-1 ring-border" style={{ background: grad(x) }}>
+                <div className="relative h-20 w-14 flex-none overflow-hidden rounded-md ring-1 ring-border" style={{ background: grad(x) }}>
                   {x.poster && <img src={x.poster} alt={x.t} loading="lazy" className="h-full w-full object-cover" />}
+                  <SeasonBadge movie={x} compact />
                 </div>
                 <span className="min-w-0 flex-1">
                   <b className="line-clamp-2 block leading-tight">{x.t}</b>

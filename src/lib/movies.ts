@@ -4,7 +4,7 @@ export type Movie = {
   dur: string; cast: string; director: string; rating: number; ott: string; release: string;
   desc: string; c: [string, string]; watch: [string, string][]; dl?: string; trending?: boolean; featured?: boolean;
   audio?: "Hindi Dubbed" | "Dual Audio" | "Subbed"; quality?: string; seasons?: string; upcoming?: boolean;
-  poster?: string; backdrop?: string; trailer?: string; tmdb?: number; imdb?: string;
+  poster?: string; backdrop?: string; trailer?: string; tmdb?: number; imdb?: string; season?: number;
   links?: DlLink[]; episodes?: Episode[]; shots?: string[]; industry?: Industry;
 };
 export const INDUSTRIES = ["Bollywood", "Hollywood", "South", "K-Drama"] as const;
@@ -100,7 +100,7 @@ export function seasonTabs(m: Movie, list: Movie[]): SeasonTab[] {
   const out = new Map<number, SeasonTab>();
   for (const x of group) {
     const eps = x.episodes ?? [];
-    const own = seasonNum(x.t);
+    const own = x.season ?? seasonNum(x.t);
     const nums = own ? [own] : eps.length ? [...new Set(eps.map((e) => e.s))] : [1];
     for (const s of nums) {
       if (out.has(s)) continue;

@@ -10,6 +10,7 @@ import { AiChat } from "./AiChat";
 import { DiscoverResults } from "./DiscoverResults";
 import { useWebMCP } from "use-webmcp-tool";
 import { runWebMCPTool } from "@/lib/webmcp-telemetry";
+import { SeasonBadge } from "./SeasonBadge";
 
 function Account() {
   const { user, isAdmin, ready } = useAuth();
@@ -141,8 +142,9 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
                     {hits.map((m) => (
                       <li key={m.slug} className="border-b border-border">
                         <Link to="/movie/$slug" params={{ slug: m.slug }} onClick={() => { setOpen(false); setV(""); }} className="flex items-center gap-3 px-4 py-3 hover:bg-secondary">
-                          <span className="h-16 w-12 shrink-0 overflow-hidden rounded-md bg-secondary">
+                          <span className="relative h-16 w-12 shrink-0 overflow-hidden rounded-md bg-secondary">
                             {m.poster && <img src={m.poster} alt="" loading="lazy" className="h-full w-full object-cover" />}
+                            <SeasonBadge movie={m} compact />
                           </span>
                           <span className="line-clamp-2 text-sm font-semibold leading-snug"><Hl text={`${m.t} (${m.y})${m.audio ? ` ${m.audio}` : ""}`} q={v.trim()} /></span>
                         </Link>

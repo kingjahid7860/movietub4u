@@ -1,5 +1,6 @@
 # Roadmap
-- [ ] Fix admin live search feedback, typo matching, both-source season cards and public season badges
+- [x] Fix admin 350ms live search, typo matching, complete TMDB season cards, IMDb exact-ID season matching and public badges; verified real search, selection, save and public search readback
+- [ ] Native IMDb-only seasons when TMDB has no matching show — imdb236 season/episode endpoint documentation required; unavailable data is explicitly labeled
 - [x] Professional website redesign
 - [x] m4u logo + phone home-screen icon
 - [x] Login (Google + Email, optional)

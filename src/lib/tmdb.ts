@@ -4,25 +4,25 @@ import type { Episode, Movie } from "./movies";
 const T = "https://api.themoviedb.org/3";
 const IMG = "https://image.tmdb.org/t/p/";
 
-export type TmdbHit = { id: number; media: "movie" | "tv"; title: string; year: string; poster?: string; overview: string };
+export type TmdbHit = { id: number; media: "movie" | "tv"; title: string; year: string; poster?: string; overview: string; originalTitle?: string };
 
-const get = async (path: string, key: string, params: Record<string, string> = {}) => {
+const get = async (path: string, key: string, params: Record<string, string> = {}, signal?: AbortSignal) => {
   const isBearer = key.length > 60;
   const u = new URL(T + path);
   if (!isBearer) u.searchParams.set("api_key", key);
   Object.entries(params).forEach(([k, v]) => u.searchParams.set(k, v));
-  const r = await fetch(u, isBearer ? { headers: { Authorization: `Bearer ${key}` } } : undefined);
+  const r = await fetch(u, { ...(signal ? { signal } : {}), ...(isBearer ? { headers: { Authorization: `Bearer ${key}` } } : {}) });
   if (!r.ok) throw new Error(r.status === 401 ? "TMDB key galat hai" : `TMDB error ${r.status}`);
   return r.json();
 };
 
-export async function tmdbSearch(q: string, key: string): Promise<TmdbHit[]> {
-  const d = await get("/search/multi", key, { query: q, include_adult: "false" });
+export async function tmdbSearch(q: string, key: string, signal?: AbortSignal): Promise<TmdbHit[]> {
+  const d = await get("/search/multi", key, { query: q, include_adult: "false" }, signal);
   return (d.results ?? [])
     .filter((r: { media_type: string }) => r.media_type === "movie" || r.media_type === "tv")
     .slice(0, 12)
     .map((r: Record<string, string & number>) => ({
-      id: r["id"], media: r["media_type"], title: r["title"] || r["name"],
+      id: r["id"], media: r["media_type"], title: r["title"] || r["name"], originalTitle: r["original_title"] || r["original_name"],
       year: String(r["release_date"] || r["first_air_date"] || "").slice(0, 4),
       poster: r["poster_path"] ? `${IMG}w185${r["poster_path"]}` : undefined, overview: r["overview"] || "",
     }));
@@ -70,8 +70,8 @@ export async function omdbRating(imdb: string, key: string): Promise<number | nu
 }
 
 export type TmdbSeason = { s: number; name: string; count: number; poster?: string; year?: string };
-export async function tmdbSeasons(id: number, key: string): Promise<TmdbSeason[]> {
-  const d = await get(`/tv/${id}`, key);
+export async function tmdbSeasons(id: number, key: string, signal?: AbortSignal): Promise<TmdbSeason[]> {
+  const d = await get(`/tv/${id}`, key, {}, signal);
   return (d.seasons ?? []).filter((x: { season_number: number }) => x.season_number > 0)
     .map((x: { season_number: number; name: string; episode_count: number; poster_path?: string; air_date?: string }) => ({
       s: x.season_number, name: x.name, count: x.episode_count,
@@ -79,12 +79,18 @@ export async function tmdbSeasons(id: number, key: string): Promise<TmdbSeason[]
       ...(x.air_date ? { year: x.air_date.slice(0, 4) } : {}),
     }));
 }
-export async function tmdbSeasonEpisodes(id: number, s: number, key: string): Promise<Episode[]> {
-  const d = await get(`/tv/${id}/season/${s}`, key);
+export async function tmdbSeasonEpisodes(id: number, s: number, key: string, signal?: AbortSignal): Promise<Episode[]> {
+  const d = await get(`/tv/${id}/season/${s}`, key, {}, signal);
   return (d.episodes ?? []).map((e: { episode_number: number; name: string; still_path?: string; air_date?: string; runtime?: number }) => ({
     s, e: e.episode_number, title: e.name || `Episode ${e.episode_number}`, url: "",
     ...(e.still_path ? { img: `${IMG}w300${e.still_path}` } : {}),
     ...(e.air_date ? { date: new Date(e.air_date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) } : {}),
     ...(e.runtime ? { dur: `${e.runtime}m` } : {}),
   }));
+}
+
+// IMDb hits resolve by exact external ID, never by guessing a different show's seasons.
+export async function tmdbTvForImdb(id: string, key: string, signal?: AbortSignal): Promise<number | null> {
+  const d = await get(`/find/${encodeURIComponent(id)}`, key, { external_source: "imdb_id" }, signal);
+  return d.tv_results?.[0]?.id ?? null;
 }

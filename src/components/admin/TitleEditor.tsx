@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState } from "react";
+import { LoaderCircle, Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { AUDIOS, GENRES, INDUSTRIES, seasonNum, slugify, titleBase, type DlLink, type Episode, type Movie } from "@/lib/movies";
-import { omdbRating, tmdbDetails, tmdbSearch, tmdbSeasonEpisodes, tmdbSeasons, type TmdbHit, type TmdbSeason } from "@/lib/tmdb";
+import { omdbRating, tmdbDetails, tmdbSeasonEpisodes, tmdbSeasons, type TmdbSeason } from "@/lib/tmdb";
+import { searchAdminTitles, type AdminHit as Hit } from "@/lib/admin-title-search";
+import { parseTitleQuery, publishedSeason, SEARCH_DELAY } from "@/lib/title-search";
+import { SeasonBadge } from "@/components/SeasonBadge";
 import type { MdHit } from "@/lib/mangadex";
 import { mdDetailsFn, mdSearchFn } from "@/lib/mangadex.functions";
 const mdSearch = (q: string) => mdSearchFn({ data: { q } });
 const mdDetails = (id: string) => mdDetailsFn({ data: { id } });
 
-import { imdbSearch, type ImdbHit } from "@/lib/imdb";
-type Hit = (TmdbHit & { src: "tmdb"; season?: number; seasonPoster?: string }) | (ImdbHit & { src: "imdb" }) | (MdHit & { src: "md" });
 import { activeKey, refresh, titlesQ, type Row } from "./data";
 import { Field, Toggle, btn, btn2, inp } from "./ui";
 import { uploadImage } from "./upload";
@@ -37,7 +40,7 @@ function UploadBtn({ folder, onUrls, multiple, label = "📁 Upload" }: { folder
 const PALETTE: [string, string][] = [["#8a1020", "#16090c"], ["#0f4c7a", "#0a1622"], ["#5b1a7a", "#12081a"], ["#1c6b5a", "#071a16"], ["#8a5a00", "#1d1303"], ["#3a1a6b", "#0c0718"]];
 const blank = (): Movie => ({
   slug: "", t: "", y: new Date().getFullYear(), type: "Movie", genres: [], lang: "Hindi", dur: "", cast: "", director: "",
-  rating: 0, ott: "", release: "", desc: "", c: PALETTE[Math.floor(Math.random() * PALETTE.length)]!, watch: [["Official Trailer", "https://www.youtube.com"]],
+  rating: 0, ott: "", release: "", desc: "", c: PALETTE[Math.floor(Math.random() * PALETTE.length)] ?? ["#8a1020", "#16090c"], watch: [["Official Trailer", "https://www.youtube.com"]],
 });
 
 export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }: { row: Row | null; onDone: () => void; onSavedNew?: () => void; initialQuery?: string | undefined; requestId?: string | undefined }) {
@@ -49,6 +52,13 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
   const [q, setQ] = useState(initialQuery ?? "");
   const [hits, setHits] = useState<Hit[]>([]);
   const [busy, setBusy] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [searchMessage, setSearchMessage] = useState("");
+  const [correction, setCorrection] = useState("");
+  const request = useRef<AbortController | null>(null);
+  const generation = useRef(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const selectedEpisodes = useRef(new Map<string, Episode[]>());
   const [bulk, setBulk] = useState({ s: 1, n: 12 });
   const isNew = !row;
   const set = <K extends keyof Movie>(k: K, v: Movie[K]) => setM((p) => ({ ...p, [k]: v }));
@@ -59,68 +69,45 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
   const [tvSeasons, setTvSeasons] = useState<TmdbSeason[]>([]);
   const setLinks = (l: DlLink[]) => set("links", l);
   const setEps = (e: Episode[]) => set("episodes", e);
-  const autoRan = useRef(false);
-  useEffect(() => {
-    if (initialQuery && !autoRan.current) { autoRan.current = true; void search(initialQuery); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialQuery]);
-
   const search = async (qq: string = q) => {
-    if (!qq.trim()) return;
-    setBusy(true);
-    // "Solo Leveling S01" / "s1" / "season 2" / "part 1": APIs only know the show name.
-    const sm = qq.match(/\b(?:s|season)\s*0*(\d{1,2})\b/i);
-    const want = sm ? Number(sm[1]) : null;
-    const clean = qq.replace(/\b(?:s|season)\s*\d{1,2}\b/gi, "").replace(/\b(?:part|cour)\s*\d{1,2}\b/gi, "").replace(/\s+/g, " ").trim() || qq.trim();
-    qq = clean;
-    // Order: main source first, next source only when previous found nothing.
-    let all: Hit[] = [];
-    const key = await activeKey("tmdb");
-    if (key) {
-      let base = await tmdbSearch(qq, key).catch(() => [] as TmdbHit[]);
-      // Galat spelling / lamba naam: aakhri shabd hata kar dobara try.
-      for (let w = qq.split(" "); !base.length && w.length > 1; ) { w = w.slice(0, -1); base = await tmdbSearch(w.join(" "), key).catch(() => [] as TmdbHit[]); }
-      // TV series ke har season ka alag card (pehli 4 series tak, taaki search fast rahe).
-      let tvDone = 0;
-      for (const h of base) {
-        if (h.media === "tv" && tvDone < 4) {
-          tvDone++;
-          const ss = await tmdbSeasons(h.id, key).catch(() => [] as TmdbSeason[]);
-          if (ss.length) {
-            const { poster: _p, ...hr } = h;
-            for (const s of ss) all.push({ ...hr, src: "tmdb", season: s.s, title: `${titleBase(h.title)} S${String(s.s).padStart(2, "0")}`, year: s.year || h.year, ...((s.poster || h.poster) ? { poster: (s.poster || h.poster)! } : {}), ...(s.poster ? { seasonPoster: s.poster } : {}) });
-            continue;
-          }
-        }
-        all.push({ ...h, src: "tmdb" });
-      }
-    }
-    if (!all.length) {
-      const ik = await activeKey("imdb");
-      if (ik) all = (await imdbSearch(qq, ik).catch((e) => { toast.error(e instanceof Error ? e.message : "IMDb fail"); return []; })).map((h) => ({ ...h, src: "imdb" as const }));
-    }
-    if (!all.length) all = (await mdSearch(qq).catch(() => [] as MdHit[])).map((h) => ({ ...h, src: "md" as const }));
-    if (want != null) {
-      const has = (h: Hit) => "season" in h && h.season === want;
-      all = [...all.filter(has), ...all.filter((h) => !has(h))];
-    }
-    setHits(all);
-    if (!all.length) toast.error("Kuch nahi mila — naam dobara check karein");
-    setBusy(false);
+    if (timer.current) clearTimeout(timer.current);
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    const id = ++generation.current;
+    if (parseTitleQuery(qq).query.length < 2) { setSearching(false); setHits([]); return; }
+    setSearching(true); setSearchMessage(""); setCorrection("");
+    try {
+      const [tmdb, imdb] = await Promise.all([activeKey("tmdb"), activeKey("imdb")]);
+      if (id !== generation.current) return;
+      let count = 0;
+      const errors = await searchAdminTitles(qq, { tmdb, imdb }, (allTitles ?? []).map((r) => r.data.t), controller.signal,
+        (results) => { if (id === generation.current) { count = results.length; setHits(results); } },
+        (title) => { if (id === generation.current) setCorrection(title); }, mdSearch);
+      if (id === generation.current) setSearchMessage(errors?.length ? errors.join(" · ") : count ? `${count} results` : "Kuch nahi mila — naam check karein");
+    } catch (e) {
+      if (id === generation.current) setSearchMessage(e instanceof Error ? e.message : "Search fail — dobara try karein");
+    } finally { if (id === generation.current) setSearching(false); }
   };
-  // Live search: typing rukte hi 600ms baad apne aap search.
   useEffect(() => {
-    if (q.trim().length < 3 || q === initialQuery) return;
-    const t = setTimeout(() => void search(q), 600);
-    return () => clearTimeout(t);
+    request.current?.abort(); ++generation.current;
+    setHits([]); setCorrection(""); setSearchMessage("");
+    if (parseTitleQuery(q).query.length < 2) { setSearching(false); return; }
+    setSearching(true);
+    timer.current = setTimeout(() => void search(q), SEARCH_DELAY);
+    return () => { if (timer.current) clearTimeout(timer.current); request.current?.abort(); ++generation.current; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
   const pick = async (h: Hit) => {
+    request.current?.abort(); ++generation.current; setSearching(false);
     setBusy(true);
     try {
       let d: Partial<Movie>;
       if (h.src === "md") d = await mdDetails(h.id);
-      else if (h.src === "imdb") d = h.data;
+      else if (h.src === "imdb") {
+        const key = h.tmdbId ? await activeKey("tmdb") : null;
+        d = key && h.tmdbId ? { ...h.data, ...await tmdbDetails({ id: h.tmdbId, media: "tv" }, key), imdb: h.id } : h.data;
+      }
       else {
         const key = await activeKey("tmdb");
         if (!key) throw new Error("TMDB key OFF hai");
@@ -128,18 +115,22 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
         const omdb = d.imdb ? await activeKey("omdb") : null;
         if (omdb && d.imdb) { const r = await omdbRating(d.imdb, omdb).catch(() => null); if (r) d.rating = r; }
       }
-      if (h.src === "tmdb" && h.season) {
+      if (h.src !== "md" && h.season) {
         const key3 = await activeKey("tmdb");
-        const epsS = key3 ? await tmdbSeasonEpisodes(h.id, h.season, key3).catch(() => [] as Episode[]) : [];
+        const tvId = h.tmdbId ?? (h.src === "tmdb" ? h.id : null);
+        if (!key3 || !tvId) throw new Error("Season episodes abhi available nahi hain");
+        const cacheId = `${tvId}:${h.season}`;
+        const epsS = selectedEpisodes.current.get(cacheId) ?? await tmdbSeasonEpisodes(tvId, h.season, key3);
+        selectedEpisodes.current.set(cacheId, epsS);
         d = { ...d, t: h.title, ...(h.seasonPoster ? { poster: h.seasonPoster } : {}), ...(h.year ? { y: Number(h.year) || d.y } : {}),
-          seasons: `Season ${h.season}`, dur: epsS.length ? `${epsS.length} Episodes` : d.dur,
+          season: h.season, seasons: `Season ${h.season}`, dur: `${epsS.length} Episodes`,
           episodes: epsS.map((g) => ({ ...g, url: "", audio: m.audio ?? "" })) } as Partial<Movie>;
       }
       const newShots = d.shots ?? [];
-      setM((p) => ({ ...p, ...d, shots: [...new Set([...(p.shots ?? []), ...newShots])], slug: isNew ? slugify(d.t ?? p.t, d.y) : p.slug }));
-      setHits([]);
+      setM((p) => { const { season: _season, ...previous } = p; return { ...previous, ...d, ...(h.season ? { season: h.season } : {}), episodes: d.episodes ?? [], links: [], dl: "", shots: [...new Set([...(p.shots ?? []), ...newShots])], slug: isNew ? slugify(d.t ?? p.t, d.y) : p.slug }; });
+      setHits([]); setSearchMessage(""); setCorrection("");
       setTvSeasons([]);
-      if (d.tmdb && d.type === "Series") {
+      if (d.tmdb && h.src !== "md" && h.media === "tv") {
         const key2 = await activeKey("tmdb");
         if (key2) setTvSeasons(await tmdbSeasons(d.tmdb, key2).catch(() => []));
       }
@@ -163,7 +154,8 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
     try {
       const key = await activeKey("tmdb");
       if (!key || !m.tmdb) throw new Error("TMDB key OFF hai");
-      const got = (await Promise.all(list.map((s) => tmdbSeasonEpisodes(m.tmdb!, s, key)))).flat();
+      const tvId = m.tmdb;
+      const got = (await Promise.all(list.map((s) => tmdbSeasonEpisodes(tvId, s, key)))).flat();
       const old = new Map(eps.map((e) => [`${e.s}-${e.e}`, e]));
       const merged = got.map((g) => { const o = old.get(`${g.s}-${g.e}`); return { ...g, url: o?.url ?? "", audio: o?.audio ?? m.audio ?? "" }; });
       const keys = new Set(merged.map((e) => `${e.s}-${e.e}`));
@@ -181,7 +173,7 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
       const got = await tmdbSeasonEpisodes(m.tmdb, s, key);
       const t2 = `${titleBase(m.t)} S${String(s).padStart(2, "0")}`;
       setM((p) => ({
-        ...p, t: t2, slug: isNew ? slugify(t2, p.y) : p.slug,
+        ...p, t: t2, season: s, slug: isNew ? slugify(t2, p.y) : p.slug,
         episodes: got.map((g) => ({ ...g, url: "", audio: p.audio ?? "" })),
       }));
       toast.success(`Season ${s} alag post ke roop me ready — links daal kar Publish karein`);
@@ -221,28 +213,31 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
       <section className="rounded-xl border border-accent/40 bg-accent/5 p-4">
         <p className="mb-2 text-sm font-semibold text-accent">⚡ Auto-fill — sirf naam likho</p>
         <div className="flex gap-2">
-          <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), search())} placeholder="e.g. Pushpa 2, Solo Leveling" className={inp} />
-          <button onClick={() => search()} disabled={busy} className={btn}>Fetch</button>
+          <div className="relative min-w-0 flex-1">
+            <input value={q} aria-label="Title auto-fill search" onChange={(e) => { request.current?.abort(); ++generation.current; setSearching(e.target.value.trim().length >= 2); setQ(e.target.value); }} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), search())} placeholder="e.g. Pushpa 2, Solo Leveling S01" className={`${inp} pr-10`} />
+            {searching && <LoaderCircle aria-hidden className="absolute right-3 top-2.5 h-5 w-5 animate-spin text-accent motion-reduce:animate-none" />}
+          </div>
+          <Button onClick={() => search()} disabled={busy} className="shrink-0"><Search />Fetch</Button>
         </div>
+        <div role="status" aria-live="polite" className="mt-2 min-h-5 text-xs text-muted-foreground">{searching ? "Searching… seasons load ho rahe hain" : busy ? "Details aur episodes load ho rahe hain…" : searchMessage}{correction && <span className="ml-2 text-accent">Showing: {correction}</span>}</div>
         {hits.length > 0 && (
-          <div className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-6">
+          <div aria-busy={searching} className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
             {hits.map((h) => {
-              const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-              const hsn = seasonNum(h.title);
-              // Season card: sirf wahi season PUBLISHED dikhe jo sach me add hua hai.
-              const found = (allTitles ?? []).find((r) => hsn !== null
-                ? norm(titleBase(r.data.t)) === norm(titleBase(h.title)) && seasonNum(r.data.t) === hsn
-                : (h.src === "tmdb" && r.data.tmdb === Number(h.id) && seasonNum(r.data.t) === null) || (norm(r.data.t) === norm(h.title) && (!h.year || !r.data.y || String(r.data.y) === String(h.year))));
+              const hsn = h.season ?? seasonNum(h.title);
+              const movie = publishedSeason({ title: h.title, season: h.season, year: h.year, tmdb: h.tmdbId ?? (h.src === "tmdb" ? h.id : undefined), imdb: h.src === "imdb" ? h.id : undefined }, (allTitles ?? []).map((r) => r.data));
+              const found = movie ? allTitles?.find((r) => r.slug === movie.slug) : undefined;
               return (
-              <button key={`${h.src}${h.id}-${"season" in h ? h.season ?? 0 : 0}`} onClick={() => pick(h)} className="text-left">
-                <div className={`relative aspect-[2/3] overflow-hidden rounded-md bg-secondary ${found ? (found.hidden ? "ring-2 ring-accent" : "ring-2 ring-green-500") : ""}`}>
+              <Button variant="ghost" disabled={busy || (!h.season && h.src !== "md" && h.media === "tv" && searching)} key={`${h.src}${h.id}-${h.season ?? 0}`} onClick={() => pick(h)} className="block h-auto min-w-0 whitespace-normal p-0 text-left hover:bg-transparent">
+                <div className={`relative aspect-[2/3] overflow-hidden rounded-md bg-secondary ${found ? "ring-2 ring-accent" : ""}`}>
                   {h.poster && <img src={h.poster} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" />}
-                  {hsn !== null && <span className="absolute right-1 top-1 rounded bg-accent px-1.5 py-0.5 text-[10px] font-bold text-accent-foreground">S{String(hsn).padStart(2, "0")}</span>}
-                  {found && <span className={`absolute left-1 top-1 rounded px-1.5 py-0.5 text-[10px] font-bold ${found.hidden ? "bg-accent text-accent-foreground" : "bg-green-600 text-white"}`}>{found.hidden ? "DRAFT" : "✓ PUBLISHED"}</span>}
+                  {hsn !== null && <span className="absolute bottom-2 left-2 rounded bg-accent px-2 py-1 text-xs font-bold text-accent-foreground">S{String(hsn).padStart(2, "0")}</span>}
+                  {found && <span className="absolute left-1 top-1 rounded bg-background/95 px-1.5 py-1 text-[10px] font-bold text-accent">{found.hidden ? "DRAFT" : "✓ PUBLISHED"}</span>}
                 </div>
-                <p className="mt-1 truncate text-xs font-semibold">{h.title}</p>
+                <p className="mt-1 line-clamp-2 min-h-8 text-xs font-semibold">{h.title}</p>
                 <p className="text-[10px] uppercase text-muted-foreground">{h.src === "md" ? "Manga" : h.media === "tv" ? "Series" : "Movie"}{h.year && ` · ${h.year}`}</p>
-              </button>
+                {h.episodeCount !== undefined && <p className="text-xs text-muted-foreground">{h.episodeCount} episodes</p>}
+                {h.seasonUnavailable && <p className="text-xs text-accent">Season data unavailable</p>}
+              </Button>
               );
             })}
           </div>
@@ -251,8 +246,9 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
 
       <div className="grid gap-5 lg:grid-cols-[200px_1fr]">
         <div className="space-y-2">
-          <div className="aspect-[2/3] overflow-hidden rounded-lg ring-1 ring-border" style={{ background: `linear-gradient(160deg,${m.c[0]},${m.c[1]})` }}>
+          <div className="relative aspect-[2/3] overflow-hidden rounded-lg bg-secondary ring-1 ring-border">
             {m.poster && <img src={m.poster} alt="" className="h-full w-full object-cover" />}
+            <SeasonBadge movie={m} />
           </div>
           <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
             <Toggle on={!hidden} onChange={(v) => setHidden(!v)} label={hidden ? "Hidden (draft)" : "Public"} />
