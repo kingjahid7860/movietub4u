@@ -69,11 +69,15 @@ export async function omdbRating(imdb: string, key: string): Promise<number | nu
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
-export type TmdbSeason = { s: number; name: string; count: number };
+export type TmdbSeason = { s: number; name: string; count: number; poster?: string; year?: string };
 export async function tmdbSeasons(id: number, key: string): Promise<TmdbSeason[]> {
   const d = await get(`/tv/${id}`, key);
   return (d.seasons ?? []).filter((x: { season_number: number }) => x.season_number > 0)
-    .map((x: { season_number: number; name: string; episode_count: number }) => ({ s: x.season_number, name: x.name, count: x.episode_count }));
+    .map((x: { season_number: number; name: string; episode_count: number; poster_path?: string; air_date?: string }) => ({
+      s: x.season_number, name: x.name, count: x.episode_count,
+      ...(x.poster_path ? { poster: `${IMG}w500${x.poster_path}` } : {}),
+      ...(x.air_date ? { year: x.air_date.slice(0, 4) } : {}),
+    }));
 }
 export async function tmdbSeasonEpisodes(id: number, s: number, key: string): Promise<Episode[]> {
   const d = await get(`/tv/${id}/season/${s}`, key);

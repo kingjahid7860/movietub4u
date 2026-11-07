@@ -11,7 +11,7 @@ const mdSearch = (q: string) => mdSearchFn({ data: { q } });
 const mdDetails = (id: string) => mdDetailsFn({ data: { id } });
 
 import { imdbSearch, type ImdbHit } from "@/lib/imdb";
-type Hit = (TmdbHit & { src: "tmdb" }) | (ImdbHit & { src: "imdb" }) | (MdHit & { src: "md" });
+type Hit = (TmdbHit & { src: "tmdb"; season?: number; seasonPoster?: string }) | (ImdbHit & { src: "imdb" }) | (MdHit & { src: "md" });
 import { activeKey, refresh, titlesQ, type Row } from "./data";
 import { Field, Toggle, btn, btn2, inp } from "./ui";
 import { uploadImage } from "./upload";
@@ -71,7 +71,23 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
     // Order: main source first, next source only when previous found nothing.
     let all: Hit[] = [];
     const key = await activeKey("tmdb");
-    if (key) all = (await tmdbSearch(qq, key).catch(() => [] as TmdbHit[])).map((h) => ({ ...h, src: "tmdb" as const }));
+    if (key) {
+      const base = await tmdbSearch(qq, key).catch(() => [] as TmdbHit[]);
+      // TV series ke har season ka alag card (pehli 4 series tak, taaki search fast rahe).
+      let tvDone = 0;
+      for (const h of base) {
+        if (h.media === "tv" && tvDone < 4) {
+          tvDone++;
+          const ss = await tmdbSeasons(h.id, key).catch(() => [] as TmdbSeason[]);
+          if (ss.length) {
+            const { poster: _p, ...hr } = h;
+            for (const s of ss) all.push({ ...hr, src: "tmdb", season: s.s, title: `${titleBase(h.title)} S${String(s.s).padStart(2, "0")}`, year: s.year || h.year, ...((s.poster || h.poster) ? { poster: (s.poster || h.poster)! } : {}), ...(s.poster ? { seasonPoster: s.poster } : {}) });
+            continue;
+          }
+        }
+        all.push({ ...h, src: "tmdb" });
+      }
+    }
     if (!all.length) {
       const ik = await activeKey("imdb");
       if (ik) all = (await imdbSearch(qq, ik).catch((e) => { toast.error(e instanceof Error ? e.message : "IMDb fail"); return []; })).map((h) => ({ ...h, src: "imdb" as const }));
@@ -93,6 +109,13 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
         d = await tmdbDetails(h, key);
         const omdb = d.imdb ? await activeKey("omdb") : null;
         if (omdb && d.imdb) { const r = await omdbRating(d.imdb, omdb).catch(() => null); if (r) d.rating = r; }
+      }
+      if (h.src === "tmdb" && h.season) {
+        const key3 = await activeKey("tmdb");
+        const epsS = key3 ? await tmdbSeasonEpisodes(h.id, h.season, key3).catch(() => [] as Episode[]) : [];
+        d = { ...d, t: h.title, ...(h.seasonPoster ? { poster: h.seasonPoster } : {}), ...(h.year ? { y: Number(h.year) || d.y } : {}),
+          seasons: `Season ${h.season}`, dur: epsS.length ? `${epsS.length} Episodes` : d.dur,
+          episodes: epsS.map((g) => ({ ...g, url: "", audio: m.audio ?? "" })) } as Partial<Movie>;
       }
       const newShots = d.shots ?? [];
       setM((p) => ({ ...p, ...d, shots: [...new Set([...(p.shots ?? []), ...newShots])], slug: isNew ? slugify(d.t ?? p.t, d.y) : p.slug }));
@@ -187,10 +210,13 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
           <div className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-6">
             {hits.map((h) => {
               const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-              const found = (allTitles ?? []).find((r) => (h.src === "tmdb" && r.data.tmdb === Number(h.id)) || (norm(r.data.t) === norm(h.title) && (!h.year || !r.data.y || String(r.data.y) === String(h.year))));
               const hsn = seasonNum(h.title);
+              // Season card: sirf wahi season PUBLISHED dikhe jo sach me add hua hai.
+              const found = (allTitles ?? []).find((r) => hsn !== null
+                ? norm(titleBase(r.data.t)) === norm(titleBase(h.title)) && seasonNum(r.data.t) === hsn
+                : (h.src === "tmdb" && r.data.tmdb === Number(h.id) && seasonNum(r.data.t) === null) || (norm(r.data.t) === norm(h.title) && (!h.year || !r.data.y || String(r.data.y) === String(h.year))));
               return (
-              <button key={`${h.src}${h.id}`} onClick={() => pick(h)} className="text-left">
+              <button key={`${h.src}${h.id}-${"season" in h ? h.season ?? 0 : 0}`} onClick={() => pick(h)} className="text-left">
                 <div className={`relative aspect-[2/3] overflow-hidden rounded-md bg-secondary ${found ? (found.hidden ? "ring-2 ring-accent" : "ring-2 ring-green-500") : ""}`}>
                   {h.poster && <img src={h.poster} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" />}
                   {hsn !== null && <span className="absolute right-1 top-1 rounded bg-accent px-1.5 py-0.5 text-[10px] font-bold text-accent-foreground">S{String(hsn).padStart(2, "0")}</span>}
