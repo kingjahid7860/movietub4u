@@ -68,11 +68,18 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
   const search = async (qq: string = q) => {
     if (!qq.trim()) return;
     setBusy(true);
+    // "Solo Leveling S01" / "s1" / "season 2" / "part 1": APIs only know the show name.
+    const sm = qq.match(/\b(?:s|season)\s*0*(\d{1,2})\b/i);
+    const want = sm ? Number(sm[1]) : null;
+    const clean = qq.replace(/\b(?:s|season)\s*\d{1,2}\b/gi, "").replace(/\b(?:part|cour)\s*\d{1,2}\b/gi, "").replace(/\s+/g, " ").trim() || qq.trim();
+    qq = clean;
     // Order: main source first, next source only when previous found nothing.
     let all: Hit[] = [];
     const key = await activeKey("tmdb");
     if (key) {
-      const base = await tmdbSearch(qq, key).catch(() => [] as TmdbHit[]);
+      let base = await tmdbSearch(qq, key).catch(() => [] as TmdbHit[]);
+      // Galat spelling / lamba naam: aakhri shabd hata kar dobara try.
+      for (let w = qq.split(" "); !base.length && w.length > 1; ) { w = w.slice(0, -1); base = await tmdbSearch(w.join(" "), key).catch(() => [] as TmdbHit[]); }
       // TV series ke har season ka alag card (pehli 4 series tak, taaki search fast rahe).
       let tvDone = 0;
       for (const h of base) {
@@ -93,10 +100,21 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
       if (ik) all = (await imdbSearch(qq, ik).catch((e) => { toast.error(e instanceof Error ? e.message : "IMDb fail"); return []; })).map((h) => ({ ...h, src: "imdb" as const }));
     }
     if (!all.length) all = (await mdSearch(qq).catch(() => [] as MdHit[])).map((h) => ({ ...h, src: "md" as const }));
+    if (want != null) {
+      const has = (h: Hit) => "season" in h && h.season === want;
+      all = [...all.filter(has), ...all.filter((h) => !has(h))];
+    }
     setHits(all);
     if (!all.length) toast.error("Kuch nahi mila — naam dobara check karein");
     setBusy(false);
   };
+  // Live search: typing rukte hi 600ms baad apne aap search.
+  useEffect(() => {
+    if (q.trim().length < 3 || q === initialQuery) return;
+    const t = setTimeout(() => void search(q), 600);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q]);
   const pick = async (h: Hit) => {
     setBusy(true);
     try {
