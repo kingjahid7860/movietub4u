@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/request")({
   staticData: { sitemap: true },
+  validateSearch: (s: Record<string, unknown>): { title?: string } => (typeof s["title"] === "string" && s["title"].trim() ? { title: s["title"].slice(0, 150) } : {}),
   head: () => ({
     meta: [
       { title: "Request a Movie, Series or Anime – movietub4u" },
@@ -22,7 +23,8 @@ export const Route = createFileRoute("/request")({
 
 function RequestPage() {
   const [kind, setKind] = useState<"request" | "broken">("request");
-  const [title, setTitle] = useState("");
+  const search = Route.useSearch();
+  const [title, setTitle] = useState(search.title ?? "");
   const [message, setMessage] = useState("");
   const [contact, setContact] = useState("");
   const [busy, setBusy] = useState(false);
