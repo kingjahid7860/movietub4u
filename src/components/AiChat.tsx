@@ -92,7 +92,18 @@ export function AiChat({ titles }: { titles: Movie[] }) {
                   <ReactMarkdown components={{ a: ({ href, children }) => {
                     if (href?.startsWith("/movie/")) {
                       const slug = decodeURIComponent(href.slice(7));
-                      return slugs.has(slug) ? <Link to="/movie/$slug" params={{ slug }} onClick={() => setOpen(false)}>{children}</Link> : <span>{children}</span>;
+                      const mv = titles.find((t) => t.slug === slug);
+                      if (!mv) return <span>{children}</span>;
+                      return (
+                        <Link to="/movie/$slug" params={{ slug }} onClick={() => setOpen(false)} className="not-prose my-2 flex items-center gap-3 rounded-xl border border-border bg-background/60 p-2 no-underline hover:border-primary">
+                          {mv.poster ? <img src={mv.poster} alt={mv.t} className="h-20 w-14 shrink-0 rounded-lg object-cover" /> : <span className="h-20 w-14 shrink-0 rounded-lg bg-muted" />}
+                          <span className="min-w-0 flex-1">
+                            <span className="line-clamp-2 block font-bold text-foreground">{mv.t}</span>
+                            <span className="mt-1 block truncate text-xs text-muted-foreground">{[mv.genres[0], mv.audio ?? mv.lang, mv.ott].filter(Boolean).join(" · ")}</span>
+                          </span>
+                          {mv.rating ? <span className="shrink-0 font-bold text-accent">★ {mv.rating}</span> : null}
+                        </Link>
+                      );
                     }
                     if (href?.startsWith("/request")) {
                       const t = new URLSearchParams(href.split("?")[1] ?? "").get("title") ?? undefined;
