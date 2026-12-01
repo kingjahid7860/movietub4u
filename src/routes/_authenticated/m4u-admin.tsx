@@ -47,7 +47,7 @@ function Admin() {
         <div className="max-w-sm text-center">
           <h1 className="font-display text-5xl">Access Denied</h1>
           <p className="mt-2 text-sm text-muted-foreground">Ye account ({user?.email}) admin nahi hai.</p>
-          <Link to="/" className="mt-5 inline-block rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground">Home</Link>
+          <Link to="/" search={{ page: undefined }} className="mt-5 inline-block rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground">Home</Link>
         </div>
       </div>
     );
@@ -59,7 +59,7 @@ function Admin() {
         <div className="flex items-center gap-2 px-4 py-3 lg:py-5">
           <img src={logo} alt="" className="h-8 w-8 rounded-md" />
           <div className="flex-1"><p className="font-display text-xl leading-none tracking-wider">movie<span className="text-primary">tub</span><span className="text-accent">4u</span></p><p className="text-[10px] uppercase tracking-widest text-muted-foreground">Control Panel</p></div>
-          <Link to="/" className="text-xs text-muted-foreground hover:text-foreground lg:hidden">View site ↗</Link>
+          <Link to="/" search={{ page: undefined }} className="text-xs text-muted-foreground hover:text-foreground lg:hidden">View site ↗</Link>
         </div>
         <nav className="no-scrollbar flex gap-1 overflow-x-auto px-2 pb-2 lg:flex-col lg:px-3">
           {TABS.map(([k, l, i]) => (
@@ -70,7 +70,7 @@ function Admin() {
         </nav>
         <div className="hidden space-y-2 px-4 pt-6 text-xs text-muted-foreground lg:block">
           <p className="truncate">{user?.email}</p>
-          <Link to="/" className="block hover:text-foreground">View website ↗</Link>
+          <Link to="/" search={{ page: undefined }} className="block hover:text-foreground">View website ↗</Link>
           <button onClick={() => supabase.auth.signOut()} className="hover:text-foreground">Logout</button>
         </div>
       </aside>

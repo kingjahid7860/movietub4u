@@ -14,3 +14,5 @@
 - [ ] In-page YouTube trailer below download links, without an API key
 - [ ] Visitor opt-in notifications and admin sender — Firebase web push connection required
 - [ ] Verify existing badges, watchlist, collections and request flow
+- [ ] Home aur Browse mein 10 items per page ke numbered controls; Home ke baaki sections bhi 10 tak seemit
+- [ ] Google site-name ke liye application-name aur Apple title metadata

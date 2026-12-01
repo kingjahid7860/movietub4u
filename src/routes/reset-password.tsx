@@ -31,7 +31,7 @@ function Reset() {
     setBusy(false);
     if (error) { toast.error(error.message); return; }
     toast.success("Password badal gaya!");
-    nav({ to: "/" });
+    nav({ to: "/", search: { page: undefined } });
   };
   return (
     <Shell>

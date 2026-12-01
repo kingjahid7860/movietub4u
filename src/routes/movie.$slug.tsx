@@ -72,7 +72,7 @@ function Detail() {
         <div className="relative mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-[240px_1fr]">
           <div className="mx-auto w-48 sm:w-full"><PosterArt m={m} big /></div>
           <div>
-            <nav className="text-xs text-muted-foreground"><Link to="/" className="hover:text-foreground">Home</Link> / <Link to="/browse" search={{ type: m.type }} className="hover:text-foreground">{m.type === "Series" ? "Web Series" : m.type === "Anime" ? "Anime" : "Movies"}</Link> / <span className="text-foreground">{m.t}</span></nav>
+            <nav className="text-xs text-muted-foreground"><Link to="/" search={{ page: undefined }} className="hover:text-foreground">Home</Link> / <Link to="/browse" search={{ type: m.type }} className="hover:text-foreground">{m.type === "Series" ? "Web Series" : m.type === "Anime" ? "Anime" : "Movies"}</Link> / <span className="text-foreground">{m.t}</span></nav>
             <h1 className="mt-3 font-display text-5xl leading-none tracking-wide sm:text-6xl">{m.t} <span className="text-muted-foreground">({m.y})</span></h1>
             <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
               {m.upcoming ? <span className="rounded bg-primary px-2 py-1 font-bold text-primary-foreground">Coming Soon</span> : <span className="rounded bg-accent px-2 py-1 font-bold text-accent-foreground">★ {m.rating}/10</span>}

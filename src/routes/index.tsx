@@ -6,9 +6,14 @@ import { PosterArt, Row } from "@/components/Poster";
 import { GENRES, grad } from "@/lib/movies";
 import { useCatalog } from "@/lib/catalog";
 import { SeasonBadge } from "@/components/SeasonBadge";
+import { PaginationControls } from "@/components/PaginationControls";
+import { paginateItems } from "@/lib/pagination";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
+  validateSearch: (search: Record<string, unknown>) => ({
+    page: typeof search["page"] === "string" ? search["page"] : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "movietub4u – Official Site | Latest Movies, Web Series & Anime" },
@@ -32,6 +37,8 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const { titles: MOVIES } = useCatalog();
+  const { page: pageSearch } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const feat0 = MOVIES.filter((m) => m.featured);
   const feat = feat0.length ? feat0 : MOVIES.slice(0, 5);
   const [i, setI] = useState(0);
@@ -41,6 +48,7 @@ function Index() {
   if (!m) return <Shell><p className="py-20 text-center text-muted-foreground">Jald hi nayi movies aa rahi hain.</p></Shell>;
   const out = MOVIES.filter((x) => !x.upcoming);
   const latest = [...out].sort((a, b) => b.y - a.y);
+  const latestPage = paginateItems(latest, Number(pageSearch ?? "1"));
   const top = [...out].sort((a, b) => b.rating - a.rating).slice(0, 10);
   return (
     <Shell>
@@ -64,7 +72,7 @@ function Index() {
       </section>
 
       <AdSlot />
-      <Row title="Trending Now" items={MOVIES.filter((x) => x.trending)} />
+      <Row title="Trending Now" items={MOVIES.filter((x) => x.trending).slice(0, 10)} />
       <section className="py-6">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="flex items-center gap-2 font-display text-2xl tracking-wide"><span className="h-5 w-1 rounded bg-primary" />Top 10 This Week</h2>
@@ -89,15 +97,20 @@ function Index() {
           ))}
         </ol>
       </section>
-      <Row grid title="Anime – Hindi Dubbed & Subbed" items={out.filter((x) => x.type === "Anime")} />
-      <Row grid title="Latest Releases" items={latest} />
+      <Row grid title="Anime – Hindi Dubbed & Subbed" items={out.filter((x) => x.type === "Anime").slice(0, 10)} />
+      <Row grid title="Latest Releases" items={latestPage.items} />
+      <PaginationControls
+        currentPage={latestPage.page}
+        totalPages={latestPage.totalPages}
+        onPageChange={(page) => void navigate({ search: (previous) => ({ ...previous, page: page === 1 ? undefined : String(page) }) })}
+      />
       <AdSlot />
-      <Row grid title="Coming Soon" items={MOVIES.filter((x) => x.upcoming)} />
-      <Row grid title="Web Series" items={out.filter((x) => x.type === "Series")} />
-      <Row title="Weekend Comedy" items={out.filter((x) => x.genres.includes("Comedy")).slice(0, 12)} />
-      <Row title="Late Night Horror" items={out.filter((x) => x.genres.includes("Horror")).slice(0, 12)} />
-      <Row title="Anime Must-Watch" items={out.filter((x) => x.type === "Anime").sort((a, b) => b.rating - a.rating).slice(0, 12)} />
-      <Row grid title="South Indian Hits" items={MOVIES.filter((x) => ["Tamil", "Telugu", "Malayalam", "Kannada"].includes(x.lang))} />
+      <Row grid title="Coming Soon" items={MOVIES.filter((x) => x.upcoming).slice(0, 10)} />
+      <Row grid title="Web Series" items={out.filter((x) => x.type === "Series").slice(0, 10)} />
+      <Row title="Weekend Comedy" items={out.filter((x) => x.genres.includes("Comedy")).slice(0, 10)} />
+      <Row title="Late Night Horror" items={out.filter((x) => x.genres.includes("Horror")).slice(0, 10)} />
+      <Row title="Anime Must-Watch" items={out.filter((x) => x.type === "Anime").sort((a, b) => b.rating - a.rating).slice(0, 10)} />
+      <Row grid title="South Indian Hits" items={MOVIES.filter((x) => ["Tamil", "Telugu", "Malayalam", "Kannada"].includes(x.lang)).slice(0, 10)} />
 
       <section className="py-6">
         <h2 className="mb-3 flex items-center gap-2 font-display text-2xl tracking-wide"><span className="h-5 w-1 rounded bg-primary" />Browse by Genre</h2>

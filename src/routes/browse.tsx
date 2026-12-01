@@ -4,14 +4,16 @@ import { Shell } from "@/components/Shell";
 import { PosterCard } from "@/components/Poster";
 import { AUDIOS, GENRES, INDUSTRIES, industryOf, langsOf, yearsOf } from "@/lib/movies";
 import { useCatalog } from "@/lib/catalog";
+import { PaginationControls } from "@/components/PaginationControls";
+import { paginateItems } from "@/lib/pagination";
 
 type O = string | undefined;
-type S = { q?: O; type?: O; genre?: O; lang?: O; year?: O; sort?: O; audio?: O; ind?: O };
+type S = { q?: O; type?: O; genre?: O; lang?: O; year?: O; sort?: O; audio?: O; ind?: O; page?: O };
 const str = (v: unknown) => (typeof v === "string" && v ? v : typeof v === "number" ? String(v) : undefined);
 
 export const Route = createFileRoute("/browse")({
   staticData: { sitemap: true },
-  validateSearch: (s: Record<string, unknown>): S => ({ q: str(s["q"]), type: str(s["type"]), genre: str(s["genre"]), lang: str(s["lang"]), year: str(s["year"]), sort: str(s["sort"]), audio: str(s["audio"]), ind: str(s["ind"]) }),
+  validateSearch: (s: Record<string, unknown>): S => ({ q: str(s["q"]), type: str(s["type"]), genre: str(s["genre"]), lang: str(s["lang"]), year: str(s["year"]), sort: str(s["sort"]), audio: str(s["audio"]), ind: str(s["ind"]), page: str(s["page"]) }),
   head: () => ({
     meta: [
       { title: "Browse Movies & Web Series by Genre, Language, Year | movietub4u" },
@@ -30,12 +32,13 @@ function Browse() {
   const { titles: MOVIES } = useCatalog();
   const LANGS = langsOf(MOVIES), YEARS = yearsOf(MOVIES);
   const nav = Route.useNavigate();
-  const set = (k: keyof S, v: string) => nav({ search: (p) => ({ ...p, [k]: v || undefined }) });
+  const set = (k: keyof Omit<S, "page">, v: string) => nav({ search: (p) => ({ ...p, [k]: v || undefined, page: undefined }) });
   let list = MOVIES.filter((m) =>
     (!s.q || `${m.t} ${m.cast} ${m.director}`.toLowerCase().includes(s.q.toLowerCase())) &&
     (!s.type || m.type === s.type) && (!s.genre || m.genres.includes(s.genre)) &&
     (!s.lang || m.lang === s.lang) && (!s.year || String(m.y) === s.year) && (!s.audio || m.audio === s.audio) && (!s.ind || industryOf(m) === s.ind));
   list = [...list].sort((a, b) => (s.sort === "rating" ? b.rating - a.rating : s.sort === "az" ? a.t.localeCompare(b.t) : b.y - a.y));
+  const page = paginateItems(list, Number(s.page ?? "1"));
   const title = s.ind && !s.q ? s.ind : s.q ? `Results for “${s.q}”` : s.genre ? `${s.genre} ${s.type === "Series" ? "Series" : "Movies"}` : s.type === "Anime" ? "Anime" : s.type === "Series" ? "Web Series" : s.type === "Movie" ? "Movies" : "All Titles";
   const sel = "rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground";
   return (
@@ -55,7 +58,14 @@ function Browse() {
       </div>
       <AdSlot />
       {list.length ? (
-        <div className="grid grid-cols-2 gap-5 py-6 sm:grid-cols-4 lg:grid-cols-6">{list.map((m) => <PosterCard key={m.slug} m={m} />)}</div>
+        <>
+          <div className="grid grid-cols-2 gap-5 py-6 sm:grid-cols-4 lg:grid-cols-6">{page.items.map((m) => <PosterCard key={m.slug} m={m} />)}</div>
+          <PaginationControls
+            currentPage={page.page}
+            totalPages={page.totalPages}
+            onPageChange={(nextPage) => void nav({ search: (previous) => ({ ...previous, page: nextPage === 1 ? undefined : String(nextPage) }) })}
+          />
+        </>
       ) : (
         <div className="py-20 text-center">
           <p className="text-lg font-semibold">Koi title nahi mila</p>

@@ -48,7 +48,7 @@ function BottomNav({ onSearch }: { onSearch: () => void }) {
   const act = { className: "text-primary" };
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden">
-      <Link to="/" className={it} activeOptions={{ exact: true, includeSearch: false }} activeProps={act}>{I.home}Home</Link>
+      <Link to="/" search={{ page: undefined }} className={it} activeOptions={{ exact: true, includeSearch: false }} activeProps={act}>{I.home}Home</Link>
       <button type="button" onClick={onSearch} className={it}>{I.search}Search</button>
       <Link to="/watchlist" className={it} activeProps={act}>{I.stuff}My Stuff</Link>
       <Link to="/browse" search={{ sort: "latest" }} className={it} activeProps={act}>{I.updates}Updates</Link>
@@ -101,13 +101,13 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
       )}
       <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-          <Link to="/" className="flex items-center gap-2 font-display text-3xl tracking-wider text-foreground">
+          <Link to="/" search={{ page: undefined }} className="flex items-center gap-2 font-display text-3xl tracking-wider text-foreground">
             <img src={logo} alt="m4u logo" width={36} height={36} className="h-9 w-9 rounded-lg" />
             <span>movie<span className="text-primary">tub</span><span className="text-accent">4u</span></span>
           </Link>
           <div className="ml-auto hidden sm:order-last sm:ml-0 sm:block"><Account /></div>
           <nav className="no-scrollbar order-3 flex w-full gap-5 overflow-x-auto text-sm font-semibold sm:order-none sm:w-auto">
-            <Link to="/" className="text-muted-foreground hover:text-foreground" activeOptions={{ exact: true }} activeProps={{ className: "text-foreground" }}>Home</Link>
+            <Link to="/" search={{ page: undefined }} className="text-muted-foreground hover:text-foreground" activeOptions={{ exact: true }} activeProps={{ className: "text-foreground" }}>Home</Link>
             <Link to="/browse" search={{ type: "Movie" }} className="text-muted-foreground hover:text-foreground">Movies</Link>
             <Link to="/browse" search={{ type: "Series" }} className="whitespace-nowrap text-muted-foreground hover:text-foreground">Web Series</Link>
             <Link to="/browse" search={{ type: "Anime" }} className="text-muted-foreground hover:text-foreground">Anime</Link>

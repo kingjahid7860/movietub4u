@@ -91,7 +91,7 @@ function AuthPage() {
           {mode === "in" ? <button onClick={() => setMode("up")} className="text-primary">Naya account banayein</button> : <button onClick={() => setMode("in")} className="text-primary">Login par wapas</button>}
           {mode === "in" && <button onClick={() => setMode("forgot")} className="text-muted-foreground hover:text-foreground">Password bhool gaye?</button>}
         </div>
-        <p className="mt-6 text-center text-xs text-muted-foreground"><Link to="/" className="hover:text-foreground">← Home par jaayein</Link></p>
+        <p className="mt-6 text-center text-xs text-muted-foreground"><Link to="/" search={{ page: undefined }} className="hover:text-foreground">← Home par jaayein</Link></p>
       </div>
     </Shell>
   );

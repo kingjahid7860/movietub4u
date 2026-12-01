@@ -30,6 +30,7 @@ function NotFoundComponent() {
         <div className="mt-6">
           <Link
             to="/"
+            search={{ page: undefined }}
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
             Go home
@@ -92,7 +93,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "theme-color", content: "#141218" },
-      { name: "apple-mobile-web-app-title", content: "m4u" },
+      { name: "application-name", content: "movietub4u" },
+      { name: "apple-mobile-web-app-title", content: "movietub4u" },
       { name: "mobile-web-app-capable", content: "yes" },
       { property: "og:site_name", content: "movietub4u" },
       { property: "og:type", content: "website" },

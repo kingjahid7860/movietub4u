@@ -17,3 +17,4 @@
 - Admin panel talks to the database from the browser; database policies (`has_role`) are the security boundary; why: no server secrets needed.
 - Admin role is granted by a signup trigger for the owner email; workers get limited add/edit/upload rights via admin-managed `staff_emails` + `is_staff()` policies (confirmed email only); why: no hardcoded passwords and no open edit access for public sign-ups.
 - Trailer playback uses validated YouTube video IDs and a click-to-load privacy-enhanced iframe; why: no API credentials or third-party player requests before visitor consent.
+- Home and Browse share a 10-item paging helper and numbered controls; why: bound visible catalog cards consistently while keeping every title reachable.
