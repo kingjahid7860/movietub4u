@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AdSlot } from "@/components/AdSlot";
 import { Shell } from "@/components/Shell";
 import { PosterArt, Row } from "@/components/Poster";
@@ -39,6 +39,12 @@ function Index() {
   const { titles: MOVIES } = useCatalog();
   const { page: pageSearch } = Route.useSearch();
   const navigate = Route.useNavigate();
+  const shouldScrollToLatest = useRef(false);
+  useEffect(() => {
+    if (!shouldScrollToLatest.current) return;
+    shouldScrollToLatest.current = false;
+    requestAnimationFrame(() => document.getElementById("latest-releases")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }, [pageSearch]);
   const feat0 = MOVIES.filter((m) => m.featured);
   const feat = feat0.length ? feat0 : MOVIES.slice(0, 5);
   const [i, setI] = useState(0);
@@ -98,12 +104,18 @@ function Index() {
         </ol>
       </section>
       <Row grid title="Anime – Hindi Dubbed & Subbed" items={out.filter((x) => x.type === "Anime").slice(0, 10)} />
-      <Row grid title="Latest Releases" items={latestPage.items} />
-      <PaginationControls
-        currentPage={latestPage.page}
-        totalPages={latestPage.totalPages}
-        onPageChange={(page) => void navigate({ search: (previous) => ({ ...previous, page: page === 1 ? undefined : String(page) }) })}
-      />
+      <div id="latest-releases" className="scroll-mt-24">
+        <Row grid title="Latest Releases" items={latestPage.items} />
+        <PaginationControls
+          currentPage={latestPage.page}
+          totalPages={latestPage.totalPages}
+          onPageChange={(page) => {
+            if (page === latestPage.page) return;
+            shouldScrollToLatest.current = true;
+            void navigate({ search: (previous) => ({ ...previous, page: page === 1 ? undefined : String(page) }) });
+          }}
+        />
+      </div>
       <AdSlot />
       <Row grid title="Coming Soon" items={MOVIES.filter((x) => x.upcoming).slice(0, 10)} />
       <Row grid title="Web Series" items={out.filter((x) => x.type === "Series").slice(0, 10)} />

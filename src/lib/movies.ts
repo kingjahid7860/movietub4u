@@ -21,11 +21,15 @@ export function industryOf(m: Pick<Movie, "industry" | "lang" | "type">): Indust
   return undefined;
 }
 // Official/legal links only (own app, OTT pages). Empty URLs are never shown.
-export type DlLink = { label: string; url: string; quality?: string };
-export type Episode = { s: number; e: number; title: string; url?: string; audio?: string; img?: string; date?: string; dur?: string };
+export type DlLink = { label: string; url: string; watchUrl?: string; quality?: string };
+export type Episode = { s: number; e: number; title: string; url?: string; watchUrl?: string; audio?: string; img?: string; date?: string; dur?: string };
+export const isHttpLink = (url?: string): url is string =>
+  typeof url === "string" && /^https?:\/\/\S+$/i.test(url.trim());
 export const visibleLinks = (m: Pick<Movie, "dl" | "links">): DlLink[] => [
-  ...(m.dl ? [{ label: "Download Now", url: m.dl }] : []),
-  ...(m.links ?? []).filter((l) => /^https?:\/\//.test(l.url.trim())),
+  ...(isHttpLink(m.dl) ? [{ label: "Download Now", url: m.dl.trim() }] : []),
+  ...(m.links ?? [])
+    .filter((l) => isHttpLink(l.url) || isHttpLink(l.watchUrl))
+    .map((l) => ({ ...l, url: l.url.trim(), ...(l.watchUrl ? { watchUrl: l.watchUrl.trim() } : {}) })),
 ];
 
 const yt = "https://www.youtube.com";

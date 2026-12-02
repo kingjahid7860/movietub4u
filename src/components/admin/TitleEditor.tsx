@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
-import { AUDIOS, GENRES, INDUSTRIES, seasonNum, slugify, titleBase, type DlLink, type Episode, type Movie } from "@/lib/movies";
+import { AUDIOS, GENRES, INDUSTRIES, isHttpLink, seasonNum, slugify, titleBase, type DlLink, type Episode, type Movie } from "@/lib/movies";
 import { omdbRating, tmdbDetails, tmdbSeasonEpisodes, tmdbSeasons, type TmdbSeason } from "@/lib/tmdb";
 import { searchAdminTitles, type AdminHit as Hit } from "@/lib/admin-title-search";
 import { parseTitleQuery, publishedSeason, SEARCH_DELAY } from "@/lib/title-search";
@@ -124,7 +124,7 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
         selectedEpisodes.current.set(cacheId, epsS);
         d = { ...d, t: h.title, ...(h.seasonPoster ? { poster: h.seasonPoster } : {}), ...(h.year ? { y: Number(h.year) || d.y } : {}),
           season: h.season, seasons: `Season ${h.season}`, dur: `${epsS.length} Episodes`,
-          episodes: epsS.map((g) => ({ ...g, url: "", audio: m.audio ?? "" })) } as Partial<Movie>;
+          episodes: epsS.map((g) => ({ ...g, url: "", watchUrl: "", audio: m.audio ?? "" })) } as Partial<Movie>;
       }
       const newShots = d.shots ?? [];
       setM((p) => { const { season: _season, ...previous } = p; return { ...previous, ...d, ...(h.season ? { season: h.season } : {}), episodes: d.episodes ?? [], links: [], dl: "", shots: [...new Set([...(p.shots ?? []), ...newShots])], slug: isNew ? slugify(d.t ?? p.t, d.y) : p.slug }; });
@@ -157,7 +157,7 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
       const tvId = m.tmdb;
       const got = (await Promise.all(list.map((s) => tmdbSeasonEpisodes(tvId, s, key)))).flat();
       const old = new Map(eps.map((e) => [`${e.s}-${e.e}`, e]));
-      const merged = got.map((g) => { const o = old.get(`${g.s}-${g.e}`); return { ...g, url: o?.url ?? "", audio: o?.audio ?? m.audio ?? "" }; });
+      const merged = got.map((g) => { const o = old.get(`${g.s}-${g.e}`); return { ...g, url: o?.url ?? "", watchUrl: o?.watchUrl ?? "", audio: o?.audio ?? m.audio ?? "" }; });
       const keys = new Set(merged.map((e) => `${e.s}-${e.e}`));
       setEps([...eps.filter((e) => !keys.has(`${e.s}-${e.e}`)), ...merged].sort((a, b) => a.s - b.s || a.e - b.e));
       toast.success(`${got.length} episodes aa gaye! Ab links daal kar Save karein.`);
@@ -174,7 +174,7 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
       const t2 = `${titleBase(m.t)} S${String(s).padStart(2, "0")}`;
       setM((p) => ({
         ...p, t: t2, season: s, slug: isNew ? slugify(t2, p.y) : p.slug,
-        episodes: got.map((g) => ({ ...g, url: "", audio: p.audio ?? "" })),
+        episodes: got.map((g) => ({ ...g, url: "", watchUrl: "", audio: p.audio ?? "" })),
       }));
       toast.success(`Season ${s} alag post ke roop me ready — links daal kar Publish karein`);
     } catch (e) { toast.error(e instanceof Error ? e.message : "Fetch fail"); }
@@ -190,8 +190,16 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
 
   const save = async () => {
     if (!m.t.trim()) { toast.error("Title zaroori hai"); return; }
+    const enteredUrls = [m.dl, ...links.flatMap((link) => [link.url, link.watchUrl]), ...eps.flatMap((episode) => [episode.url, episode.watchUrl])];
+    if (enteredUrls.some((value) => Boolean(value?.trim()) && !isHttpLink(value))) { toast.error("Har link ka URL https:// ya http:// se shuru hona chahiye"); return; }
     const slug = (m.slug || slugify(m.t, m.y)).trim();
-    const data = { ...m, slug, links: links.filter((l) => l.url.trim()), episodes: eps };
+    const data = {
+      ...m,
+      slug,
+      dl: m.dl?.trim() || "",
+      links: links.filter((l) => isHttpLink(l.url) || isHttpLink(l.watchUrl)).map((l) => ({ ...l, url: l.url.trim(), ...(l.watchUrl ? { watchUrl: l.watchUrl.trim() } : {}) })),
+      episodes: eps.map((episode) => ({ ...episode, url: episode.url?.trim() ?? "", ...(episode.watchUrl ? { watchUrl: episode.watchUrl.trim() } : {}) })),
+    };
     setBusy(true);
     const payload = { slug, data: data as unknown as Json, hidden, sort, updated_at: new Date().toISOString() };
     const res = isNew ? await supabase.from("titles").insert(payload) : await supabase.from("titles").update(payload).eq("slug", row.slug);
@@ -313,24 +321,25 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
       <section className="rounded-xl border border-border bg-card p-4">
         <div className="mb-2 flex items-center justify-between">
           <div><h3 className="font-semibold">Official Download / Watch Links</h3><p className="text-xs text-muted-foreground">Sirf official/legal links. Khali link website par nahi dikhega.</p></div>
-          <button onClick={() => setLinks([...links, { label: `Server ${links.length + 1}`, url: "", quality: "" }])} className={btn2}>+ Add link</button>
+          <button onClick={() => setLinks([...links, { label: `Link ${links.length + 1}`, url: "", watchUrl: "", quality: "" }])} className={btn2}>+ Add link</button>
         </div>
-        <Field label="Download Now link (main button)"><input value={m.dl ?? ""} onChange={(e) => set("dl", e.target.value)} placeholder="https://…" className={inp} /></Field>
+        <Field label="Download link (main button)"><input value={m.dl ?? ""} onChange={(e) => set("dl", e.target.value)} placeholder="Official/legal URL — https://…" className={inp} /></Field>
         {zipLabels.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-border p-2">
             <span className="text-xs font-semibold text-muted-foreground">📦 ZIP quick-add (URL baad me daalein):</span>
             {zipLabels.map((z) => (
-              <button key={z} type="button" disabled={links.some((l) => l.label === z)} onClick={() => setLinks([...links, { label: z, url: "", quality: "ZIP" }])} className={`${btn2} disabled:opacity-40`}>+ {z}</button>
+              <button key={z} type="button" disabled={links.some((l) => l.label === z)} onClick={() => setLinks([...links, { label: z, url: "", watchUrl: "", quality: "ZIP" }])} className={`${btn2} disabled:opacity-40`}>+ {z}</button>
             ))}
           </div>
         )}
         <div className="mt-3 space-y-2">
           {links.map((l, i) => (
-            <div key={i} className="grid grid-cols-[1fr_90px_auto] gap-2 sm:grid-cols-[160px_1fr_110px_auto]">
-              <input value={l.label} onChange={(e) => setLinks(links.map((x, k) => (k === i ? { ...x, label: e.target.value } : x)))} placeholder="Label" className={inp} />
-              <input value={l.url} onChange={(e) => setLinks(links.map((x, k) => (k === i ? { ...x, url: e.target.value } : x)))} placeholder="https://…" className={`${inp} col-span-3 row-start-2 sm:col-span-1 sm:row-start-auto`} />
-              <select value={l.quality ?? ""} onChange={(e) => setLinks(links.map((x, k) => (k === i ? { ...x, quality: e.target.value } : x)))} className={inp}><option value="">Quality</option>{["480p", "720p", "1080p", "4K", "ZIP"].map((x) => <option key={x}>{x}</option>)}</select>
-              <button onClick={() => setLinks(links.filter((_, k) => k !== i))} className={btn2} aria-label="Remove link">✕</button>
+            <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 rounded-md border border-border p-2 sm:grid-cols-[minmax(110px,0.8fr)_minmax(150px,1.2fr)_minmax(150px,1.2fr)_110px_auto]">
+              <input aria-label={`Link label ${i + 1}`} value={l.label} onChange={(e) => setLinks(links.map((x, k) => (k === i ? { ...x, label: e.target.value } : x)))} placeholder="Quality / label" className={inp} />
+              <button onClick={() => setLinks(links.filter((_, k) => k !== i))} className={`${btn2} justify-self-start`} aria-label="Remove link">✕</button>
+              <input aria-label={`Download link ${i + 1}`} value={l.url} onChange={(e) => setLinks(links.map((x, k) => (k === i ? { ...x, url: e.target.value } : x)))} placeholder="Official download URL" className={`${inp} col-span-2 row-start-2 sm:col-span-1 sm:row-start-auto`} />
+              <input aria-label={`Watch Online link ${i + 1}`} value={l.watchUrl ?? ""} onChange={(e) => setLinks(links.map((x, k) => (k === i ? { ...x, watchUrl: e.target.value } : x)))} placeholder="Watch Online URL (optional)" className={`${inp} col-span-2 row-start-3 sm:col-span-1 sm:row-start-auto`} />
+              <select aria-label={`Link quality ${i + 1}`} value={l.quality ?? ""} onChange={(e) => setLinks(links.map((x, k) => (k === i ? { ...x, quality: e.target.value } : x)))} className="col-span-2 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"><option value="">Quality</option>{["480p", "720p", "1080p", "4K", "ZIP"].map((x) => <option key={x}>{x}</option>)}</select>
             </div>
           ))}
         </div>
@@ -364,11 +373,12 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
           </div>
           <div className="max-h-[420px] space-y-2 overflow-y-auto">
             {[...eps].map((ep, i) => (
-              <div key={i} className="grid grid-cols-[52px_52px_1fr_auto] gap-2 sm:grid-cols-[60px_60px_1fr_1.4fr_130px_auto]">
+              <div key={i} className="grid grid-cols-[52px_52px_minmax(0,1fr)_auto] gap-2 sm:grid-cols-[60px_60px_minmax(0,1fr)_1.2fr_1.2fr_130px_auto]">
                 <input type="number" value={ep.s} onChange={(e) => setEps(eps.map((x, k) => (k === i ? { ...x, s: Number(e.target.value) } : x)))} className={inp} aria-label="Season" />
                 <input type="number" value={ep.e} onChange={(e) => setEps(eps.map((x, k) => (k === i ? { ...x, e: Number(e.target.value) } : x)))} className={inp} aria-label="Episode" />
                 <input value={ep.title} onChange={(e) => setEps(eps.map((x, k) => (k === i ? { ...x, title: e.target.value } : x)))} placeholder="Title" className={inp} />
-                <input value={ep.url ?? ""} onChange={(e) => setEps(eps.map((x, k) => (k === i ? { ...x, url: e.target.value } : x)))} placeholder="Official link" className={`${inp} col-span-3 row-start-2 sm:col-span-1 sm:row-start-auto`} />
+                <input aria-label={`Episode ${ep.e} download link`} value={ep.url ?? ""} onChange={(e) => setEps(eps.map((x, k) => (k === i ? { ...x, url: e.target.value } : x)))} placeholder="Official download link" className={`${inp} col-span-4 row-start-2 sm:col-span-1 sm:row-start-auto`} />
+                <input aria-label={`Episode ${ep.e} Watch Online link`} value={ep.watchUrl ?? ""} onChange={(e) => setEps(eps.map((x, k) => (k === i ? { ...x, watchUrl: e.target.value } : x)))} placeholder="Watch Online URL (optional)" className={`${inp} col-span-4 row-start-3 sm:col-span-1 sm:row-start-auto`} />
                 <input value={ep.audio ?? ""} onChange={(e) => setEps(eps.map((x, k) => (k === i ? { ...x, audio: e.target.value } : x)))} placeholder="Audio" className={`${inp} hidden sm:block`} />
                 <button onClick={() => setEps(eps.filter((_, k) => k !== i))} className={btn2} aria-label="Remove episode">✕</button>
               </div>

@@ -3,13 +3,14 @@ import { useEffect, useState } from "react";
 import { AdSlot } from "@/components/AdSlot";
 import { Shell } from "@/components/Shell";
 import { PosterArt, Row } from "@/components/Poster";
-import { grad, seasonTabs, similar, visibleLinks } from "@/lib/movies";
+import { grad, isHttpLink, seasonTabs, similar, visibleLinks } from "@/lib/movies";
 import { catalogQuery, useCatalog } from "@/lib/catalog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useWatchlist } from "@/lib/watchlist";
 import { TrailerPlayer } from "@/components/TrailerPlayer";
 import { Button } from "@/components/ui/button";
+import { Download, Play } from "lucide-react";
 
 export const Route = createFileRoute("/movie/$slug")({
   staticData: { sitemap: true },
@@ -85,7 +86,7 @@ function Detail() {
             <p className="mt-5 max-w-2xl text-lg text-foreground/90">{m.desc}</p>
             <div className="mt-6 flex flex-wrap gap-3">
               {links.length > 0
-                ? <button onClick={() => document.getElementById("download")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="rounded-md bg-ok px-6 py-3 font-semibold text-primary-foreground hover:opacity-90">⬇ Download Link</button>
+                ? <button onClick={() => document.getElementById("download")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="rounded-md bg-ok px-6 py-3 font-semibold text-primary-foreground hover:opacity-90">Watch &amp; Download</button>
                 : <span className="rounded-md bg-secondary px-6 py-3 font-semibold text-muted-foreground">⏳ Coming Soon</span>}
               <button onClick={() => wl.toggle(m.slug)} className="rounded-md border border-border bg-background/40 px-6 py-3 font-semibold hover:bg-background/70">{wl.has(m.slug) ? "✓ In Watchlist" : "+ Watchlist"}</button>
             </div>
@@ -116,15 +117,24 @@ function Detail() {
               </div>
               <ul className="space-y-3">
                 {shown.map((e) => (
-                  <li key={`${e.s}-${e.e}`} className="flex items-center gap-3 rounded-lg bg-card p-2 text-sm">
-                    <div className="relative aspect-video w-28 shrink-0 overflow-hidden rounded-md bg-muted sm:w-36">
+                  <li key={`${e.s}-${e.e}`} className="rounded-lg border border-border bg-card p-2.5 text-sm">
+                    <div className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 sm:grid-cols-[10rem_minmax(0,1fr)_7.5rem] sm:items-center">
+                    <div className="relative aspect-video w-full overflow-hidden rounded-md bg-muted">
                       {e.img ? <img src={e.img} alt={e.title} loading="lazy" className="h-full w-full object-cover" /> : <span className="grid h-full place-items-center font-display text-xl text-primary">E{String(e.e).padStart(2, "0")}</span>}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <b className="line-clamp-2 block">{e.title || `Episode ${e.e}`}</b>
+                      <b className="line-clamp-2 block text-sm">Ep {String(e.e).padStart(2, "0")}: {e.title || `Episode ${e.e}`}</b>
                       <span className="text-xs text-muted-foreground">S{e.s} E{e.e}{e.date && ` • ${e.date}`}{e.dur && ` • ${e.dur}`}{e.audio && ` • ${e.audio}`}</span>
                     </div>
-                    {e.url && <a href={e.url} target="_blank" rel="noopener" aria-label="Download" className="rounded-md bg-primary px-3 py-2 text-xs font-bold text-primary-foreground">⬇</a>}
+                    <div className={`col-span-2 grid gap-2 sm:col-span-1 sm:grid-cols-1 ${isHttpLink(e.watchUrl) && isHttpLink(e.url) ? "grid-cols-2" : "grid-cols-1"}`}>
+                      {isHttpLink(e.watchUrl) && <Button asChild className="h-9 min-w-0 gap-1 px-2 text-xs bg-watch-online text-watch-online-foreground hover:bg-watch-online/90">
+                        <a href={e.watchUrl.trim()} target="_blank" rel="noopener noreferrer" aria-label={`Watch Online episode ${e.e}`}><Play aria-hidden="true" className="size-3.5" />Watch Online</a>
+                      </Button>}
+                      {isHttpLink(e.url) && <Button asChild variant="destructive" className="h-9 min-w-0 gap-1 px-2 text-xs">
+                        <a href={e.url.trim()} target="_blank" rel="noopener noreferrer" aria-label={`Download episode ${e.e}`}><Download aria-hidden="true" className="size-3.5" />Download</a>
+                      </Button>}
+                    </div>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -133,13 +143,25 @@ function Detail() {
           )}
           {links.length > 0 && (
             <>
-              <h2 id="download" className="mb-3 mt-8 scroll-mt-24 font-display text-2xl tracking-wide">Download Link</h2>
+              <h2 id="download" className="mb-3 mt-8 scroll-mt-24 font-display text-2xl tracking-wide">Watch &amp; Download</h2>
               <AdSlot slot="download" />
-              <div className="grid gap-2 rounded-lg bg-card p-4 sm:grid-cols-2">
+              <div className="space-y-3">
                 {links.map((l, k) => (
-                  <a key={k} href={l.url} target="_blank" rel="noopener" className="flex items-center justify-between rounded-md bg-primary px-4 py-3 font-semibold text-primary-foreground hover:opacity-90">
-                    <span>⬇ {l.label}</span>{l.quality && <span className="rounded bg-background/30 px-2 py-0.5 text-xs">{l.quality}</span>}
-                  </a>
+                  <article key={`${l.label}-${k}`} className="grid grid-cols-[minmax(0,1fr)_7.25rem] items-center gap-3 rounded-lg border border-border bg-card p-3">
+                    <div className="min-w-0">
+                      <span className="inline-flex max-w-full rounded border border-accent/40 bg-accent/10 px-2 py-1 text-xs font-bold text-accent">{l.quality || m.quality || "Official link"}</span>
+                      <h3 className="mt-1 break-words text-sm font-semibold">{l.label}</h3>
+                      <p className="mt-1 text-xs text-muted-foreground">{[m.audio, l.quality || m.quality].filter(Boolean).join(" · ") || "Official viewing and download options"}</p>
+                    </div>
+                    <div className="grid gap-2">
+                      {isHttpLink(l.watchUrl) && <Button asChild className="h-9 gap-1 px-2 text-xs bg-watch-online text-watch-online-foreground hover:bg-watch-online/90">
+                        <a href={l.watchUrl.trim()} target="_blank" rel="noopener noreferrer" aria-label={`Watch Online ${l.label}`}><Play aria-hidden="true" className="size-3.5" />Watch Online</a>
+                      </Button>}
+                      {isHttpLink(l.url) && <Button asChild variant="destructive" className="h-9 gap-1 px-2 text-xs">
+                        <a href={l.url.trim()} target="_blank" rel="noopener noreferrer" aria-label={`Download ${l.label}`}><Download aria-hidden="true" className="size-3.5" />Download</a>
+                      </Button>}
+                    </div>
+                  </article>
                 ))}
               </div>
               <button onClick={report} className="mt-2 text-xs text-muted-foreground underline hover:text-foreground">Link kaam nahi kar raha? Report karein</button>

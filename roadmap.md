@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Premium title/episode link cards; show Watch Online only when an admin adds a separate watch URL; keep home pagination at the Latest Releases list
 - [x] Fix admin 350ms live search, typo matching, complete TMDB season cards, IMDb exact-ID season matching and public badges; verified real search, selection, save and public search readback
 - [ ] Native IMDb-only seasons when TMDB has no matching show — imdb236 season/episode endpoint documentation required; unavailable data is explicitly labeled
 - [x] Professional website redesign
