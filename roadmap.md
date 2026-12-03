@@ -1,5 +1,5 @@
 # Roadmap
-- [ ] Make every detail-page title compact without truncation, remove the synopsis block, and show a bilingual link-availability note; do not promise arbitrary blocked domains can be opened or redirected
+- [x] Make every detail-page title compact without truncation, remove the synopsis block, and show a bilingual link-availability note; do not promise arbitrary blocked domains can be opened or redirected
 - [ ] Premium title/episode link cards; show Watch Online only when an admin adds a separate watch URL; keep home pagination at the Latest Releases list
 - [x] Fix admin 350ms live search, typo matching, complete TMDB season cards, IMDb exact-ID season matching and public badges; verified real search, selection, save and public search readback
 - [ ] Native IMDb-only seasons when TMDB has no matching show — imdb236 season/episode endpoint documentation required; unavailable data is explicitly labeled

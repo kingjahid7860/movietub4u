@@ -72,9 +72,9 @@ function Detail() {
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-background/30" />
         <div className="relative mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-[240px_1fr]">
           <div className="mx-auto w-48 sm:w-full"><PosterArt m={m} big /></div>
-          <div>
+          <div className="min-w-0">
             <nav className="text-xs text-muted-foreground"><Link to="/" search={{ page: undefined }} className="hover:text-foreground">Home</Link> / <Link to="/browse" search={{ type: m.type }} className="hover:text-foreground">{m.type === "Series" ? "Web Series" : m.type === "Anime" ? "Anime" : "Movies"}</Link> / <span className="text-foreground">{m.t}</span></nav>
-            <h1 className="mt-3 font-display text-5xl leading-none tracking-wide sm:text-6xl">{m.t} <span className="text-muted-foreground">({m.y})</span></h1>
+            <h1 className="mt-3 break-words font-display text-2xl leading-tight sm:text-4xl">{m.t} <span className="text-muted-foreground">({m.y})</span></h1>
             <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
               {m.upcoming ? <span className="rounded bg-primary px-2 py-1 font-bold text-primary-foreground">Coming Soon</span> : <span className="rounded bg-accent px-2 py-1 font-bold text-accent-foreground">★ {m.rating}/10</span>}
               {m.audio && <span className="rounded bg-primary/20 px-2 py-1 font-semibold text-primary">{m.audio}</span>}
@@ -83,7 +83,6 @@ function Detail() {
               <span className="rounded bg-secondary px-2 py-1">{m.dur}</span>
               {m.genres.map((g) => <Link key={g} to="/browse" search={{ genre: g }} className="rounded border border-border px-2 py-1 hover:border-primary">{g}</Link>)}
             </div>
-            <p className="mt-5 max-w-2xl text-lg text-foreground/90">{m.desc}</p>
             <div className="mt-6 flex flex-wrap gap-3">
               {links.length > 0
                 ? <button onClick={() => document.getElementById("download")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="rounded-md bg-ok px-6 py-3 font-semibold text-primary-foreground hover:opacity-90">Watch &amp; Download</button>
@@ -165,6 +164,10 @@ function Detail() {
                 ))}
               </div>
               <button onClick={report} className="mt-2 text-xs text-muted-foreground underline hover:text-foreground">Link kaam nahi kar raha? Report karein</button>
+              <div className="mt-3 border-l-2 border-accent pl-3 text-xs leading-relaxed text-muted-foreground">
+                <p>If a download link does not open, it may be unavailable on your network. Please report it so we can check.</p>
+                <p lang="hi" className="mt-1">अगर डाउनलोड लिंक न खुले, तो हो सकता है कि यह आपके नेटवर्क पर उपलब्ध न हो। कृपया जाँच के लिए रिपोर्ट करें।</p>
+              </div>
             </>
           )}
           <TrailerPlayer key={m.slug} url={m.trailer} title={m.t} poster={m.backdrop || m.poster} />
