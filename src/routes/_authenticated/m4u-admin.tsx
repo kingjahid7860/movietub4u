@@ -13,7 +13,7 @@ export const Route = createFileRoute("/_authenticated/m4u-admin")({
   validateSearch: (s: Record<string, unknown>): { tab?: O } => ({ tab: typeof s["tab"] === "string" ? s["tab"] : undefined }),
   head: () => ({
     meta: [
-      { title: "Admin Panel – movietub4u" },
+      { title: "Admin Panel | movietub4u" },
       { name: "description", content: "movietub4u control panel." },
       { property: "og:title", content: "Admin – movietub4u" },
       { property: "og:description", content: "movietub4u control panel." },

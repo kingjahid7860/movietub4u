@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /watchlist
 
-Sitemap: https://movietub4u.lovable.app/sitemap.xml
+Sitemap: https://movietub4u.vercel.app/sitemap.xml

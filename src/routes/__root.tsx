@@ -17,6 +17,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site-identity";
 
 function NotFoundComponent() {
   return (
@@ -95,8 +96,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "theme-color", content: "#141218" },
       { name: "application-name", content: "movietub4u" },
       { name: "apple-mobile-web-app-title", content: "movietub4u" },
+      { name: "description", content: SITE_DESCRIPTION },
+      { name: "robots", content: "index, follow" },
       { name: "mobile-web-app-capable", content: "yes" },
-      { property: "og:site_name", content: "movietub4u" },
+      { property: "og:site_name", content: SITE_NAME },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

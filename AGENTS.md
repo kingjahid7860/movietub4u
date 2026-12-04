@@ -19,3 +19,4 @@
 - Trailer playback uses validated YouTube video IDs and a click-to-load privacy-enhanced iframe; why: no API credentials or third-party player requests before visitor consent.
 - Home and Browse share a 10-item paging helper and numbered controls; why: bound visible catalog cards consistently while keeping every title reachable.
 - Store optional watch URLs separately from download URLs on each link and episode; why: public Watch Online actions must appear only for independently entered watch links.
+- Keep public site identity and canonical origin in `src/lib/site-identity.ts`; why: metadata, sitemaps, and generated links must point to the same official site.

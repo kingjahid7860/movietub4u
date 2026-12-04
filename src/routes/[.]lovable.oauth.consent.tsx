@@ -7,7 +7,7 @@ export const Route = createFileRoute("/.lovable/oauth/consent")({
   ssr: false,
   staticData: { sitemap: false },
   head: () => ({ meta: [
-    { title: "Connect your account – Movietub4u" },
+    { title: "Connect your account | movietub4u" },
     { name: "description", content: "Approve or cancel assistant access to your Movietub4u account." },
     { property: "og:title", content: "Connect your account – Movietub4u" },
     { property: "og:description", content: "Manage assistant access to your Movietub4u account." },
@@ -55,7 +55,7 @@ function Consent() {
     } catch (failure) { setError(failure instanceof Error ? failure.message : "Connection failed. Please retry."); setBusy(false); }
   }
   return <main className="mx-auto max-w-lg space-y-5 px-6 py-16">
-    <p className="font-display text-2xl text-primary">MOVIETUB4U</p>
+    <p className="font-display text-2xl text-primary">movietub4u</p>
     <h1 className="font-display text-4xl">Connect {name} to M4U</h1>
     <p className="text-sm text-muted-foreground">{email}</p>
     <p>This lets {name} use M4U as you.</p>

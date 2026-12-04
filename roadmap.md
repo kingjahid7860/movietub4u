@@ -1,4 +1,6 @@
 # Roadmap
+- [x] Add a dismissible bilingual VPN notice above mobile navigation and a matching note on movie details
+- [x] Use movietub4u and the Vercel primary domain across public SEO, canonicals, robots.txt, sitemap, and generated title links
 - [x] Make every detail-page title compact without truncation, remove the synopsis block, and show a bilingual link-availability note; do not promise arbitrary blocked domains can be opened or redirected
 - [ ] Premium title/episode link cards; show Watch Online only when an admin adds a separate watch URL; keep home pagination at the Latest Releases list
 - [x] Fix admin 350ms live search, typo matching, complete TMDB season cards, IMDb exact-ID season matching and public badges; verified real search, selection, save and public search readback

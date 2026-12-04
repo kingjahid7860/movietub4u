@@ -8,7 +8,7 @@ export const Route = createFileRoute("/reset-password")({
   staticData: { sitemap: false },
   head: () => ({
     meta: [
-      { title: "Set New Password – movietub4u" },
+      { title: "Set New Password | movietub4u" },
       { name: "description", content: "Apne movietub4u account ka naya password set karein." },
       { property: "og:title", content: "Set New Password – movietub4u" },
       { property: "og:description", content: "movietub4u account password reset." },

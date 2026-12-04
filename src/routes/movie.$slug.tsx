@@ -11,6 +11,8 @@ import { useWatchlist } from "@/lib/watchlist";
 import { TrailerPlayer } from "@/components/TrailerPlayer";
 import { Button } from "@/components/ui/button";
 import { Download, Play } from "lucide-react";
+import { SITE_ORIGIN } from "@/lib/site-identity";
+import { VpnNote } from "@/components/VpnNote";
 
 export const Route = createFileRoute("/movie/$slug")({
   staticData: { sitemap: true },
@@ -30,12 +32,13 @@ export const Route = createFileRoute("/movie/$slug")({
         { property: "og:title", content: title },
         { property: "og:description", content: m.desc },
         { property: "og:type", content: "video.movie" },
+        { property: "og:url", content: `${SITE_ORIGIN}/movie/${params.slug}` },
         ...(m.poster?.startsWith("https://") ? [{ property: "og:image", content: m.poster }, { name: "twitter:image", content: m.poster }] : []),
         { name: "twitter:card", content: "summary_large_image" },
       ],
-      links: [{ rel: "canonical", href: `/movie/${params.slug}` }],
+      links: [{ rel: "canonical", href: `${SITE_ORIGIN}/movie/${params.slug}` }],
       scripts: [{ type: "application/ld+json", children: JSON.stringify({
-        "@context": "https://schema.org", "@type": m.type === "Series" ? "TVSeries" : "Movie", name: m.t, dateCreated: String(m.y), genre: m.genres, description: m.desc, inLanguage: m.lang,
+        "@context": "https://schema.org", "@type": m.type === "Series" ? "TVSeries" : "Movie", name: m.t, url: `${SITE_ORIGIN}/movie/${params.slug}`, dateCreated: String(m.y), genre: m.genres, description: m.desc, inLanguage: m.lang,
         director: { "@type": "Person", name: m.director }, actor: m.cast.split(", ").map((n) => ({ "@type": "Person", name: n })),
         aggregateRating: { "@type": "AggregateRating", ratingValue: m.rating, bestRating: 10, ratingCount: 1 },
       }) }],
@@ -108,6 +111,7 @@ function Detail() {
             </>
           )}
           <AdSlot />
+          <VpnNote className="mb-5" />
           {tabs.length > 0 && (tabs.length > 1 || cur?.eps.length) && (
             <>
               <h2 className="mb-3 mt-8 font-display text-2xl tracking-wide">Episodes</h2>

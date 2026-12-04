@@ -3,20 +3,22 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Shell } from "@/components/Shell";
 import { supabase } from "@/integrations/supabase/client";
+import { SITE_ORIGIN } from "@/lib/site-identity";
 
 export const Route = createFileRoute("/request")({
   staticData: { sitemap: true },
   validateSearch: (s: Record<string, unknown>): { title?: string } => (typeof s["title"] === "string" && s["title"].trim() ? { title: s["title"].slice(0, 150) } : {}),
   head: () => ({
     meta: [
-      { title: "Request a Movie, Series or Anime – movietub4u" },
+      { title: "Request a Movie, Series or Anime | movietub4u" },
       { name: "description", content: "Koi movie, web series ya anime nahi mil raha? movietub4u par request bhejein ya broken link report karein." },
       { property: "og:title", content: "Request a Movie – movietub4u" },
       { property: "og:description", content: "Apni pasand ki movie, series ya anime request karein." },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: `${SITE_ORIGIN}/request` },
       { name: "twitter:card", content: "summary" },
     ],
-    links: [{ rel: "canonical", href: "/request" }],
+    links: [{ rel: "canonical", href: `${SITE_ORIGIN}/request` }],
   }),
   component: RequestPage,
 });

@@ -11,7 +11,7 @@ export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>): { next?: string } => ({ next: oauthReturnPath(s["next"]) }),
   head: () => ({
     meta: [
-      { title: "Login or Sign up – movietub4u" },
+      { title: "Login or Sign up | movietub4u" },
       { name: "description", content: "movietub4u account me login karein ya naya account banayein — Google ya email se." },
       { property: "og:title", content: "Login – movietub4u" },
       { property: "og:description", content: "Google ya email se movietub4u me login karein." },

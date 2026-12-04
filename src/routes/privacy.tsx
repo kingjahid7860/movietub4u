@@ -3,7 +3,7 @@ import { Page, meta } from "@/components/Page";
 
 export const Route = createFileRoute("/privacy")({
   staticData: { sitemap: true },
-  head: () => meta("Privacy Policy", "movietub4u ki privacy policy – hum aapka data kaise sambhalte hain."),
+  head: () => meta("Privacy Policy", "movietub4u ki privacy policy – hum aapka data kaise sambhalte hain.", "/privacy"),
   component: () => (
     <Page title="Privacy Policy">
       <p>Last updated: October 2026</p>

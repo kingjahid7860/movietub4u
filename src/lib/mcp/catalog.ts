@@ -13,5 +13,5 @@ export function titleSummary(row: { slug: string; movie: Movie }) {
   const m = row.movie;
   return { slug: row.slug, title: m.t, year: m.y, type: m.type, genres: m.genres,
     language: m.lang, rating: m.rating, synopsis: m.desc, platform: m.ott,
-    page: `https://movietub4u.lovable.app/movie/${encodeURIComponent(row.slug)}` };
+    page: `https://movietub4u.vercel.app/movie/${encodeURIComponent(row.slug)}` };
 }

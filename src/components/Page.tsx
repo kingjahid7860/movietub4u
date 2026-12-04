@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Shell } from "./Shell";
+import { SITE_NAME, SITE_ORIGIN } from "@/lib/site-identity";
 
 export function Page({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -12,13 +13,15 @@ export function Page({ title, children }: { title: string; children: ReactNode }
   );
 }
 
-export const meta = (title: string, description: string) => ({
+export const meta = (title: string, description: string, path: string) => ({
   meta: [
-    { title: `${title} | movietub4u` },
+    { title: `${title} | ${SITE_NAME}` },
     { name: "description", content: description },
-    { property: "og:title", content: `${title} | movietub4u` },
+    { property: "og:title", content: `${title} | ${SITE_NAME}` },
     { property: "og:description", content: description },
     { property: "og:type", content: "website" },
+    { property: "og:url", content: `${SITE_ORIGIN}${path}` },
     { name: "twitter:card", content: "summary" },
   ],
+  links: [{ rel: "canonical", href: `${SITE_ORIGIN}${path}` }],
 });

@@ -6,6 +6,7 @@ import { AUDIOS, GENRES, INDUSTRIES, industryOf, langsOf, yearsOf } from "@/lib/
 import { useCatalog } from "@/lib/catalog";
 import { PaginationControls } from "@/components/PaginationControls";
 import { paginateItems } from "@/lib/pagination";
+import { SITE_ORIGIN } from "@/lib/site-identity";
 
 type O = string | undefined;
 type S = { q?: O; type?: O; genre?: O; lang?: O; year?: O; sort?: O; audio?: O; ind?: O; page?: O };
@@ -21,8 +22,10 @@ export const Route = createFileRoute("/browse")({
       { property: "og:title", content: "Browse Movies & Web Series | movietub4u" },
       { property: "og:description", content: "Genre, language aur year ke hisaab se movies dhundhein." },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: `${SITE_ORIGIN}/browse` },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [{ rel: "canonical", href: `${SITE_ORIGIN}/browse` }],
   }),
   component: Browse,
 });
