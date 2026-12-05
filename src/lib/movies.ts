@@ -71,17 +71,22 @@ export type AdSlotCfg = { on: boolean; code: string };
 export type CustomCode = { id: string; name: string; code: string; on: boolean };
 export type FloatingButtonSettings = { label: string; enabled: boolean; bottom: number; desktopBottom: number; size: number };
 export type VpnNoteSettings = { title: string; message: string; enabled: boolean };
+export type DomainSwitcherSettings = { oldDomain: string; newDomain: string; enabled: boolean };
+
 // Old single headCode is shown as the first entry so nothing is lost.
 export const getCustomCodes = (seo: Settings["seo"]): CustomCode[] =>
   seo.customCodes ?? (seo.headCode?.trim() ? [{ id: "legacy", name: "Custom code 1", code: seo.headCode, on: true }] : []);
+
 export type Settings = {
   telegram: string; notice: string; noticeOn: boolean;
   vpnNote: VpnNoteSettings;
   floatingButtons: { askAi: FloatingButtonSettings; telegram: FloatingButtonSettings };
+  domainSwitcher?: DomainSwitcherSettings;
   socials: { youtube?: string; instagram?: string; whatsapp?: string; facebook?: string; x?: string };
   ads: { adsense: string; slots: { top: AdSlotCfg; middle: AdSlotCfg; download: AdSlotCfg } };
   seo: { google?: string; bing?: string; ga?: string; headCode?: string; customCodes?: CustomCode[] };
 };
+
 export const DEFAULT_SETTINGS: Settings = {
   telegram: TELEGRAM_URL, notice: "", noticeOn: false, socials: {},
   vpnNote: {
@@ -93,9 +98,11 @@ export const DEFAULT_SETTINGS: Settings = {
     askAi: { label: "Ask AI", enabled: true, bottom: 160, desktopBottom: 16, size: 48 },
     telegram: { label: "Join Telegram", enabled: true, bottom: 160, desktopBottom: 80, size: 48 },
   },
+  domainSwitcher: { oldDomain: "hubcloud.pw", newDomain: "hubcloud.mov", enabled: true },
   ads: { adsense: "", slots: { top: { on: false, code: "" }, middle: { on: false, code: "" }, download: { on: false, code: "" } } },
   seo: {},
 };
+
 const recordOf = (value: unknown): Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : {};
 const numberInRange = (value: unknown, fallback: number, min: number, max: number) =>
@@ -118,6 +125,7 @@ const mergeVpnNote = (value: unknown): VpnNoteSettings => {
     enabled: typeof raw["enabled"] === "boolean" ? raw["enabled"] : DEFAULT_SETTINGS.vpnNote.enabled,
   };
 };
+
 export const mergeSettings = (d: unknown): Settings => {
   const x = (d ?? {}) as Partial<Settings>;
   const slots = { ...DEFAULT_SETTINGS.ads.slots, ...(x.ads?.slots ?? {}) };
@@ -130,11 +138,26 @@ export const mergeSettings = (d: unknown): Settings => {
       askAi: mergeFloatingButton(floating["askAi"], DEFAULT_SETTINGS.floatingButtons.askAi),
       telegram: mergeFloatingButton(floating["telegram"], DEFAULT_SETTINGS.floatingButtons.telegram),
     },
+    domainSwitcher: (x.domainSwitcher ?? DEFAULT_SETTINGS.domainSwitcher) as DomainSwitcherSettings,
     socials: { ...(x.socials ?? {}) },
     seo: { ...(x.seo ?? {}) },
     ads: { adsense: x.ads?.adsense ?? "", slots },
   };
 };
+
+// Helper: Blocked domain ko live active mirror domain se replace karega
+export function resolveDownloadUrl(url: string | undefined, domainSwitcher?: DomainSwitcherSettings): string {
+  if (!url) return "";
+  const trimmed = url.trim();
+  if (!domainSwitcher?.enabled || !domainSwitcher.oldDomain || !domainSwitcher.newDomain) {
+    return trimmed;
+  }
+  const oldD = domainSwitcher.oldDomain.replace(/^https?:\/\//i, "").replace(/\/+$/, "").toLowerCase();
+  const newD = domainSwitcher.newDomain.replace(/^https?:\/\//i, "").replace(/\/+$/, "").toLowerCase();
+  if (!oldD || !newD) return trimmed;
+  return trimmed.split(oldD).join(newD);
+}
+
 export const slugify = (t: string, y?: number) =>
   `${t}${y ? ` ${y}` : ""}`.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
 
@@ -159,4 +182,5 @@ export function seasonTabs(m: Movie, list: Movie[]): SeasonTab[] {
     }
   }
   return [...out.values()].sort((a, b) => a.s - b.s);
-}
+    }
+  
