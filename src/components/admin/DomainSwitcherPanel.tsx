@@ -1,15 +1,19 @@
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCatalog } from "@/lib/catalog";
 import { fetchAllPages } from "@/lib/fetch-all-pages";
+import { refresh, saveSettings } from "./data";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
+import type { Json } from "@/integrations/supabase/types";
 
 export function DomainSwitcherPanel() {
-  const { settings, reload } = useCatalog();
-  const current = (settings as any)?.domainSwitcher ?? { oldDomain: "hubcloud.pw", newDomain: "hubcloud.mov", enabled: true };
+  const qc = useQueryClient();
+  const { settings } = useCatalog();
+  const current = settings?.domainSwitcher ?? { oldDomain: "hubcloud.pw", newDomain: "hubcloud.mov", enabled: true };
 
   const [oldDomain, setOldDomain] = useState<string>(current.oldDomain || "");
   const [newDomain, setNewDomain] = useState<string>(current.newDomain || "");
@@ -34,10 +38,9 @@ export function DomainSwitcherPanel() {
         ...settings,
         domainSwitcher: { oldDomain: o, newDomain: n, enabled },
       };
-      const { error } = await supabase.from("site_settings").upsert({ id: "default", data: nextSettings as any });
-      if (error) throw error;
+      await saveSettings(nextSettings);
+      await refresh(qc);
       toast.success("Domain Switcher settings live save ho gayi!");
-      await reload();
     } catch (e: any) {
       toast.error(e?.message || "Settings save karne mein error aaya");
     } finally {
@@ -57,35 +60,43 @@ export function DomainSwitcherPanel() {
     if (!ok) return;
 
     setReplacing(true);
-    setReplaceProgress("Movies fetch ho rahi hain...");
+    setReplaceProgress("Movies fetch ho rahi hain…");
     try {
       const titles = await fetchAllPages<{ slug: string; data: any }>(
-        supabase.from("titles").select("slug, data").order("created_at", { ascending: false }),
+        (from, to) =>
+          supabase
+            .from("titles")
+            .select("slug, data")
+            .order("created_at", { ascending: false })
+            .range(from, to)
+            .then(({ data, error }) => {
+              if (error) throw error;
+              return (data ?? []) as { slug: string; data: any }[];
+            }),
         1000
       );
 
       let updatedCount = 0;
-      setReplaceProgress(`Total ${titles.length} movies scan ho rahi hain...`);
+      setReplaceProgress(`Total ${titles.length} movies scan ho rahi hain…`);
 
       for (let i = 0; i < titles.length; i++) {
         const item = titles[i];
         if (!item?.data) continue;
         const str = JSON.stringify(item.data);
         if (str.includes(o)) {
-          // Replace all occurrences of old domain with new domain
           const newStr = str.split(o).join(n);
-          const updatedData = JSON.parse(newStr);
+          const updatedData = JSON.parse(newStr) as Json;
           const { error } = await supabase.from("titles").update({ data: updatedData }).eq("slug", item.slug);
           if (!error) updatedCount++;
         }
         if (i % 50 === 0) {
-          setReplaceProgress(`${i + 1}/${titles.length} movies check ho chuki hain...`);
+          setReplaceProgress(`${i + 1}/${titles.length} movies check ho chuki hain…`);
         }
       }
 
       toast.success(`Success! Total ${updatedCount} movies ke links permanently update ho gaye!`);
       setReplaceProgress(null);
-      await reload();
+      await refresh(qc);
     } catch (e: any) {
       toast.error(e?.message || "Permanent replace mein error aaya");
       setReplaceProgress(null);
