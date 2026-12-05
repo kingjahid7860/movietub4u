@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import logo from "@/assets/m4u-logo.png";
 import { useCatalog } from "@/lib/catalog";
@@ -163,13 +163,13 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
       </header>
       <div className="mx-auto max-w-6xl px-4"><AdSlot slot="top" /></div>
       <main className="mx-auto max-w-6xl px-4">{children}</main>
-      <VpnNote floating />
+      <VpnNote floating settings={settings.vpnNote} />
       <BottomNav onSearch={() => searchTitles(v)} />
-      <AiChat titles={titles} />
-      {settings.telegram && (
-        <a href={settings.telegram} target="_blank" rel="noopener" aria-label="Join our Telegram channel" className="fixed bottom-[calc(10rem+env(safe-area-inset-bottom))] right-4 z-40 flex items-center gap-2 rounded-full bg-tg px-4 py-3 text-sm font-bold text-primary-foreground shadow-lg hover:opacity-90 sm:bottom-20">
-          <svg viewBox="0 0 24 24" className="h-5 w-5 fill-current" aria-hidden><path d="M9.8 15.6 9.4 20c.6 0 .9-.3 1.2-.6l2.9-2.8 6 4.4c1.1.6 1.9.3 2.2-1L24 3.6c.4-1.6-.6-2.3-1.7-1.9L1.2 9.9c-1.5.6-1.5 1.5-.3 1.9l5.4 1.7L18.9 5.6c.6-.4 1.1-.2.7.2"/></svg>
-          Join Telegram
+      <AiChat titles={titles} button={settings.floatingButtons.askAi} />
+      {settings.telegram && settings.floatingButtons.telegram.enabled && (
+        <a href={settings.telegram} target="_blank" rel="noopener noreferrer" aria-label={settings.floatingButtons.telegram.label || "Join our Telegram channel"} style={{ "--float-mobile-bottom": `${settings.floatingButtons.telegram.bottom}px`, "--float-desktop-bottom": `${settings.floatingButtons.telegram.desktopBottom}px`, height: `${settings.floatingButtons.telegram.size}px`, fontSize: `${Math.max(12, Math.round(settings.floatingButtons.telegram.size * 0.24))}px`, paddingInline: `${Math.round(settings.floatingButtons.telegram.size * 0.32)}px` } as CSSProperties} className="fixed bottom-[calc(var(--float-mobile-bottom)+env(safe-area-inset-bottom))] right-4 z-40 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full bg-tg font-bold text-primary-foreground shadow-lg hover:opacity-90 sm:bottom-[var(--float-desktop-bottom)]">
+          <svg viewBox="0 0 24 24" style={{ width: `${Math.round(settings.floatingButtons.telegram.size * 0.42)}px`, height: `${Math.round(settings.floatingButtons.telegram.size * 0.42)}px` }} className="shrink-0 fill-current" aria-hidden><path d="M9.8 15.6 9.4 20c.6 0 .9-.3 1.2-.6l2.9-2.8 6 4.4c1.1.6 1.9.3 2.2-1L24 3.6c.4-1.6-.6-2.3-1.7-1.9L1.2 9.9c-1.5.6-1.5 1.5-.3 1.9l5.4 1.7L18.9 5.6c.6-.4 1.1-.2.7.2"/></svg>
+          <span className="break-words">{settings.floatingButtons.telegram.label}</span>
         </a>
       )}
       <footer className="mt-12 border-t border-border bg-card">

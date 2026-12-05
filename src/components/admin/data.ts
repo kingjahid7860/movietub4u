@@ -1,5 +1,6 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllPages } from "@/lib/fetch-all-pages";
 import { mergeSettings, type Movie } from "@/lib/movies";
 import type { Json } from "@/integrations/supabase/types";
 
@@ -7,11 +8,13 @@ export type Row = { slug: string; data: Movie; hidden: boolean; clicks: number; 
 
 export const titlesQ = queryOptions({
   queryKey: ["admin", "titles"],
-  queryFn: async () => {
-    const { data, error } = await supabase.from("titles").select("*").order("sort").order("created_at", { ascending: false });
+  queryFn: () => fetchAllPages(async (from, to) => {
+    const { data, error } = await supabase.from("titles").select("*")
+      .order("sort").order("created_at", { ascending: false }).order("slug", { ascending: true })
+      .range(from, to);
     if (error) throw error;
     return (data ?? []) as unknown as Row[];
-  },
+  }),
 });
 export const settingsQ = queryOptions({
   queryKey: ["admin", "settings"],

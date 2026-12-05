@@ -69,24 +69,71 @@ export const trailerUrl = (m: Movie) => m.trailer || `https://www.youtube.com/re
 
 export type AdSlotCfg = { on: boolean; code: string };
 export type CustomCode = { id: string; name: string; code: string; on: boolean };
+export type FloatingButtonSettings = { label: string; enabled: boolean; bottom: number; desktopBottom: number; size: number };
+export type VpnNoteSettings = { title: string; message: string; enabled: boolean };
 // Old single headCode is shown as the first entry so nothing is lost.
 export const getCustomCodes = (seo: Settings["seo"]): CustomCode[] =>
   seo.customCodes ?? (seo.headCode?.trim() ? [{ id: "legacy", name: "Custom code 1", code: seo.headCode, on: true }] : []);
 export type Settings = {
   telegram: string; notice: string; noticeOn: boolean;
+  vpnNote: VpnNoteSettings;
+  floatingButtons: { askAi: FloatingButtonSettings; telegram: FloatingButtonSettings };
   socials: { youtube?: string; instagram?: string; whatsapp?: string; facebook?: string; x?: string };
   ads: { adsense: string; slots: { top: AdSlotCfg; middle: AdSlotCfg; download: AdSlotCfg } };
   seo: { google?: string; bing?: string; ga?: string; headCode?: string; customCodes?: CustomCode[] };
 };
 export const DEFAULT_SETTINGS: Settings = {
   telegram: TELEGRAM_URL, notice: "", noticeOn: false, socials: {},
+  vpnNote: {
+    title: "VPN Note",
+    message: "If an official download link does not open on your network, try a VPN.\nअगर आधिकारिक डाउनलोड लिंक आपके नेटवर्क पर न खुले, तो VPN आज़माएँ।",
+    enabled: true,
+  },
+  floatingButtons: {
+    askAi: { label: "Ask AI", enabled: true, bottom: 160, desktopBottom: 16, size: 48 },
+    telegram: { label: "Join Telegram", enabled: true, bottom: 160, desktopBottom: 80, size: 48 },
+  },
   ads: { adsense: "", slots: { top: { on: false, code: "" }, middle: { on: false, code: "" }, download: { on: false, code: "" } } },
   seo: {},
+};
+const recordOf = (value: unknown): Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : {};
+const numberInRange = (value: unknown, fallback: number, min: number, max: number) =>
+  typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value))) : fallback;
+const mergeFloatingButton = (value: unknown, fallback: FloatingButtonSettings): FloatingButtonSettings => {
+  const raw = recordOf(value);
+  return {
+    label: typeof raw["label"] === "string" ? raw["label"].slice(0, 40) : fallback.label,
+    enabled: typeof raw["enabled"] === "boolean" ? raw["enabled"] : fallback.enabled,
+    bottom: numberInRange(raw["bottom"], fallback.bottom, 80, 260),
+    desktopBottom: numberInRange(raw["desktopBottom"], fallback.desktopBottom, 16, 300),
+    size: numberInRange(raw["size"], fallback.size, 36, 68),
+  };
+};
+const mergeVpnNote = (value: unknown): VpnNoteSettings => {
+  const raw = recordOf(value);
+  return {
+    title: typeof raw["title"] === "string" ? raw["title"].slice(0, 60) : DEFAULT_SETTINGS.vpnNote.title,
+    message: typeof raw["message"] === "string" ? raw["message"].slice(0, 1000) : DEFAULT_SETTINGS.vpnNote.message,
+    enabled: typeof raw["enabled"] === "boolean" ? raw["enabled"] : DEFAULT_SETTINGS.vpnNote.enabled,
+  };
 };
 export const mergeSettings = (d: unknown): Settings => {
   const x = (d ?? {}) as Partial<Settings>;
   const slots = { ...DEFAULT_SETTINGS.ads.slots, ...(x.ads?.slots ?? {}) };
-  return { ...DEFAULT_SETTINGS, ...x, socials: { ...(x.socials ?? {}) }, seo: { ...(x.seo ?? {}) }, ads: { adsense: x.ads?.adsense ?? "", slots } };
+  const floating = recordOf(x.floatingButtons);
+  return {
+    ...DEFAULT_SETTINGS,
+    ...x,
+    vpnNote: mergeVpnNote(x.vpnNote),
+    floatingButtons: {
+      askAi: mergeFloatingButton(floating["askAi"], DEFAULT_SETTINGS.floatingButtons.askAi),
+      telegram: mergeFloatingButton(floating["telegram"], DEFAULT_SETTINGS.floatingButtons.telegram),
+    },
+    socials: { ...(x.socials ?? {}) },
+    seo: { ...(x.seo ?? {}) },
+    ads: { adsense: x.ads?.adsense ?? "", slots },
+  };
 };
 export const slugify = (t: string, y?: number) =>
   `${t}${y ? ` ${y}` : ""}`.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);

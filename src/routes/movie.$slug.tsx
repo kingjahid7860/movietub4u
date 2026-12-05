@@ -111,7 +111,7 @@ function Detail() {
             </>
           )}
           <AdSlot />
-          <VpnNote className="mb-5" />
+          <VpnNote settings={settings.vpnNote} className="mb-5" />
           {tabs.length > 0 && (tabs.length > 1 || cur?.eps.length) && (
             <>
               <h2 className="mb-3 mt-8 font-display text-2xl tracking-wide">Episodes</h2>

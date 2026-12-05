@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import ReactMarkdown from "react-markdown";
 import { Link } from "@tanstack/react-router";
 import { askM4U } from "@/lib/ai.functions";
-import type { Movie } from "@/lib/movies";
+import type { FloatingButtonSettings, Movie } from "@/lib/movies";
 
 type Msg = { role: "user" | "assistant"; content: string; imgs?: string[] };
 
@@ -34,7 +34,7 @@ async function fileToImages(f: File): Promise<string[]> {
   } finally { URL.revokeObjectURL(url); }
 }
 
-export function AiChat({ titles }: { titles: Movie[] }) {
+export function AiChat({ titles, button }: { titles: Movie[]; button: FloatingButtonSettings }) {
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([{ role: "assistant", content: "Hi! Main **M4U AI** hoon 🎬 Koi movie, series ya anime poochho — main batata hoon!" }]);
   const [text, setText] = useState("");
@@ -71,10 +71,10 @@ export function AiChat({ titles }: { titles: Movie[] }) {
 
   return (
     <>
-      <button onClick={() => setOpen(true)} aria-label="Ask M4U AI" className="fixed bottom-[calc(10rem+env(safe-area-inset-bottom))] left-4 z-40 flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-bold text-primary-foreground shadow-lg hover:opacity-90 sm:bottom-4">
-        <svg viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-current" strokeWidth="2" aria-hidden><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/></svg>
-        Ask AI
-      </button>
+      {button.enabled && <button onClick={() => setOpen(true)} aria-label={button.label || "Ask M4U AI"} style={{ "--float-mobile-bottom": `${button.bottom}px`, "--float-desktop-bottom": `${button.desktopBottom}px`, height: `${button.size}px`, fontSize: `${Math.max(12, Math.round(button.size * 0.24))}px`, paddingInline: `${Math.round(button.size * 0.32)}px` } as React.CSSProperties} className="fixed bottom-[calc(var(--float-mobile-bottom)+env(safe-area-inset-bottom))] left-4 z-40 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full bg-primary font-bold text-primary-foreground shadow-lg hover:opacity-90 sm:bottom-[var(--float-desktop-bottom)]">
+        <svg viewBox="0 0 24 24" style={{ width: `${Math.round(button.size * 0.42)}px`, height: `${Math.round(button.size * 0.42)}px` }} className="shrink-0 fill-none stroke-current" strokeWidth="2" aria-hidden><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/></svg>
+        <span className="break-words">{button.label}</span>
+      </button>}
       {open && typeof document !== "undefined" && createPortal(
         <div className="fixed inset-0 z-[9998] flex items-end bg-background/70 sm:items-end sm:justify-start sm:p-4" onClick={() => setOpen(false)}>
           <div onClick={(e) => e.stopPropagation()} className="flex h-[85dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-border bg-card shadow-2xl sm:h-[600px] sm:w-[380px] sm:rounded-2xl">
