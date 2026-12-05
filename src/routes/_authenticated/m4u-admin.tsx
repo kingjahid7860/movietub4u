@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { TitleEditor } from "@/components/admin/TitleEditor";
 import { Ads, ApiKeys, Backup, Dashboard, Requests, SiteSettings, StorageClean, TitlesList, Workers } from "@/components/admin/Panels";
+import { DomainSwitcherPanel } from "@/components/admin/DomainSwitcherPanel";
 import type { Row } from "@/components/admin/data";
 
 type O = string | undefined;
@@ -26,7 +27,7 @@ export const Route = createFileRoute("/_authenticated/m4u-admin")({
 });
 
 const TABS: [string, string, string][] = [
-  ["dashboard", "Dashboard", "◧"], ["titles", "Movies & Anime", "▤"], ["requests", "Requests", "✉"],
+  ["dashboard", "Dashboard", "◧"], ["titles", "Movies & Anime", "▤"], ["domains", "Domain Switcher", "🔗"], ["requests", "Requests", "✉"],
   ["ads", "Ads & Earning", "₹"], ["settings", "Site Settings", "⚙"], ["keys", "API Keys", "⚿"], ["team", "Workers", "☺"], ["backup", "Backup & Storage", "⛁"],
 ];
 
@@ -43,20 +44,22 @@ function Admin() {
   if (!ready) return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Loading…</div>;
   if (!isAdmin) {
     return (
-      <div className="flex min-h-screen items-center justify-center px-4">
-        <div className="max-w-sm text-center">
-          <h1 className="font-display text-5xl">Access Denied</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Ye account ({user?.email}) admin nahi hai.</p>
-          <Link to="/" search={{ page: undefined }} className="mt-5 inline-block rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground">Home</Link>
-        </div>
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 p-6 text-center">
+        <h1 className="font-display text-2xl">Staff Only</h1>
+        <p className="max-w-md text-sm text-muted-foreground">
+          Your account is logged in as <b>{user?.email}</b>, but you haven't been granted admin permissions yet. Please ask the site owner to add you under Staff Emails.
+        </p>
+        <Link to="/" search={{ page: undefined }} className="text-sm text-primary hover:underline">← Back to website</Link>
       </div>
     );
   }
-  const label = TABS.find((t) => t[0] === tab)?.[1] ?? "Dashboard";
+
+  const label = TABS.find(([k]) => k === tab)?.[1] ?? "Dashboard";
+
   return (
-    <div className="min-h-screen bg-background lg:grid lg:grid-cols-[230px_1fr]">
-      <aside className="sticky top-0 z-30 border-b border-border bg-card lg:h-screen lg:border-b-0 lg:border-r">
-        <div className="flex items-center gap-2 px-4 py-3 lg:py-5">
+    <div className="flex min-h-screen flex-col lg:flex-row">
+      <aside className="border-b border-border bg-card/60 backdrop-blur lg:w-64 lg:flex-none lg:border-b-0 lg:border-r">
+        <div className="flex items-center gap-3 p-4">
           <img src={logo} alt="" className="h-8 w-8 rounded-md" />
           <div className="flex-1"><p className="font-display text-xl leading-none tracking-wider">movie<span className="text-primary">tub</span><span className="text-accent">4u</span></p><p className="text-[10px] uppercase tracking-widest text-muted-foreground">Control Panel</p></div>
           <Link to="/" search={{ page: undefined }} className="text-xs text-muted-foreground hover:text-foreground lg:hidden">View site ↗</Link>
@@ -78,6 +81,7 @@ function Admin() {
         {!(tab === "titles" && edit !== undefined) && <h1 className="mb-5 font-display text-4xl tracking-wide">{label}</h1>}
         {tab === "dashboard" && <Dashboard go={go} />}
         {tab === "titles" && (edit !== undefined ? <TitleEditor key={edit?.slug ?? `new-${req?.id ?? ""}-${fresh}`} row={edit} initialQuery={req?.q} requestId={req?.id} onDone={() => { setEdit(undefined); setReq(null); }} onSavedNew={() => { setReq(null); setFresh((n) => n + 1); }} /> : <TitlesList onEdit={(r) => { setReq(null); setEdit(r); }} />)}
+        {tab === "domains" && <DomainSwitcherPanel />}
         {tab === "requests" && <Requests onAdd={autoAdd} />}
         {tab === "ads" && <Ads />}
         {tab === "settings" && <SiteSettings />}
