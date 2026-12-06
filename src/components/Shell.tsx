@@ -17,17 +17,20 @@ function Account() {
   const { user, isAdmin, ready } = useAuth();
   const [open, setOpen] = useState(false);
   if (!ready) return <span className="w-16" />;
-  if (!user) return <Link to="/auth" className="rounded-md border border-border px-3 py-2 text-sm font-semibold hover:border-primary">Login</Link>;
+  if (!user) return <Link to="/auth" className="rounded-md border border-border px-3 py-2 text-xs font-semibold text-foreground hover:border-primary">Sign in</Link>;
   const name = (user.user_metadata?.["full_name"] as string | undefined) || user.email || "Account";
   return (
     <div className="relative">
-      <button onClick={() => setOpen((o) => !o)} aria-label="Account menu" className="flex h-9 w-9 items-center justify-center rounded-full bg-primary font-bold uppercase text-primary-foreground">{name[0]}</button>
+      <button onClick={() => setOpen((o) => !o)} aria-label="Account menu" className="flex h-9 items-center gap-2 rounded-md border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-primary">
+        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">{name.slice(0, 1).toUpperCase()}</span>
+        <span className="max-w-[100px] truncate">{name}</span>
+      </button>
       {open && (
-        <div className="absolute right-0 top-11 z-50 w-56 rounded-lg border border-border bg-card p-2 text-sm shadow-xl" onMouseLeave={() => setOpen(false)}>
+        <div className="absolute right-0 top-11 z-50 w-56 rounded-lg border border-border bg-card p-2 text-xs shadow-xl">
           <p className="truncate px-2 py-1 text-xs text-muted-foreground">{user.email}</p>
-          {isAdmin && <Link to="/m4u-admin" className="block rounded px-2 py-2 font-semibold text-accent hover:bg-secondary">Admin Panel</Link>}
-          <Link to="/watchlist" className="block rounded px-2 py-2 hover:bg-secondary">My Watchlist</Link>
-          <button onClick={async () => { await supabase.auth.signOut(); setOpen(false); }} className="block w-full rounded px-2 py-2 text-left hover:bg-secondary">Logout</button>
+          {isAdmin && <Link to="/m4u-admin" className="block rounded px-2 py-2 font-semibold text-primary hover:bg-secondary">★ Admin Panel</Link>}
+          <Link to="/watchlist" className="block rounded px-2 py-2 hover:bg-secondary">My Stuff (Saved)</Link>
+          <button onClick={async () => { await supabase.auth.signOut(); setOpen(false); }} className="block w-full rounded px-2 py-2 text-left text-destructive hover:bg-secondary">Sign out</button>
         </div>
       )}
     </div>
@@ -36,26 +39,26 @@ function Account() {
 
 const ico = "h-6 w-6";
 const I = {
-  home: <svg viewBox="0 0 24 24" className={ico} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" /></svg>,
+  home: <svg viewBox="0 0 24 24" className={ico} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" /></svg>,
   search: <svg viewBox="0 0 24 24" className={ico} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>,
-  stuff: <svg viewBox="0 0 24 24" className={ico} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden><path d="M6 3h12v18l-6-4-6 4z" /></svg>,
-  updates: <svg viewBox="0 0 24 24" className={ico} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10 21h4" /></svg>,
-  user: <svg viewBox="0 0 24 24" className={ico} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>,
+  stuff: <svg viewBox="0 0 24 24" className={ico} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg>,
+  updates: <svg viewBox="0 0 24 24" className={ico} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></svg>,
+  user: <svg viewBox="0 0 24 24" className={ico} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>,
 };
 
 function BottomNav({ onSearch }: { onSearch: () => void }) {
   const { user, isAdmin } = useAuth();
-  const it = "flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-semibold text-muted-foreground";
+  const it = "flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-semibold text-muted-foreground hover:text-foreground";
   const act = { className: "text-primary" };
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden">
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-background/95 backdrop-blur sm:hidden">
       <Link to="/" search={{ page: undefined }} className={it} activeOptions={{ exact: true, includeSearch: false }} activeProps={act}>{I.home}Home</Link>
       <button type="button" onClick={onSearch} className={it}>{I.search}Search</button>
       <Link to="/watchlist" className={it} activeProps={act}>{I.stuff}My Stuff</Link>
       <Link to="/browse" search={{ sort: "latest" }} className={it} activeProps={act}>{I.updates}Updates</Link>
       {!user ? <Link to="/auth" className={it} activeProps={act}>{I.user}Profile</Link>
-        : isAdmin ? <Link to="/m4u-admin" className={it}>{I.user}Admin</Link>
-        : <button type="button" onClick={() => { if (confirm("Logout karein?")) void supabase.auth.signOut(); }} className={it}>{I.user}Profile</button>}
+        : isAdmin ? <Link to="/m4u-admin" className={it} activeProps={act}>{I.user}Admin</Link>
+        : <button type="button" onClick={() => { if (confirm("Logout karein?")) void supabase.auth.signOut(); }} className={it}>{I.user}Sign out</button>}
     </nav>
   );
 }
@@ -137,10 +140,9 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
                 </button>
               </form>
               <div className="mx-auto w-full max-w-3xl flex-1 overflow-y-auto">
-                               <div className="px-3">
+                <div className="px-3">
                   <TrendingBar onSelect={(term) => setV(term)} />
                 </div>
-                
                 {!qq ? <p className="px-4 py-6 text-center text-sm text-muted-foreground">Movie, web series ya anime ka naam likhiye...</p>
                   : hits.length === 0 ? <p className="px-4 py-6 text-sm text-muted-foreground">Kuch nahi mila "{v.trim()}"</p> : (
                   <ul>
@@ -171,8 +173,10 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
       <BottomNav onSearch={() => searchTitles(v)} />
 
       {settings.telegram && settings.floatingButtons.telegram.enabled && (
-        <a href={settings.telegram} target="_blank" rel="noopener noreferrer" aria-label={settings.floatingButtons.telegram.label || "Join our Telegram channel"} style={{ "--float-mobile-bottom": `${settings.floatingButtons.telegram.bottom}px`, "--float-desktop-bottom": `${settings.floatingButtons.telegram.desktopBottom}px`, height: `${settings.floatingButtons.telegram.size}px`, fontSize: `${Math.max(12, Math.round(settings.floatingButtons.telegram.size * 0.24))}px`, paddingInline: `${Math.round(settings.floatingButtons.telegram.size * 0.32)}px` } as CSSProperties} className="fixed bottom-[calc(var(--float-mobile-bottom)+env(safe-area-inset-bottom))] right-4 z-40 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full bg-tg font-bold text-primary-foreground shadow-lg hover:opacity-90 sm:bottom-[var(--float-desktop-bottom)]">
-          <svg viewBox="0 0 24 24" style={{ width: `${Math.round(settings.floatingButtons.telegram.size * 0.42)}px`, height: `${Math.round(settings.floatingButtons.telegram.size * 0.42)}px` }} className="shrink-0 fill-current" aria-hidden><path d="M9.8 15.6 9.4 20c.6 0 .9-.3 1.2-.6l2.9-2.8 6 4.4c1.1.6 1.9.3 2.2-1L24 3.6c.4-1.6-.6-2.3-1.7-1.9L1.2 9.9c-1.5.6-1.5 1.5-.3 1.9l5.4 1.7L18.9 5.6c.6-.4 1.1-.2.7.2"/></svg>
+        <a href={settings.telegram} target="_blank" rel="noopener noreferrer" aria-label={settings.floatingButtons.telegram.label || "Telegram channel"}
+          style={{ position: "fixed", bottom: `${settings.floatingButtons.telegram.bottom}px`, right: `${settings.floatingButtons.telegram.right}px`, width: `${settings.floatingButtons.telegram.size}px`, height: `${settings.floatingButtons.telegram.size}px`, zIndex: 30 } as CSSProperties}
+          className="flex flex-col items-center justify-center rounded-full bg-[#229ED9] text-white shadow-xl hover:scale-105 active:scale-95 transition-transform p-1 text-center font-bold">
+          <svg viewBox="0 0 24 24" style={{ width: `${Math.round(settings.floatingButtons.telegram.size * 0.42)}px`, height: `${Math.round(settings.floatingButtons.telegram.size * 0.42)}px` }} fill="currentColor" aria-hidden><path d="m20.665 3.717-17.73 6.837c-1.21.486-1.203 1.161-.222 1.462l4.552 1.42 10.532-6.645c.498-.303.953-.14.579.192l-8.533 7.701h-.002l-.313 4.674c.459 0 .661-.21.918-.461l2.203-2.14 4.583 3.385c.845.466 1.453.226 1.664-.783l3.008-14.168c.309-1.239-.473-1.8-1.966-1.174Z" /></svg>
           <span className="break-words">{settings.floatingButtons.telegram.label}</span>
         </a>
       )}
@@ -180,10 +184,10 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-4">
           <div className="sm:col-span-2">
             <p className="font-display text-2xl tracking-wider">movie<span className="text-primary">tub</span><span className="text-accent">4u</span></p>
-            <p className="mt-2 max-w-sm text-sm text-muted-foreground">Your guide to the latest Bollywood, South, Hollywood movies, web series and anime — reviews, trailers and where to watch them officially.</p>
+            <p className="mt-2 max-w-sm text-sm text-muted-foreground">Your guide to the latest Bollywood, South, Hollywood movies, and Hindi-dubbed anime.</p>
             {soc.length > 0 && (
               <div className="mt-4 flex flex-wrap gap-2">
-                {soc.map(([k, u]) => <a key={k} href={u} target="_blank" rel="noopener" className="rounded-full border border-border px-3 py-1 text-xs font-semibold capitalize hover:border-primary">{k}</a>)}
+                {soc.map(([k, u]) => <a key={k} href={u} target="_blank" rel="noopener noreferrer" className="rounded-full border border-border px-3 py-1 text-xs font-semibold capitalize hover:border-primary hover:text-primary">{k}</a>)}
               </div>
             )}
           </div>
@@ -196,22 +200,22 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
               <li><Link to="/browse" search={{ ind: "Bollywood" }} className="hover:text-foreground">Bollywood</Link></li>
               <li><Link to="/browse" search={{ ind: "Hollywood" }} className="hover:text-foreground">Hollywood</Link></li>
               <li><Link to="/browse" search={{ ind: "K-Drama" }} className="hover:text-foreground">K-Drama</Link></li>
-              <li><Link to="/request" className="hover:text-foreground">Request a Movie</Link></li>
-              <li><Link to="/watchlist" className="hover:text-foreground">My Watchlist</Link></li>
             </ul>
           </div>
           <div className="text-sm">
-            <p className="mb-2 font-semibold text-foreground">Company</p>
+            <p className="mb-2 font-semibold text-foreground">Legal & Info</p>
             <ul className="space-y-1 text-muted-foreground">
               <li><Link to="/about" className="hover:text-foreground">About Us</Link></li>
-              <li><Link to="/contact" className="hover:text-foreground">Contact</Link></li>
+              <li><Link to="/dmca" className="hover:text-foreground">DMCA Disclaimer</Link></li>
               <li><Link to="/privacy" className="hover:text-foreground">Privacy Policy</Link></li>
-              <li><Link to="/dmca" className="hover:text-foreground">DMCA & Disclaimer</Link></li>
+              <li><Link to="/contact" className="hover:text-foreground">Contact Us</Link></li>
             </ul>
           </div>
         </div>
-        <p className="border-t border-border py-4 text-center text-xs text-muted-foreground">© 2026 movietub4u. All rights reserved. We do not host any files — we only link to official sources.</p>
+        <div className="border-t border-border px-4 py-4 text-center text-xs text-muted-foreground">
+          © {new Date().getFullYear()} movietub4u. All rights reserved.
+        </div>
       </footer>
     </div>
   );
-}
+                                                                   }
