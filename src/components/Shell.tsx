@@ -172,14 +172,21 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
       <VpnNote floating settings={settings.vpnNote} />
       <BottomNav onSearch={() => searchTitles(v)} />
 
-      {settings.telegram && settings.floatingButtons.telegram.enabled && (
-        <a href={settings.telegram} target="_blank" rel="noopener noreferrer" aria-label={settings.floatingButtons.telegram.label || "Telegram channel"}
-          style={{ position: "fixed", bottom: `${settings.floatingButtons.telegram.bottom}px`, right: `${settings.floatingButtons.telegram.right}px`, width: `${settings.floatingButtons.telegram.size}px`, height: `${settings.floatingButtons.telegram.size}px`, zIndex: 30 } as CSSProperties}
-          className="flex flex-col items-center justify-center rounded-full bg-[#229ED9] text-white shadow-xl hover:scale-105 active:scale-95 transition-transform p-1 text-center font-bold">
-          <svg viewBox="0 0 24 24" style={{ width: `${Math.round(settings.floatingButtons.telegram.size * 0.42)}px`, height: `${Math.round(settings.floatingButtons.telegram.size * 0.42)}px` }} fill="currentColor" aria-hidden><path d="m20.665 3.717-17.73 6.837c-1.21.486-1.203 1.161-.222 1.462l4.552 1.42 10.532-6.645c.498-.303.953-.14.579.192l-8.533 7.701h-.002l-.313 4.674c.459 0 .661-.21.918-.461l2.203-2.14 4.583 3.385c.845.466 1.453.226 1.664-.783l3.008-14.168c.309-1.239-.473-1.8-1.966-1.174Z" /></svg>
-          <span className="break-words">{settings.floatingButtons.telegram.label}</span>
+            {settings.telegram && (
+        <a
+          href={settings.telegram}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Join our Telegram channel"
+          className="fixed bottom-[4.5rem] left-4 z-40 flex items-center gap-2 rounded-full bg-[#229ED9] px-3.5 py-2 text-xs font-bold text-white shadow-xl hover:opacity-95 active:scale-95 sm:bottom-6 sm:left-6"
+        >
+          <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 fill-current" aria-hidden>
+            <path d="M9.8 15.6 9.4 20c.6 0 .9-.3 1.2-.6l2.9-2.8 6 4.4c1.1.6 1.9.3 2.2-1L24 3.6c.4-1.6-.6-2.3-1.7-1.9L1.2 9.9c-1.5.6-1.5 1.5-.3 1.9l5.4 1.7L18.9 5.6c.6-.4 1.1-.2.7.2"/>
+          </svg>
+          <span>Join Telegram</span>
         </a>
       )}
+      
       <footer className="mt-12 border-t border-border bg-card">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-4">
           <div className="sm:col-span-2">
