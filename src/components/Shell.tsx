@@ -11,6 +11,7 @@ import { useWebMCP } from "use-webmcp-tool";
 import { runWebMCPTool } from "@/lib/webmcp-telemetry";
 import { SeasonBadge } from "./SeasonBadge";
 import { VpnNote } from "./VpnNote";
+import { TrendingBar } from "./TrendingBar";
 
 function Account() {
   const { user, isAdmin, ready } = useAuth();
@@ -136,6 +137,10 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
                 </button>
               </form>
               <div className="mx-auto w-full max-w-3xl flex-1 overflow-y-auto">
+                               <div className="px-3">
+                  <TrendingBar onSelect={(term) => setV(term)} />
+                </div>
+                
                 {!qq ? <p className="px-4 py-6 text-center text-sm text-muted-foreground">Movie, web series ya anime ka naam likhiye...</p>
                   : hits.length === 0 ? <p className="px-4 py-6 text-sm text-muted-foreground">Kuch nahi mila "{v.trim()}"</p> : (
                   <ul>
