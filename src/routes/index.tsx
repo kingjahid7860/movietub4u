@@ -106,7 +106,6 @@ function Index() {
           ))}
         </ol>
       </section>
-      <Row grid title="Anime – Hindi Dubbed & Subbed" items={out.filter((x) => x.type === "Anime").slice(0, 10)} />
       <div id="latest-releases" className="scroll-mt-24">
         <Row grid title="Latest Releases" items={latestPage.items} />
         <PaginationControls
@@ -120,12 +119,9 @@ function Index() {
         />
       </div>
       <AdSlot />
-      <Row grid title="Coming Soon" items={MOVIES.filter((x) => x.upcoming).slice(0, 10)} />
-      <Row grid title="Web Series" items={out.filter((x) => x.type === "Series").slice(0, 10)} />
       <Row title="Weekend Comedy" items={out.filter((x) => x.genres.includes("Comedy")).slice(0, 10)} />
       <Row title="Late Night Horror" items={out.filter((x) => x.genres.includes("Horror")).slice(0, 10)} />
       <Row title="Anime Must-Watch" items={out.filter((x) => x.type === "Anime").sort((a, b) => b.rating - a.rating).slice(0, 10)} />
-      <Row grid title="South Indian Hits" items={MOVIES.filter((x) => ["Tamil", "Telugu", "Malayalam", "Kannada"].includes(x.lang)).slice(0, 10)} />
 
       <section className="py-6">
         <h2 className="mb-3 flex items-center gap-2 font-display text-2xl tracking-wide"><span className="h-5 w-1 rounded bg-primary" />Browse by Genre</h2>
