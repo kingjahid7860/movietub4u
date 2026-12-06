@@ -8,6 +8,7 @@ import { useCatalog } from "@/lib/catalog";
 import { SeasonBadge } from "@/components/SeasonBadge";
 import { PaginationControls } from "@/components/PaginationControls";
 import { paginateItems } from "@/lib/pagination";
+import { TrendingBar } from "@/components/TrendingBar";
 import { SITE_CANONICAL, SITE_DESCRIPTION, SITE_NAME, SITE_ORIGIN } from "@/lib/site-identity";
 
 export const Route = createFileRoute("/")({
@@ -61,6 +62,8 @@ function Index() {
   const top = [...out].sort((a, b) => b.rating - a.rating).slice(0, 10);
   return (
     <Shell>
+            <TrendingBar />
+      
       <h1 className="sr-only">movietub4u – Latest Movies aur Web Series</h1>
       <section className="relative -mx-4 overflow-hidden sm:mx-0 sm:mt-6 sm:rounded-2xl" style={{ background: grad(m) }}>
         <Link to="/movie/$slug" params={{ slug: m.slug }} aria-label={m.t} className="block">
