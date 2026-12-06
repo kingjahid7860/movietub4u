@@ -29,6 +29,13 @@
       "when": 1793926767064,
       "tag": "0003_titles_authenticated_insert_update",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796517304718,
+      "tag": "0004_restrict_title_writes_to_admin_staff",
+      "breakpoints": true
     }
   ]
 }

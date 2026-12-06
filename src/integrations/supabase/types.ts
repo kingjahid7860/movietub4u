@@ -23,6 +23,7 @@ export type Database = {
           label: string
           provider: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -51,6 +52,7 @@ export type Database = {
           status: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           contact?: string
           created_at?: string
@@ -73,17 +75,18 @@ export type Database = {
       }
       site_settings: {
         Row: {
-          data: Json
+          data: NonNullable<Json>
           id: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          data?: Json
+          data?: NonNullable<Json>
           id?: number
           updated_at?: string
         }
         Update: {
-          data?: Json
+          data?: NonNullable<Json>
           id?: number
           updated_at?: string
         }
@@ -94,6 +97,7 @@ export type Database = {
           created_at: string
           email: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -108,16 +112,17 @@ export type Database = {
         Row: {
           clicks: number
           created_at: string
-          data: Json
+          data: NonNullable<Json>
           hidden: boolean
           slug: string
           sort: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           clicks?: number
           created_at?: string
-          data: Json
+          data: NonNullable<Json>
           hidden?: boolean
           slug: string
           sort?: number
@@ -126,7 +131,7 @@ export type Database = {
         Update: {
           clicks?: number
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           hidden?: boolean
           slug?: string
           sort?: number
@@ -140,6 +145,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]

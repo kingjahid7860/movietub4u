@@ -44,7 +44,8 @@ export const keysQ = queryOptions({
 export const refresh = (qc: QueryClient) => Promise.all([qc.invalidateQueries({ queryKey: ["admin"] }), qc.invalidateQueries({ queryKey: ["catalog"] })]);
 
 export async function saveSettings(s: unknown) {
-  const { error } = await supabase.from("site_settings").upsert({ id: 1, data: s as Json, updated_at: new Date().toISOString() });
+  if (s === null || s === undefined) throw new Error("Settings data is required");
+  const { error } = await supabase.from("site_settings").upsert({ id: 1, data: s as NonNullable<Json>, updated_at: new Date().toISOString() });
   if (error) throw error;
 }
 

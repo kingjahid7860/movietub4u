@@ -201,7 +201,7 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
       episodes: eps.map((episode) => ({ ...episode, url: episode.url?.trim() ?? "", ...(episode.watchUrl ? { watchUrl: episode.watchUrl.trim() } : {}) })),
     };
     setBusy(true);
-    const payload = { slug, data: data as unknown as Json, hidden, sort, updated_at: new Date().toISOString() };
+    const payload = { slug, data: data as unknown as NonNullable<Json>, hidden, sort, updated_at: new Date().toISOString() };
     const res = isNew ? await supabase.from("titles").insert(payload) : await supabase.from("titles").update(payload).eq("slug", row.slug);
     setBusy(false);
     if (res.error) { toast.error(res.error.code === "23505" ? "Ye slug pehle se hai, badal dein" : res.error.message); return; }

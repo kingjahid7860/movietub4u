@@ -62,17 +62,16 @@ export function DomainSwitcherPanel() {
     setReplacing(true);
     setReplaceProgress("Movies fetch ho rahi hain…");
     try {
-      const titles = await fetchAllPages<{ slug: string; data: any }>(
-        (from, to) =>
-          supabase
+      const titles = await fetchAllPages<{ slug: string; data: NonNullable<Json> }>(
+        async (from, to) => {
+          const { data, error } = await supabase
             .from("titles")
             .select("slug, data")
             .order("created_at", { ascending: false })
-            .range(from, to)
-            .then(({ data, error }) => {
-              if (error) throw error;
-              return (data ?? []) as { slug: string; data: any }[];
-            }),
+            .range(from, to);
+          if (error) throw error;
+          return data ?? [];
+        },
         1000
       );
 
@@ -85,7 +84,7 @@ export function DomainSwitcherPanel() {
         const str = JSON.stringify(item.data);
         if (str.includes(o)) {
           const newStr = str.split(o).join(n);
-          const updatedData = JSON.parse(newStr) as Json;
+          const updatedData = JSON.parse(newStr) as NonNullable<Json>;
           const { error } = await supabase.from("titles").update({ data: updatedData }).eq("slug", item.slug);
           if (!error) updatedCount++;
         }

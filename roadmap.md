@@ -1,4 +1,6 @@
 # Roadmap
+- [x] Restrict title publishing and editing to admins and approved staff
+- [ ] Protect paid public AI chat with sign-in — waiting for approval because anonymous access will change
 - [x] Add a dismissible bilingual VPN notice above mobile navigation and a matching note on movie details
 - [x] Use movietub4u and the Vercel primary domain across public SEO, canonicals, robots.txt, sitemap, and generated title links
 - [x] Make every detail-page title compact without truncation, remove the synopsis block, and show a bilingual link-availability note; do not promise arbitrary blocked domains can be opened or redirected

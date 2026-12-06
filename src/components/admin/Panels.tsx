@@ -81,7 +81,7 @@ export function TitlesList({ onEdit }: { onEdit: (r: Row | null) => void }) {
   const [type, setType] = useState("");
   const list = data.filter((r) => (!type || r.data.type === type || (type === "hidden" && r.hidden)) && (!q || r.data.t.toLowerCase().includes(q.toLowerCase())));
   const patch = async (r: Row, p: { hidden?: boolean; data?: Row["data"] }) => {
-    const { error } = await supabase.from("titles").update({ ...(p.hidden !== undefined ? { hidden: p.hidden } : {}), ...(p.data ? { data: p.data as unknown as Json } : {}) }).eq("slug", r.slug);
+    const { error } = await supabase.from("titles").update({ ...(p.hidden !== undefined ? { hidden: p.hidden } : {}), ...(p.data ? { data: p.data as unknown as NonNullable<Json> } : {}) }).eq("slug", r.slug);
     if (error) toast.error(error.message); else { await refresh(qc); toast.success("Updated"); }
   };
   const del = async (r: Row) => {
@@ -273,7 +273,7 @@ export function Backup() {
     try {
       const j = JSON.parse(await f.text()) as { titles?: Row[]; settings?: unknown };
       if (j.titles?.length) {
-        const { error } = await supabase.from("titles").upsert(j.titles.map((x) => ({ slug: x.slug, data: x.data as unknown as Json, hidden: x.hidden, sort: x.sort, clicks: x.clicks })));
+        const { error } = await supabase.from("titles").upsert(j.titles.map((x) => ({ slug: x.slug, data: x.data as unknown as NonNullable<Json>, hidden: x.hidden, sort: x.sort, clicks: x.clicks })));
         if (error) throw error;
       }
       if (j.settings) await saveSettings(mergeSettings(j.settings));
@@ -369,7 +369,7 @@ export function StorageClean() {
         if (upShots && t.shots?.length) next.shots = t.shots;
         if (!next.tmdb && t.tmdb) next.tmdb = t.tmdb;
         if (JSON.stringify(next) === JSON.stringify(d)) continue;
-        const u = await supabase.from("titles").update({ data: next as unknown as Json, updated_at: new Date().toISOString() }).eq("slug", r.slug);
+        const u = await supabase.from("titles").update({ data: next as unknown as NonNullable<Json>, updated_at: new Date().toISOString() }).eq("slug", r.slug);
         if (!u.error) { changed++; r.data = next; }
       }
       setBusy("Storage saaf kar rahe hain…");
