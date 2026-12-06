@@ -62,7 +62,7 @@ function Index() {
   const top = [...out].sort((a, b) => b.rating - a.rating).slice(0, 10);
   return (
     <Shell>
-            <TrendingBar />
+      <TrendingBar />
       
       <h1 className="sr-only">movietub4u – Latest Movies aur Web Series</h1>
       <section className="relative -mx-4 overflow-hidden sm:mx-0 sm:mt-6 sm:rounded-2xl" style={{ background: grad(m) }}>
@@ -85,8 +85,22 @@ function Index() {
 
       <AdSlot />
       <Row title="Trending Now" items={MOVIES.filter((x) => x.trending).slice(0, 10)} />
-    
-            <Row title="Weekend Comedy" items={out.filter((x) => x.genres.includes("Comedy")).slice(0, 10)} />
+      
+      <div id="latest-releases" className="scroll-mt-24">
+        <Row grid title="Latest Releases" items={latestPage.items} />
+        <PaginationControls
+          currentPage={latestPage.page}
+          totalPages={latestPage.totalPages}
+          onPageChange={(page) => {
+            if (page === latestPage.page) return;
+            shouldScrollToLatest.current = true;
+            void navigate({ search: (previous) => ({ ...previous, page: page === 1 ? undefined : String(page) }) });
+          }}
+        />
+      </div>
+
+      <AdSlot />
+      <Row title="Weekend Comedy" items={out.filter((x) => x.genres.includes("Comedy")).slice(0, 10)} />
       <Row title="Late Night Horror" items={out.filter((x) => x.genres.includes("Horror")).slice(0, 10)} />
       <Row title="Anime Must-Watch" items={out.filter((x) => x.type === "Anime").sort((a, b) => b.rating - a.rating).slice(0, 10)} />
 
@@ -97,6 +111,7 @@ function Index() {
         </div>
       </section>
 
+      {/* Top 10 This Week (Rating wala) ab ekdum sabse neeche hai */}
       <section className="py-6">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="flex items-center gap-2 font-display text-2xl tracking-wide"><span className="h-5 w-1 rounded bg-primary" />Top 10 This Week</h2>
@@ -120,31 +135,6 @@ function Index() {
             </li>
           ))}
         </ol>
-      </section>
-    </Shell>
-    
-      <div id="latest-releases" className="scroll-mt-24">
-        <Row grid title="Latest Releases" items={latestPage.items} />
-        <PaginationControls
-          currentPage={latestPage.page}
-          totalPages={latestPage.totalPages}
-          onPageChange={(page) => {
-            if (page === latestPage.page) return;
-            shouldScrollToLatest.current = true;
-            void navigate({ search: (previous) => ({ ...previous, page: page === 1 ? undefined : String(page) }) });
-          }}
-        />
-      </div>
-      <AdSlot />
-      <Row title="Weekend Comedy" items={out.filter((x) => x.genres.includes("Comedy")).slice(0, 10)} />
-      <Row title="Late Night Horror" items={out.filter((x) => x.genres.includes("Horror")).slice(0, 10)} />
-      <Row title="Anime Must-Watch" items={out.filter((x) => x.type === "Anime").sort((a, b) => b.rating - a.rating).slice(0, 10)} />
-
-      <section className="py-6">
-        <h2 className="mb-3 flex items-center gap-2 font-display text-2xl tracking-wide"><span className="h-5 w-1 rounded bg-primary" />Browse by Genre</h2>
-        <div className="flex flex-wrap gap-2">
-          {GENRES.map((g) => <Link key={g} to="/browse" search={{ genre: g }} className="rounded-full border border-border bg-card px-4 py-2 text-sm font-medium hover:border-primary hover:text-primary">{g}</Link>)}
-        </div>
       </section>
     </Shell>
   );
