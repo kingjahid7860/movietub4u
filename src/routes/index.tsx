@@ -53,33 +53,105 @@ function Index() {
   const feat = feat0.length ? feat0 : MOVIES.slice(0, 5);
   const [i, setI] = useState(0);
   const [all, setAll] = useState(false);
-  useEffect(() => { const t = setInterval(() => setI((x) => (x + 1) % feat.length), 6000); return () => clearInterval(t); }, [feat.length]);
+
+  // Auto-scroll har 6 second me
+  useEffect(() => { 
+    const t = setInterval(() => setI((x) => (x + 1) % feat.length), 6000); 
+    return () => clearInterval(t); 
+  }, [feat.length]);
+
+  // Mobile Swipe Gesture (OTT platform jaisa)
+  const touchStartX = useRef<number | null>(null);
+  const touchEndX = useRef<number | null>(null);
+  const touchStartY = useRef<number | null>(null);
+  const touchEndY = useRef<number | null>(null);
+  const swipedRef = useRef(false);
+
+  const onTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.targetTouches[0]?.clientX ?? null;
+    touchStartY.current = e.targetTouches[0]?.clientY ?? null;
+    touchEndX.current = null;
+    touchEndY.current = null;
+    swipedRef.current = false;
+  };
+
+  const onTouchMove = (e: React.TouchEvent) => {
+    touchEndX.current = e.targetTouches[0]?.clientX ?? null;
+    touchEndY.current = e.targetTouches[0]?.clientY ?? null;
+  };
+
+  const onTouchEnd = () => {
+    if (touchStartX.current === null || touchEndX.current === null) return;
+    const diffX = touchStartX.current - touchEndX.current;
+    const diffY = (touchStartY.current ?? 0) - (touchEndY.current ?? 0);
+
+    // Horizontal swipe detect karein (vertical scroll ko disturb na karein)
+    if (Math.abs(diffX) > 40 && Math.abs(diffX) > Math.abs(diffY)) {
+      swipedRef.current = true;
+      if (diffX > 0) {
+        // Left swipe -> Agli movie
+        setI((prev) => (prev + 1) % feat.length);
+      } else {
+        // Right swipe -> Pichli movie
+        setI((prev) => (prev - 1 + feat.length) % feat.length);
+      }
+    }
+  };
+
   const m = feat[i % Math.max(feat.length, 1)];
   if (!m) return <Shell><p className="py-20 text-center text-muted-foreground">Jald hi nayi movies aa rahi hain.</p></Shell>;
   const out = MOVIES.filter((x) => !x.upcoming);
   const latest = [...out].sort((a, b) => b.y - a.y);
   const latestPage = paginateItems(latest, Number(pageSearch ?? "1"));
   const top = [...out].sort((a, b) => b.rating - a.rating).slice(0, 10);
+
   return (
     <Shell>
       <TrendingBar />
       
       <h1 className="sr-only">movietub4u – Latest Movies aur Web Series</h1>
-      <section className="relative -mx-4 overflow-hidden sm:mx-0 sm:mt-6 sm:rounded-2xl" style={{ background: grad(m) }}>
-        <Link to="/movie/$slug" params={{ slug: m.slug }} aria-label={m.t} className="block">
+      <section 
+        className="relative -mx-4 overflow-hidden sm:mx-0 sm:mt-6 sm:rounded-2xl touch-pan-y select-none" 
+        style={{ background: grad(m) }}
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
+        onTouchEnd={onTouchEnd}
+      >
+        <Link 
+          to="/movie/$slug" 
+          params={{ slug: m.slug }} 
+          aria-label={m.t} 
+          className="block"
+          onClick={(e) => {
+            if (swipedRef.current) {
+              e.preventDefault();
+              swipedRef.current = false;
+            }
+          }}
+        >
           <SeasonBadge movie={m} />
           {(m.backdrop || m.poster) && <img key={m.slug} src={m.backdrop || m.poster} alt="" className="absolute inset-0 h-full w-full object-cover animate-in fade-in duration-700" />}
           <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent sm:bg-gradient-to-r sm:from-background/90 sm:via-background/20 sm:to-transparent" />
           <div className="relative grid min-h-[56vw] items-end gap-8 p-5 sm:min-h-0 sm:grid-cols-[1fr_220px] sm:items-center sm:p-12">
             <div key={m.slug} className="animate-in fade-in duration-700">
-              <h2 className="font-display text-5xl leading-none tracking-wide drop-shadow-lg sm:text-7xl">{m.t}</h2>
+              <h2 className="font-display text-3xl sm:text-5xl md:text-6xl leading-tight tracking-wide drop-shadow-lg line-clamp-2">{m.t}</h2>
               <p className="mt-2 text-sm font-semibold text-foreground/90 drop-shadow">{[m.lang, ...m.genres.slice(0, 2)].filter(Boolean).join(" · ")}</p>
             </div>
             <div className="hidden sm:block"><PosterArt m={m} big /></div>
           </div>
         </Link>
-        <div className="absolute bottom-3 right-4 flex gap-2 sm:bottom-6 sm:left-12 sm:right-auto">
-          {feat.map((f, k) => <button key={f.slug} aria-label={f.t} onClick={() => setI(k)} className={`h-1.5 rounded-full transition-all ${k === i ? "w-8 bg-primary" : "w-4 bg-foreground/40"}`} />)}
+        <div className="absolute bottom-3 right-4 flex gap-2 sm:bottom-6 sm:left-12 sm:right-auto z-10">
+          {feat.map((f, k) => (
+            <button 
+              key={f.slug} 
+              aria-label={f.t} 
+              onClick={(e) => {
+                e.stopPropagation();
+                setI(k);
+              }} 
+              className={`h-1.5 rounded-full transition-all ${k === i ? "w-8 bg-primary" : "w-4 bg-foreground/40"}`} 
+            />
+          ))}
         </div>
       </section>
 
