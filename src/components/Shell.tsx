@@ -12,6 +12,7 @@ import { runWebMCPTool } from "@/lib/webmcp-telemetry";
 import { SeasonBadge } from "./SeasonBadge";
 import { VpnNote } from "./VpnNote";
 import { TrendingBar } from "./TrendingBar";
+import { PosterCard } from "./Poster";
 
 function Account() {
   const { user, isAdmin, ready } = useAuth();
@@ -74,6 +75,41 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
   const [open, setOpen] = useState(false);
   const nav = useNavigate();
   const { settings, titles } = useCatalog();
+
+  const [recentSlugs, setRecentSlugs] = useState<string[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const raw = localStorage.getItem("m4u_recent_movies");
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const saveRecent = (slug: string) => {
+    try {
+      const updated = [slug, ...recentSlugs.filter((s) => s !== slug)].slice(0, 4);
+      setRecentSlugs(updated);
+      localStorage.setItem("m4u_recent_movies", JSON.stringify(updated));
+    } catch {}
+  };
+
+  const clearRecent = () => {
+    try {
+      localStorage.removeItem("m4u_recent_movies");
+      setRecentSlugs([]);
+    } catch {}
+  };
+
+  const recentMovies = recentSlugs
+    .map((slug) => titles.find((t) => t.slug === slug))
+    .filter((m): m is NonNullable<typeof m> => Boolean(m));
+
+  const displayMovies = [
+    ...recentMovies,
+    ...titles.filter((t) => !recentMovies.some((rm) => rm.slug === t.slug)),
+  ].slice(0, 4);
+
   const qq = v.trim().toLowerCase();
   const hits = !qq ? [] : titles
     .map((m) => { const t = m.t.toLowerCase(); const r = t.startsWith(qq) ? 0 : t.split(/\s+/).some((w) => w.startsWith(qq)) ? 1 : `${t} ${m.cast} ${m.director}`.toLowerCase().includes(qq) ? 2 : -1; return { m, r }; })
@@ -126,7 +162,7 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
           </button>
           {open && typeof document !== "undefined" && createPortal(
             <div className="fixed inset-0 z-[9999] flex h-[100dvh] flex-col bg-background">
-                            <div className="flex flex-col items-center justify-center gap-2 px-3 pt-4 pb-2">
+              <div className="flex flex-col items-center justify-center gap-2 px-3 pt-4 pb-2">
                 <Link to="/" onClick={() => setOpen(false)} className="flex items-center gap-2 font-display text-3xl tracking-wider text-foreground">
                   <img src={logo} alt="m4u logo" width={36} height={36} className="h-9 w-9 rounded-lg" />
                   <span>movie<span className="text-primary">tub</span><span className="text-accent">4u</span></span>
@@ -156,17 +192,61 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
                 <div className="px-3">
                   <TrendingBar onSelect={(term) => setV(term)} />
                 </div>
-                {!qq ? <p className="px-4 py-6 text-center text-sm text-muted-foreground">Movie, web series ya anime ka naam likhiye...</p>
-                  : hits.length === 0 ? <p className="px-4 py-6 text-sm text-muted-foreground">Kuch nahi mila "{v.trim()}"</p> : (
+                {!qq ? (
+                  <div className="px-3 pt-3">
+                    <div className="mb-2.5 flex items-center justify-between">
+                      <h3 className="flex items-center gap-1.5 font-display text-lg tracking-wide text-foreground">
+                        <span className="h-4 w-1 rounded bg-primary" />
+                        {recentMovies.length > 0 ? "Recently Viewed 🕒" : "Popular Right Now 🔥"}
+                      </h3>
+                      {recentMovies.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={clearRecent}
+                          className="text-xs font-semibold text-muted-foreground hover:text-primary"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 pb-6">
+                      {displayMovies.map((m) => (
+                        <div
+                          key={m.slug}
+                          onClick={() => {
+                            saveRecent(m.slug);
+                            setOpen(false);
+                            setV("");
+                          }}
+                        >
+                          <PosterCard m={m} />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : hits.length === 0 ? (
+                  <p className="px-4 py-6 text-sm text-muted-foreground">Kuch nahi mila "{v.trim()}"</p>
+                ) : (
                   <ul>
                     {hits.map((m) => (
                       <li key={m.slug} className="border-b border-border">
-                        <Link to="/movie/$slug" params={{ slug: m.slug }} onClick={() => { setOpen(false); setV(""); }} className="flex items-center gap-3 px-4 py-3 hover:bg-secondary">
+                        <Link
+                          to="/movie/$slug"
+                          params={{ slug: m.slug }}
+                          onClick={() => {
+                            saveRecent(m.slug);
+                            setOpen(false);
+                            setV("");
+                          }}
+                          className="flex items-center gap-3 px-4 py-3 hover:bg-secondary"
+                        >
                           <span className="relative h-16 w-12 shrink-0 overflow-hidden rounded-md bg-secondary">
                             {m.poster && <img src={m.poster} alt="" loading="lazy" className="h-full w-full object-cover" />}
                             <SeasonBadge movie={m} compact />
                           </span>
-                          <span className="line-clamp-2 text-sm font-semibold leading-snug"><Hl text={`${m.t} (${m.y})${m.audio ? ` ${m.audio}` : ""}`} q={v.trim()} /></span>
+                          <span className="line-clamp-2 text-sm font-semibold leading-snug">
+                            <Hl text={`${m.t} (${m.y})${m.audio ? ` ${m.audio}` : ""}`} q={v.trim()} />
+                          </span>
                         </Link>
                       </li>
                     ))}
@@ -185,7 +265,7 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
       <VpnNote floating settings={settings.vpnNote} />
       <BottomNav onSearch={() => searchTitles(v)} />
 
-            {settings.telegram && (
+      {settings.telegram && (
         <a
           href={settings.telegram}
           target="_blank"
@@ -223,7 +303,7 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
             </ul>
           </div>
           <div className="text-sm">
-            <p className="mb-2 font-semibold text-foreground">Legal & Info</p>
+                        <p className="mb-2 font-semibold text-foreground">Legal & Info</p>
             <ul className="space-y-1 text-muted-foreground">
               <li><Link to="/about" className="hover:text-foreground">About Us</Link></li>
               <li><Link to="/dmca" className="hover:text-foreground">DMCA Disclaimer</Link></li>
@@ -238,4 +318,4 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
       </footer>
     </div>
   );
-                                                                   }
+}
