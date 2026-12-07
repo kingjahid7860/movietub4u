@@ -1,11 +1,34 @@
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { grad, type Movie } from "@/lib/movies";
 import { SeasonBadge } from "./SeasonBadge";
 
 export function PosterArt({ m, big = false }: { m: Movie; big?: boolean }) {
+  const [loaded, setLoaded] = useState(false);
+
   return (
     <div className="relative aspect-[2/3] w-full overflow-hidden rounded-lg ring-1 ring-border" style={{ background: grad(m) }}>
-      {m.poster ? <img src={m.poster} alt={`${m.t} poster`} loading="lazy" className="absolute inset-0 h-full w-full object-cover" /> : <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,oklch(1_0_0/0.18),transparent_55%)]" />}
+      {/* Netflix-style glowing shimmer pulse jab tak image load ho rahi ho */}
+      {m.poster && !loaded && (
+        <div className="absolute inset-0 z-0 animate-pulse bg-secondary/80">
+          <div className="absolute inset-0 bg-gradient-to-t from-background/40 to-transparent" />
+        </div>
+      )}
+
+      {m.poster ? (
+        <img
+          src={m.poster}
+          alt={`${m.t} poster`}
+          loading="lazy"
+          onLoad={() => setLoaded(true)}
+          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${
+            loaded ? "opacity-100" : "opacity-0"
+          }`}
+        />
+      ) : (
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,oklch(1_0_0/0.18),transparent_55%)]" />
+      )}
+
       <span className="absolute left-2 top-2 rounded bg-background/80 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-foreground">{m.ott}</span>
       {m.upcoming ? <span className="absolute right-2 top-2 rounded bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">SOON</span> : <span className="absolute right-2 top-2 rounded bg-accent px-1.5 py-0.5 text-[10px] font-bold text-accent-foreground">★ {m.rating.toFixed(1)}</span>}
       {m.audio && <span className="absolute left-2 top-8 rounded bg-primary/90 px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">{m.audio}</span>}
