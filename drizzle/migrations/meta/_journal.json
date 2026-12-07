@@ -36,6 +36,20 @@
       "when": 1796517304718,
       "tag": "0004_restrict_title_writes_to_admin_staff",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796611928755,
+      "tag": "0005_restrict_guest_roles_and_role_checks",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796611958592,
+      "tag": "0006_cache_guest_claim_policy_checks",
+      "breakpoints": true
     }
   ]
 }

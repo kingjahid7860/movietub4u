@@ -163,12 +163,13 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
           {open && typeof document !== "undefined" && createPortal(
             <div className="fixed inset-0 z-[9999] flex h-[100dvh] flex-col bg-background">
               <div className="flex flex-col items-center justify-center gap-2 px-3 pt-4 pb-2">
-                <Link to="/" onClick={() => setOpen(false)} className="flex items-center gap-2 font-display text-3xl tracking-wider text-foreground">
+                <Link to="/" search={{ page: undefined }} onClick={() => setOpen(false)} className="flex items-center gap-2 font-display text-3xl tracking-wider text-foreground">
                   <img src={logo} alt="m4u logo" width={36} height={36} className="h-9 w-9 rounded-lg" />
                   <span>movie<span className="text-primary">tub</span><span className="text-accent">4u</span></span>
                 </Link>
                 <Link
                   to="/"
+                  search={{ page: undefined }}
                   onClick={() => setOpen(false)}
                   className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-4 py-1.5 text-xs font-bold text-foreground shadow-sm transition hover:border-primary active:scale-95"
                 >
