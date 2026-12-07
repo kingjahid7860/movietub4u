@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { discoverSearch, type DiscoverHit } from "@/lib/discover.functions";
+import { Link } from "@tanstack/react-router";
+import { discoverSearch, hasDiscoverySession, type DiscoverHit } from "@/lib/discover.functions";
 import { supabase } from "@/integrations/supabase/client";
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -9,16 +10,38 @@ export function DiscoverResults({ q, have }: { q: string; have: string[] }) {
   const [ask, setAsk] = useState<DiscoverHit | null>(null);
   const [done, setDone] = useState(false);
   const [sent, setSent] = useState<number[]>([]);
+  const [authReady, setAuthReady] = useState(false);
+  const [hasSession, setHasSession] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void supabase.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      setHasSession(hasDiscoverySession(data.session?.access_token ?? null, data.session?.user.is_anonymous ?? false));
+      setAuthReady(true);
+    }).catch(() => {
+      if (active) setAuthReady(true);
+    });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     const t = q.trim();
-    if (t.length < 2) { setHits([]); return; }
+    if (t.length < 2 || !authReady || !hasSession) { setHits([]); return; }
     const id = setTimeout(() => { discoverSearch({ data: { q: t } }).then(setHits).catch(() => setHits([])); }, 350);
     return () => clearTimeout(id);
-  }, [q]);
+  }, [q, authReady, hasSession]);
 
   const owned = new Set(have.map(norm));
   const extra = hits.filter((h) => !owned.has(norm(h.title)));
+  if (authReady && !hasSession && q.trim().length >= 2) {
+    return (
+      <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-3 text-sm">
+        <p className="text-muted-foreground">Movie suggestions ke liye login karein; naam manually request kar sakte hain.</p>
+        <Link to="/auth" className="shrink-0 font-semibold text-primary">Login</Link>
+      </div>
+    );
+  }
   if (!extra.length) return null;
 
   const send = async () => {

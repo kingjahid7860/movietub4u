@@ -1,0 +1,1 @@
+ALTER POLICY "settings public read" ON public.site_settings USING (id = 1);

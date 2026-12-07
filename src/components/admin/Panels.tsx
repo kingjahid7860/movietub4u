@@ -9,6 +9,7 @@ import { tmdbDetails, tmdbSearch } from "@/lib/tmdb";
 import type { Movie } from "@/lib/movies";
 import { Card, Field, Toggle, btn, btn2, inp } from "./ui";
 import { getCustomCodes, type CustomCode } from "@/lib/movies";
+import { getPrivateMediaPath } from "@/lib/media-links";
 
 function CustomCodes({ s, setS }: { s: Settings; setS: (v: Settings) => void }) {
   const [name, setName] = useState("");
@@ -317,8 +318,8 @@ export function Workers() {
   );
 }
 
-const SIGN_RE = /\/storage\/v1\/object\/sign\/media\/([^?"\\]+)/g;
-const pathOf = (u?: string) => { if (!u) return null; const m = /\/storage\/v1\/object\/sign\/media\/([^?]+)/.exec(u); return m?.[1] ? decodeURIComponent(m[1]) : null; };
+const MEDIA_PATH_RE = /\/storage\/v1\/object\/sign\/media\/([^?"\\]+)|\/api\/public\/media\?[^"\\]*?path=([^&"\\]+)/g;
+const pathOf = (u?: string) => getPrivateMediaPath(u);
 
 async function listAll(prefix = ""): Promise<string[]> {
   const { data, error } = await supabase.storage.from("media").list(prefix, { limit: 1000 });
@@ -375,7 +376,11 @@ export function StorageClean() {
       setBusy("Storage saaf kar rahe hain…");
       const s = await supabase.from("site_settings").select("data").eq("id", 1).maybeSingle();
       const used = new Set<string>();
-      for (const m of JSON.stringify([all.map((r) => r.data), s.data?.data ?? null]).matchAll(SIGN_RE)) if (m[1]) used.add(decodeURIComponent(m[1]));
+      for (const match of JSON.stringify([all.map((r) => r.data), s.data?.data ?? null]).matchAll(MEDIA_PATH_RE)) {
+        const encodedPath = match[1] ?? match[2];
+        if (!encodedPath) continue;
+        try { used.add(decodeURIComponent(encodedPath)); } catch { /* ignore malformed media references */ }
+      }
       const files = await listAll();
       const dead = files.filter((f) => !used.has(f));
       for (let i = 0; i < dead.length; i += 100) {

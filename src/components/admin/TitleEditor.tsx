@@ -17,7 +17,7 @@ const mdDetails = (id: string) => mdDetailsFn({ data: { id } });
 
 import { activeKey, refresh, titlesQ, type Row } from "./data";
 import { Field, Toggle, btn, btn2, inp } from "./ui";
-import { uploadImage } from "./upload";
+import { refreshImageUrl, uploadImage } from "./upload";
 
 function UploadBtn({ folder, onUrls, multiple, label = "📁 Upload" }: { folder: string; onUrls: (u: string[]) => void; multiple?: boolean; label?: string }) {
   const [busy, setBusy] = useState(false);
@@ -67,6 +67,43 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
   const shots = m.shots ?? [];
   const [shotUrl, setShotUrl] = useState("");
   const [tvSeasons, setTvSeasons] = useState<TmdbSeason[]>([]);
+
+  useEffect(() => {
+    if (!row) return;
+    let active = true;
+    const original = row.data;
+    void (async () => {
+      const [poster, backdrop, shots, episodeImages] = await Promise.all([
+        original.poster ? refreshImageUrl(original.poster) : Promise.resolve(undefined),
+        original.backdrop ? refreshImageUrl(original.backdrop) : Promise.resolve(undefined),
+        original.shots ? Promise.all(original.shots.map(refreshImageUrl)) : Promise.resolve(undefined),
+        original.episodes
+          ? Promise.all(original.episodes.map((episode) => episode.img ? refreshImageUrl(episode.img) : Promise.resolve(undefined)))
+          : Promise.resolve(undefined),
+      ]);
+      if (!active) return;
+      setM((current) => {
+        const next: Movie = { ...current };
+        if (current.poster === original.poster && poster && poster !== original.poster) next.poster = poster;
+        if (current.backdrop === original.backdrop && backdrop && backdrop !== original.backdrop) next.backdrop = backdrop;
+        if (current.shots && original.shots && shots) {
+          next.shots = current.shots.map((url, index) => url === original.shots?.[index] ? (shots[index] ?? url) : url);
+        }
+        if (current.episodes && original.episodes && episodeImages) {
+          next.episodes = current.episodes.map((episode, index) => {
+            const originalEpisode = original.episodes?.[index];
+            const image = episodeImages[index];
+            return originalEpisode && image && episode.img === originalEpisode.img && image !== episode.img
+              ? { ...episode, img: image }
+              : episode;
+          });
+        }
+        return next;
+      });
+    })().catch(() => undefined);
+    return () => { active = false; };
+  }, [row?.slug]);
+
   const setLinks = (l: DlLink[]) => set("links", l);
   const setEps = (e: Episode[]) => set("episodes", e);
   const search = async (qq: string = q) => {

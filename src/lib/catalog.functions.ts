@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { fetchAllPages } from "./fetch-all-pages";
 import { MOVIES, mergeSettings, type Movie, type Settings } from "./movies";
+import { proxyPublicMovieMedia } from "./media-links";
 
 // Public read of visible titles + site settings, used for SSR so Google sees real content.
 export const getCatalog = createServerFn({ method: "GET" }).handler(async (): Promise<{ titles: Movie[]; settings: Settings }> => {
@@ -21,11 +22,11 @@ export const getCatalog = createServerFn({ method: "GET" }).handler(async (): Pr
     });
     const [titles, s] = await Promise.all([
       fetchAllPages(async (from, to) => {
-        const { data, error } = await sb.from("titles").select("data").eq("hidden", false)
+        const { data, error } = await sb.from("titles").select("slug,data").eq("hidden", false)
           .order("sort", { ascending: true }).order("created_at", { ascending: false }).order("slug", { ascending: true })
           .range(from, to);
         if (error) throw error;
-        return (data ?? []).map((row) => row.data as unknown as Movie);
+        return (data ?? []).map((row) => proxyPublicMovieMedia(row.data as unknown as Movie, row.slug));
       }),
       sb.from("site_settings").select("data").eq("id", 1).maybeSingle(),
     ]);

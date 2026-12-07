@@ -50,6 +50,13 @@
       "when": 1796611958592,
       "tag": "0006_cache_guest_claim_policy_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796612409183,
+      "tag": "0007_scope_public_settings_read",
+      "breakpoints": true
     }
   ]
 }

@@ -16,6 +16,9 @@
 - Each title is stored as a `Movie` JSON in `titles.data`; why: admin can add fields without migrations.
 - Admin panel talks to the database from the browser; database policies (`has_role`) are the security boundary; why: no server secrets needed.
 - Keep `has_role` executable only by signed-in users and trusted server roles, and exclude anonymous sessions from authenticated-table policies; why: guests must not inherit signed-in privileges or enumerate role membership.
+- Require a signed-in session for external movie discovery while keeping manual title requests public; why: protect the saved provider key without closing the request form.
+- Scope public settings reads to the singleton settings row; why: only the intended site configuration should be public.
+- Use short-lived staff previews and a public-title-checked media route for uploaded images; why: published photos stay visible without exposing long-lived storage links.
 - Admin role is granted by a signup trigger for the owner email; workers get limited add/edit/upload rights via admin-managed `staff_emails` + `is_staff()` policies (confirmed email only); why: no hardcoded passwords and no open edit access for public sign-ups.
 - Trailer playback uses validated YouTube video IDs and a click-to-load privacy-enhanced iframe; why: no API credentials or third-party player requests before visitor consent.
 - Home and Browse share a 10-item paging helper and numbered controls; why: bound visible catalog cards consistently while keeping every title reachable.
