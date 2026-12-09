@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { fetchAllPages } from "./fetch-all-pages";
-import { MOVIES, mergeSettings, type Movie, type Settings } from "./movies";
+import { MOVIES, mergeSettings, normalizeMovie, type Movie, type Settings } from "./movies";
 import { proxyPublicMovieMedia } from "./media-links";
 
 // Public read of visible titles + site settings, used for SSR so Google sees real content.
