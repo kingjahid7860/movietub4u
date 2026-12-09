@@ -26,7 +26,7 @@ export const getCatalog = createServerFn({ method: "GET" }).handler(async (): Pr
           .order("sort", { ascending: true }).order("created_at", { ascending: false }).order("slug", { ascending: true })
           .range(from, to);
         if (error) throw error;
-        return (data ?? []).map((row) => proxyPublicMovieMedia(row.data as unknown as Movie, row.slug));
+        return (data ?? []).map((row) => proxyPublicMovieMedia(normalizeMovie(row.data, row.slug), row.slug));
       }),
       sb.from("site_settings").select("data").eq("id", 1).maybeSingle(),
     ]);
