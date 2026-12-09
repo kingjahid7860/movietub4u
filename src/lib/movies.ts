@@ -58,10 +58,10 @@ export const MOVIES: Movie[] = [
 export const GENRES = ["Action", "Comedy", "Drama", "Thriller", "Horror", "Romance", "Sci-Fi", "Crime", "Mystery", "Family", "Fantasy"];
 export const langsOf = (l: Movie[]) => [...new Set(l.map((m) => m.lang))];
 export const yearsOf = (l: Movie[]) => [...new Set(l.map((m) => m.y))].sort((a, b) => b - a);
-export const grad = (m: Movie) => `linear-gradient(160deg,${m.c[0]} 0%,${m.c[1]} 85%)`;
+export const grad = (m: Movie) => `linear-gradient(160deg,${m.c?.[0] ?? "#1a1a24"} 0%,${m.c?.[1] ?? "#0d0d12"} 85%)`;
 export const similar = (m: Movie, list: Movie[], n = 6) =>
   list.filter((x) => x.slug !== m.slug)
-    .map((x) => ({ x, s: x.genres.filter((g) => m.genres.includes(g)).length + (x.lang === m.lang ? 0.5 : 0) }))
+    .map((x) => ({ x, s: (x.genres ?? []).filter((g) => (m.genres ?? []).includes(g)).length + (x.lang === m.lang ? 0.5 : 0) }))
     .sort((a, b) => b.s - a.s).slice(0, n).map((r) => r.x);
 export const AUDIOS = ["Hindi Dubbed", "Dual Audio", "Subbed"] as const;
 export const TELEGRAM_URL = "https://t.me/movietub4u";
@@ -183,4 +183,55 @@ export function seasonTabs(m: Movie, list: Movie[]): SeasonTab[] {
   }
   return [...out.values()].sort((a, b) => a.s - b.s);
     }
-  
+  // Bot ya incomplete data se website crash hone se bachane ke liye
+export function normalizeMovie(raw: any, slug: string): Movie {
+  if (!raw || typeof raw !== "object") {
+    return {
+      slug, t: slug, y: 2026, type: "Movie", genres: ["Action"], lang: "Hindi",
+      dur: "", cast: "", director: "", rating: 7, ott: "", release: "",
+      desc: "", c: ["#1a1a24", "#0d0d12"], watch: [], links: [], episodes: [],
+    };
+  }
+  let genres: string[] = [];
+  if (Array.isArray(raw.genres) && raw.genres.length > 0) {
+    genres = raw.genres.map(String).filter(Boolean);
+  } else if (Array.isArray(raw.genre) && raw.genre.length > 0) {
+    genres = raw.genre.map(String).filter(Boolean);
+  } else if (typeof raw.genre === "string" && raw.genre.trim()) {
+    genres = raw.genre.split(",").map((s: string) => s.trim()).filter(Boolean);
+  } else if (typeof raw.genres === "string" && raw.genres.trim()) {
+    genres = raw.genres.split(",").map((s: string) => s.trim()).filter(Boolean);
+  }
+  if (genres.length === 0) genres = ["Drama"];
+
+  const c: [string, string] =
+    Array.isArray(raw.c) && raw.c.length >= 2 && raw.c[0] && raw.c[1]
+      ? [String(raw.c[0]), String(raw.c[1])]
+      : ["#1a1a24", "#0d0d12"];
+
+  const cast = typeof raw.cast === "string" ? raw.cast : Array.isArray(raw.cast) ? raw.cast.join(", ") : "";
+  const y = typeof raw.y === "number" ? raw.y : Number(raw.y) || 2026;
+  const rating = typeof raw.rating === "number" ? raw.rating : Number(raw.rating) || 7.0;
+  const type = raw.type === "Series" || raw.type === "Anime" ? raw.type : "Movie";
+
+  return {
+    ...raw,
+    slug: raw.slug || slug,
+    t: raw.t || raw.title || slug,
+    y,
+    type,
+    genres,
+    lang: raw.lang || "Hindi",
+    dur: raw.dur || (raw.episodes?.length ? `${raw.episodes.length} Episodes` : ""),
+    cast,
+    director: raw.director || "",
+    rating,
+    ott: raw.ott || "",
+    release: raw.release || String(y),
+    desc: raw.desc || "",
+    c,
+    watch: Array.isArray(raw.watch) ? raw.watch : [],
+    links: Array.isArray(raw.links) ? raw.links : [],
+    episodes: Array.isArray(raw.episodes) ? raw.episodes : [],
+  };
+      }
