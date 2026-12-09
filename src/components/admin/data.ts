@@ -48,8 +48,3 @@ export async function saveSettings(s: unknown) {
   const { error } = await supabase.from("site_settings").upsert({ id: 1, data: s as NonNullable<Json>, updated_at: new Date().toISOString() });
   if (error) throw error;
 }
-
-export async function activeKey(provider: string) {
-  const { data } = await supabase.from("api_keys").select("key").eq("provider", provider).eq("active", true).order("created_at").limit(1).maybeSingle();
-  return data?.key ?? null;
-}

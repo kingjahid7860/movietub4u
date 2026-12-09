@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS "staff reads api keys" ON public.api_keys;

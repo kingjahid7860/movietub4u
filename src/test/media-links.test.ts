@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getPrivateMediaPath, isAllowedPrivateMediaPath, movieReferencesPrivateMedia, proxyPublicMovieMedia } from "@/lib/media-links";
+import { getPrivateMediaPath, isAllowedPrivateMediaPath, movieReferencesPrivateMedia, persistedMediaReference, privateMediaReference, proxyPublicMovieMedia } from "@/lib/media-links";
 import { MOVIES } from "@/lib/movies";
 
 describe("public title media access", () => {
@@ -13,6 +13,15 @@ describe("public title media access", () => {
     const savedUrl = "/api/public/media?slug=sample-title&path=posters%2Fcover.jpg";
     expect(getPrivateMediaPath(savedUrl)).toBe("posters/cover.jpg");
     expect(movieReferencesPrivateMedia({ poster: savedUrl }, "posters/cover.jpg")).toBe(true);
+  });
+
+  it("stores media paths without a reusable signed URL", () => {
+    const stored = privateMediaReference("posters/cover.jpg");
+    expect(stored).toBe("m4u-media:posters%2Fcover.jpg");
+    expect(getPrivateMediaPath(stored)).toBe("posters/cover.jpg");
+    expect(persistedMediaReference(imageUrl)).toBe(stored);
+    expect(movieReferencesPrivateMedia({ poster: stored }, "posters/cover.jpg")).toBe(true);
+    expect(getPrivateMediaPath("m4u-media:posters%2F..%2Fprivate.jpg")).toBeNull();
   });
 
   it("replaces signed links in public catalog data without returning their tokens", () => {

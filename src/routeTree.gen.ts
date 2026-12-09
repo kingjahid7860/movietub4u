@@ -26,6 +26,7 @@ import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } fr
 import { Route as AuthenticatedM4uAdminRouteImport } from './routes/_authenticated/m4u-admin'
 import { Route as MovieSlugRouteImport } from './routes/movie.$slug'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
+import { Route as ApiAdminProvidersRouteImport } from './routes/api/admin/providers'
 import { Route as ApiPublicMediaRouteImport } from './routes/api/public/media'
 
 const IndexRoute = IndexRouteImport.update({
@@ -113,6 +114,11 @@ const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
   path: '/.lovable/oauth/consent',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminProvidersRoute = ApiAdminProvidersRouteImport.update({
+  id: '/api/admin/providers',
+  path: '/api/admin/providers',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicMediaRoute = ApiPublicMediaRouteImport.update({
   id: '/api/public/media',
   path: '/api/public/media',
@@ -136,6 +142,7 @@ export interface FileRoutesByFullPath {
   '/m4u-admin': typeof AuthenticatedM4uAdminRoute
   '/movie/$slug': typeof MovieSlugRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
+  '/api/admin/providers': typeof ApiAdminProvidersRoute
   '/api/public/media': typeof ApiPublicMediaRoute
 }
 export interface FileRoutesByTo {
@@ -155,6 +162,7 @@ export interface FileRoutesByTo {
   '/m4u-admin': typeof AuthenticatedM4uAdminRoute
   '/movie/$slug': typeof MovieSlugRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
+  '/api/admin/providers': typeof ApiAdminProvidersRoute
   '/api/public/media': typeof ApiPublicMediaRoute
 }
 export interface FileRoutesById {
@@ -176,6 +184,7 @@ export interface FileRoutesById {
   '/_authenticated/m4u-admin': typeof AuthenticatedM4uAdminRoute
   '/movie/$slug': typeof MovieSlugRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
+  '/api/admin/providers': typeof ApiAdminProvidersRoute
   '/api/public/media': typeof ApiPublicMediaRoute
 }
 export interface FileRouteTypes {
@@ -197,6 +206,7 @@ export interface FileRouteTypes {
     | '/m4u-admin'
     | '/movie/$slug'
     | '/.lovable/oauth/consent'
+    | '/api/admin/providers'
     | '/api/public/media'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -216,6 +226,7 @@ export interface FileRouteTypes {
     | '/m4u-admin'
     | '/movie/$slug'
     | '/.lovable/oauth/consent'
+    | '/api/admin/providers'
     | '/api/public/media'
   id:
     | '__root__'
@@ -236,6 +247,7 @@ export interface FileRouteTypes {
     | '/_authenticated/m4u-admin'
     | '/movie/$slug'
     | '/.lovable/oauth/consent'
+    | '/api/admin/providers'
     | '/api/public/media'
   fileRoutesById: FileRoutesById
 }
@@ -256,6 +268,7 @@ export interface RootRouteChildren {
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   MovieSlugRoute: typeof MovieSlugRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
+  ApiAdminProvidersRoute: typeof ApiAdminProvidersRoute
   ApiPublicMediaRoute: typeof ApiPublicMediaRoute
 }
 
@@ -380,6 +393,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DotlovableOauthConsentRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin/providers': {
+      id: '/api/admin/providers'
+      path: '/api/admin/providers'
+      fullPath: '/api/admin/providers'
+      preLoaderRoute: typeof ApiAdminProvidersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/media': {
       id: '/api/public/media'
       path: '/api/public/media'
@@ -419,6 +439,7 @@ const rootRouteChildren: RootRouteChildren = {
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   MovieSlugRoute: MovieSlugRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
+  ApiAdminProvidersRoute: ApiAdminProvidersRoute,
   ApiPublicMediaRoute: ApiPublicMediaRoute,
 }
 export const routeTree = rootRouteImport

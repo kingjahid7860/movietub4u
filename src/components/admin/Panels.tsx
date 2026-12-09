@@ -4,8 +4,8 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { mergeSettings, type Settings } from "@/lib/movies";
-import { activeKey, keysQ, refresh, requestsQ, saveSettings, settingsQ, titlesQ, type Row } from "./data";
-import { tmdbDetails, tmdbSearch } from "@/lib/tmdb";
+import { keysQ, refresh, requestsQ, saveSettings, settingsQ, titlesQ, type Row } from "./data";
+import { requestAdminProvider } from "@/lib/admin-provider";
 import type { Movie } from "@/lib/movies";
 import { Card, Field, Toggle, btn, btn2, inp } from "./ui";
 import { getCustomCodes, type CustomCode } from "@/lib/movies";
@@ -318,7 +318,7 @@ export function Workers() {
   );
 }
 
-const MEDIA_PATH_RE = /\/storage\/v1\/object\/sign\/media\/([^?"\\]+)|\/api\/public\/media\?[^"\\]*?path=([^&"\\]+)/g;
+const MEDIA_PATH_RE = /\/storage\/v1\/object\/sign\/media\/([^?"\\]+)|\/api\/public\/media\?[^"\\]*?path=([^&"\\]+)|m4u-media:([^?"\\]+)/g;
 const pathOf = (u?: string) => getPrivateMediaPath(u);
 
 async function listAll(prefix = ""): Promise<string[]> {
@@ -332,16 +332,14 @@ async function listAll(prefix = ""): Promise<string[]> {
   return out;
 }
 
-async function findTmdb(d: Movie, key: string) {
-  const want = d.type === "Movie" ? "movie" : "tv";
-  if (d.tmdb) {
-    for (const media of [want, want === "movie" ? "tv" : "movie"] as const) {
-      try { const r = await tmdbDetails({ id: Number(d.tmdb), media }, key); if (r.t) return r; } catch { /* try next */ }
-    }
-  }
-  const hits = await tmdbSearch(d.t, key);
-  const hit = hits.find((h) => h.year === String(d.y)) ?? hits[0];
-  return hit ? tmdbDetails(hit, key) : null;
+async function findTmdb(d: Movie) {
+  return requestAdminProvider<Partial<Movie> | null>({
+    action: "find-tmdb",
+    title: d.t,
+    year: d.y,
+    type: d.type,
+    ...(d.tmdb ? { tmdb: d.tmdb } : {}),
+  });
 }
 
 export function StorageClean() {
@@ -350,8 +348,6 @@ export function StorageClean() {
   const run = async () => {
     if (!confirm("Purane upload kiye photos TMDB ke online photos se badal kar storage se delete ho jayenge. Jin movies ka TMDB photo nahi milega unke photos safe rahenge. Shuru karein?")) return;
     try {
-      const key = await activeKey("tmdb");
-      if (!key) throw new Error("Pehle API Keys me TMDB key ON karein");
       const { data: rows, error } = await supabase.from("titles").select("slug,data");
       if (error) throw error;
       let changed = 0;
@@ -362,7 +358,7 @@ export function StorageClean() {
         if (!pathOf(d.poster) && !pathOf(d.backdrop) && !upShots) continue;
         setBusy(`TMDB se photo la rahe hain… ${n + 1}/${all.length}`);
         let t: Partial<Movie> | null = null;
-        try { t = await findTmdb(d, key); } catch { t = null; }
+        try { t = await findTmdb(d); } catch { t = null; }
         if (!t) continue;
         const next: Movie = { ...d };
         if (pathOf(d.poster) && t.poster) next.poster = t.poster;
@@ -377,7 +373,7 @@ export function StorageClean() {
       const s = await supabase.from("site_settings").select("data").eq("id", 1).maybeSingle();
       const used = new Set<string>();
       for (const match of JSON.stringify([all.map((r) => r.data), s.data?.data ?? null]).matchAll(MEDIA_PATH_RE)) {
-        const encodedPath = match[1] ?? match[2];
+        const encodedPath = match[1] ?? match[2] ?? match[3];
         if (!encodedPath) continue;
         try { used.add(decodeURIComponent(encodedPath)); } catch { /* ignore malformed media references */ }
       }

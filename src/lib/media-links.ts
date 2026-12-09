@@ -2,6 +2,7 @@ import type { Movie } from "./movies";
 
 const SIGNED_MEDIA_PATH = /\/storage\/v1\/object\/sign\/media\/([^?#]+)/;
 const ALLOWED_MEDIA_FOLDERS = new Set(["posters", "backdrops", "shots"]);
+const STORED_MEDIA_PREFIX = "m4u-media:";
 
 export function isAllowedPrivateMediaPath(path: string): boolean {
   if (path.length > 512 || path.includes("\\") || path.includes("\0")) return false;
@@ -15,6 +16,14 @@ export function isAllowedPrivateMediaPath(path: string): boolean {
 
 export function getPrivateMediaPath(url: string | null | undefined): string | null {
   if (typeof url !== "string") return null;
+  if (url.startsWith(STORED_MEDIA_PREFIX)) {
+    try {
+      const path = decodeURIComponent(url.slice(STORED_MEDIA_PREFIX.length));
+      return isAllowedPrivateMediaPath(path) ? path : null;
+    } catch {
+      return null;
+    }
+  }
   try {
     const parsedUrl = new URL(url, "https://movietub4u.invalid");
     if (parsedUrl.pathname === "/api/public/media") {
@@ -33,6 +42,15 @@ export function getPrivateMediaPath(url: string | null | undefined): string | nu
   } catch {
     return null;
   }
+}
+
+export function privateMediaReference(path: string): string {
+  return isAllowedPrivateMediaPath(path) ? `${STORED_MEDIA_PREFIX}${encodeURIComponent(path)}` : "";
+}
+
+export function persistedMediaReference(url: string): string {
+  const path = getPrivateMediaPath(url);
+  return path ? privateMediaReference(path) : url;
 }
 
 type MovieMediaFields = Pick<Movie, "poster" | "backdrop" | "shots" | "episodes">;

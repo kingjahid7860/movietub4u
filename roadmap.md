@@ -22,3 +22,9 @@
 - [ ] Verify existing badges, watchlist, collections and request flow
 - [ ] Home aur Browse mein 10 items per page ke numbered controls; Home ke baaki sections bhi 10 tak seemit
 - [ ] Google site-name ke liye application-name aur Apple title metadata
+
+## Selected security fixes
+- [x] Serve public title images without reusable signed links
+- [x] Keep provider keys admin-only; staff provider lookups return results without keys
+- [x] Use access-checked staff image previews instead of signed preview links
+- [ ] Restrict executable ad snippets after owner approval

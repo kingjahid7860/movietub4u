@@ -1,25 +1,25 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { LoaderCircle, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
+import { persistedMediaReference } from "@/lib/media-links";
 import { AUDIOS, GENRES, INDUSTRIES, isHttpLink, seasonNum, slugify, titleBase, type DlLink, type Episode, type Movie } from "@/lib/movies";
-import { omdbRating, tmdbDetails, tmdbSeasonEpisodes, tmdbSeasons, type TmdbSeason } from "@/lib/tmdb";
-import { searchAdminTitles, type AdminHit as Hit } from "@/lib/admin-title-search";
+import type { AdminHit as Hit } from "@/lib/admin-title-search";
+import type { TmdbSeason } from "@/lib/tmdb";
+import { requestAdminProvider } from "@/lib/admin-provider";
 import { parseTitleQuery, publishedSeason, SEARCH_DELAY } from "@/lib/title-search";
 import { SeasonBadge } from "@/components/SeasonBadge";
-import type { MdHit } from "@/lib/mangadex";
-import { mdDetailsFn, mdSearchFn } from "@/lib/mangadex.functions";
-const mdSearch = (q: string) => mdSearchFn({ data: { q } });
+import { mdDetailsFn } from "@/lib/mangadex.functions";
 const mdDetails = (id: string) => mdDetailsFn({ data: { id } });
 
-import { activeKey, refresh, titlesQ, type Row } from "./data";
+import { refresh, titlesQ, type Row } from "./data";
 import { Field, Toggle, btn, btn2, inp } from "./ui";
-import { refreshImageUrl, uploadImage } from "./upload";
+import { refreshImageUrl, uploadImage, type UploadedImage } from "./upload";
 
-function UploadBtn({ folder, onUrls, multiple, label = "📁 Upload" }: { folder: string; onUrls: (u: string[]) => void; multiple?: boolean; label?: string }) {
+function UploadBtn({ folder, onUrls, multiple, label = "📁 Upload" }: { folder: string; onUrls: (u: UploadedImage[]) => void; multiple?: boolean; label?: string }) {
   const [busy, setBusy] = useState(false);
   return (
     <label className={`${btn2} shrink-0 cursor-pointer whitespace-nowrap ${busy ? "opacity-60" : ""}`}>
@@ -47,6 +47,9 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
   const qc = useQueryClient();
   const { data: allTitles } = useQuery(titlesQ);
   const [m, setM] = useState<Movie>(row?.data ?? blank());
+  const [imagePreviews, setImagePreviews] = useState<Record<string, string>>({});
+  const imagePreviewsRef = useRef(new Map<string, string>());
+  const previewUrlsRef = useRef(new Set<string>());
   const [hidden, setHidden] = useState(row?.hidden ?? false);
   const [sort, setSort] = useState(row?.sort ?? 0);
   const [q, setQ] = useState(initialQuery ?? "");
@@ -63,47 +66,45 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
   const isNew = !row;
   const set = <K extends keyof Movie>(k: K, v: Movie[K]) => setM((p) => ({ ...p, [k]: v }));
   const genres = Array.isArray(m.genres) ? m.genres : [];
+  const previewFor = (url?: string) => url ? imagePreviews[url] ?? url : "";
+  const posterPreview = previewFor(m.poster);
+  const registerImagePreview = useCallback((source: string, preview: string) => {
+    const previous = imagePreviewsRef.current.get(source);
+    if (previous?.startsWith("blob:") && previous !== preview) {
+      URL.revokeObjectURL(previous);
+      previewUrlsRef.current.delete(previous);
+    }
+    imagePreviewsRef.current.set(source, preview);
+    if (preview.startsWith("blob:")) previewUrlsRef.current.add(preview);
+    setImagePreviews((current) => ({ ...current, [source]: preview }));
+  }, []);
   const links = m.links ?? [];
   const eps = m.episodes ?? [];
   const shots = m.shots ?? [];
   const [shotUrl, setShotUrl] = useState("");
   const [tvSeasons, setTvSeasons] = useState<TmdbSeason[]>([]);
 
+  useEffect(() => () => {
+    previewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    previewUrlsRef.current.clear();
+  }, []);
+
   useEffect(() => {
     if (!row) return;
     let active = true;
     const original = row.data;
-    void (async () => {
-      const [poster, backdrop, shots, episodeImages] = await Promise.all([
-        original.poster ? refreshImageUrl(original.poster) : Promise.resolve(undefined),
-        original.backdrop ? refreshImageUrl(original.backdrop) : Promise.resolve(undefined),
-        original.shots ? Promise.all(original.shots.map(refreshImageUrl)) : Promise.resolve(undefined),
-        original.episodes
-          ? Promise.all(original.episodes.map((episode) => episode.img ? refreshImageUrl(episode.img) : Promise.resolve(undefined)))
-          : Promise.resolve(undefined),
-      ]);
-      if (!active) return;
-      setM((current) => {
-        const next: Movie = { ...current };
-        if (current.poster === original.poster && poster && poster !== original.poster) next.poster = poster;
-        if (current.backdrop === original.backdrop && backdrop && backdrop !== original.backdrop) next.backdrop = backdrop;
-        if (current.shots && original.shots && shots) {
-          next.shots = current.shots.map((url, index) => url === original.shots?.[index] ? (shots[index] ?? url) : url);
+    const sources = [...new Set([original.poster, original.backdrop, ...(original.shots ?? [])]
+      .filter((url): url is string => typeof url === "string" && url.length > 0))];
+    void Promise.all(sources.map(async (url) => [url, await refreshImageUrl(url)] as const))
+      .then((results) => {
+        if (!active) return;
+        for (const [source, preview] of results) {
+          if (preview !== source) registerImagePreview(source, preview);
         }
-        if (current.episodes && original.episodes && episodeImages) {
-          next.episodes = current.episodes.map((episode, index) => {
-            const originalEpisode = original.episodes?.[index];
-            const image = episodeImages[index];
-            return originalEpisode && image && episode.img === originalEpisode.img && image !== episode.img
-              ? { ...episode, img: image }
-              : episode;
-          });
-        }
-        return next;
-      });
-    })().catch(() => undefined);
+      })
+      .catch(() => undefined);
     return () => { active = false; };
-  }, [row?.slug]);
+  }, [registerImagePreview, row?.slug]);
 
   const setLinks = (l: DlLink[]) => set("links", l);
   const setEps = (e: Episode[]) => set("episodes", e);
@@ -116,13 +117,15 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
     if (parseTitleQuery(qq).query.length < 2) { setSearching(false); setHits([]); return; }
     setSearching(true); setSearchMessage(""); setCorrection("");
     try {
-      const [tmdb, imdb] = await Promise.all([activeKey("tmdb"), activeKey("imdb")]);
+      const result = await requestAdminProvider<{ hits: Hit[]; correction: string; errors: string[] }>({
+        action: "search",
+        query: qq,
+        knownTitles: (allTitles ?? []).map((r) => r.data.t),
+      }, controller.signal);
       if (id !== generation.current) return;
-      let count = 0;
-      const errors = await searchAdminTitles(qq, { tmdb, imdb }, (allTitles ?? []).map((r) => r.data.t), controller.signal,
-        (results) => { if (id === generation.current) { count = results.length; setHits(results); } },
-        (title) => { if (id === generation.current) setCorrection(title); }, mdSearch);
-      if (id === generation.current) setSearchMessage(errors?.length ? errors.join(" · ") : count ? `${count} results` : "Kuch nahi mila — naam check karein");
+      setHits(result.hits);
+      setCorrection(result.correction);
+      setSearchMessage(result.errors.length ? result.errors.join(" · ") : result.hits.length ? `${result.hits.length} results` : "Kuch nahi mila — naam check karein");
     } catch (e) {
       if (id === generation.current) setSearchMessage(e instanceof Error ? e.message : "Search fail — dobara try karein");
     } finally { if (id === generation.current) setSearching(false); }
@@ -143,22 +146,20 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
       let d: Partial<Movie>;
       if (h.src === "md") d = await mdDetails(h.id);
       else if (h.src === "imdb") {
-        const key = h.tmdbId ? await activeKey("tmdb") : null;
-        d = key && h.tmdbId ? { ...h.data, ...await tmdbDetails({ id: h.tmdbId, media: "tv" }, key), imdb: h.id } : h.data;
+        d = h.tmdbId ? { ...h.data, ...await requestAdminProvider<Partial<Movie>>({ action: "details", id: h.tmdbId, media: "tv" }), imdb: h.id } : h.data;
       }
       else {
-        const key = await activeKey("tmdb");
-        if (!key) throw new Error("TMDB key OFF hai");
-        d = await tmdbDetails(h, key);
-        const omdb = d.imdb ? await activeKey("omdb") : null;
-        if (omdb && d.imdb) { const r = await omdbRating(d.imdb, omdb).catch(() => null); if (r) d.rating = r; }
+        d = await requestAdminProvider<Partial<Movie>>({ action: "details", id: h.id, media: h.media });
+        if (d.imdb) {
+          const rating = await requestAdminProvider<number | null>({ action: "rating", imdb: d.imdb }).catch(() => null);
+          if (rating) d.rating = rating;
+        }
       }
       if (h.src !== "md" && h.season) {
-        const key3 = await activeKey("tmdb");
         const tvId = h.tmdbId ?? (h.src === "tmdb" ? h.id : null);
-        if (!key3 || !tvId) throw new Error("Season episodes abhi available nahi hain");
+        if (!tvId) throw new Error("Season episodes abhi available nahi hain");
         const cacheId = `${tvId}:${h.season}`;
-        const epsS = selectedEpisodes.current.get(cacheId) ?? await tmdbSeasonEpisodes(tvId, h.season, key3);
+        const epsS = selectedEpisodes.current.get(cacheId) ?? await requestAdminProvider<Episode[]>({ action: "episodes", id: tvId, season: h.season });
         selectedEpisodes.current.set(cacheId, epsS);
         d = { ...d, t: h.title, ...(h.seasonPoster ? { poster: h.seasonPoster } : {}), ...(h.year ? { y: Number(h.year) || d.y } : {}),
           season: h.season, seasons: `Season ${h.season}`, dur: `${epsS.length} Episodes`,
@@ -169,8 +170,7 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
       setHits([]); setSearchMessage(""); setCorrection("");
       setTvSeasons([]);
       if (d.tmdb && h.src !== "md" && h.media === "tv") {
-        const key2 = await activeKey("tmdb");
-        if (key2) setTvSeasons(await tmdbSeasons(d.tmdb, key2).catch(() => []));
+        setTvSeasons(await requestAdminProvider<TmdbSeason[]>({ action: "seasons", id: d.tmdb }).catch(() => []));
       }
       toast.success(newShots.length ? `Details + ${newShots.length} screenshots aa gaye!` : "Details aa gayi! Ab links daal kar Save karein.");
     } catch (e) { toast.error(e instanceof Error ? e.message : "Fetch fail"); }
@@ -179,9 +179,8 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
   const loadSeasons = async () => {
     setBusy(true);
     try {
-      const key = await activeKey("tmdb");
-      if (!key || !m.tmdb) throw new Error("TMDB key OFF hai");
-      const s = await tmdbSeasons(m.tmdb, key);
+      if (!m.tmdb) throw new Error("TMDB ID nahi mila");
+      const s = await requestAdminProvider<TmdbSeason[]>({ action: "seasons", id: m.tmdb });
       setTvSeasons(s);
       if (!s.length) toast.error("Is title ke seasons nahi mile (shayad movie hai)");
     } catch (e) { toast.error(e instanceof Error ? e.message : "Fetch fail"); }
@@ -190,10 +189,9 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
   const importSeasons = async (list: number[]) => {
     setBusy(true);
     try {
-      const key = await activeKey("tmdb");
-      if (!key || !m.tmdb) throw new Error("TMDB key OFF hai");
+      if (!m.tmdb) throw new Error("TMDB ID nahi mila");
       const tvId = m.tmdb;
-      const got = (await Promise.all(list.map((s) => tmdbSeasonEpisodes(tvId, s, key)))).flat();
+      const got = (await Promise.all(list.map((season) => requestAdminProvider<Episode[]>({ action: "episodes", id: tvId, season })))).flat();
       const old = new Map(eps.map((e) => [`${e.s}-${e.e}`, e]));
       const merged = got.map((g) => { const o = old.get(`${g.s}-${g.e}`); return { ...g, url: o?.url ?? "", watchUrl: o?.watchUrl ?? "", audio: o?.audio ?? m.audio ?? "" }; });
       const keys = new Set(merged.map((e) => `${e.s}-${e.e}`));
@@ -206,9 +204,8 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
   const seasonAsPost = async (s: number) => {
     setBusy(true);
     try {
-      const key = await activeKey("tmdb");
-      if (!key || !m.tmdb) throw new Error("TMDB key OFF hai");
-      const got = await tmdbSeasonEpisodes(m.tmdb, s, key);
+      if (!m.tmdb) throw new Error("TMDB ID nahi mila");
+      const got = await requestAdminProvider<Episode[]>({ action: "episodes", id: m.tmdb, season: s });
       const t2 = `${titleBase(m.t)} S${String(s).padStart(2, "0")}`;
       setM((p) => ({
         ...p, t: t2, season: s, slug: isNew ? slugify(t2, p.y) : p.slug,
@@ -231,12 +228,15 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
     const enteredUrls = [m.dl, ...links.flatMap((link) => [link.url, link.watchUrl]), ...eps.flatMap((episode) => [episode.url, episode.watchUrl])];
     if (enteredUrls.some((value) => Boolean(value?.trim()) && !isHttpLink(value))) { toast.error("Har link ka URL https:// ya http:// se shuru hona chahiye"); return; }
     const slug = (m.slug || slugify(m.t, m.y)).trim();
-    const data = {
+      const data = {
       ...m,
       slug,
+      ...(m.poster ? { poster: persistedMediaReference(m.poster) } : {}),
+      ...(m.backdrop ? { backdrop: persistedMediaReference(m.backdrop) } : {}),
+      ...(m.shots ? { shots: m.shots.map(persistedMediaReference) } : {}),
       dl: m.dl?.trim() || "",
       links: links.filter((l) => isHttpLink(l.url) || isHttpLink(l.watchUrl)).map((l) => ({ ...l, url: l.url.trim(), ...(l.watchUrl ? { watchUrl: l.watchUrl.trim() } : {}) })),
-      episodes: eps.map((episode) => ({ ...episode, url: episode.url?.trim() ?? "", ...(episode.watchUrl ? { watchUrl: episode.watchUrl.trim() } : {}) })),
+      episodes: eps.map((episode) => ({ ...episode, ...(episode.img ? { img: persistedMediaReference(episode.img) } : {}), url: episode.url?.trim() ?? "", ...(episode.watchUrl ? { watchUrl: episode.watchUrl.trim() } : {}) })),
     };
     setBusy(true);
     const payload = { slug, data: data as unknown as NonNullable<Json>, hidden, sort, updated_at: new Date().toISOString() };
@@ -293,7 +293,7 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
       <div className="grid gap-5 lg:grid-cols-[200px_1fr]">
         <div className="space-y-2">
           <div className="relative aspect-[2/3] overflow-hidden rounded-lg bg-secondary ring-1 ring-border">
-            {m.poster && <img src={m.poster} alt="" className="h-full w-full object-cover" />}
+            {posterPreview && <img src={posterPreview} alt="" className="h-full w-full object-cover" />}
             <SeasonBadge movie={m} />
           </div>
           <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
@@ -330,12 +330,18 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
           <Field label="Director"><input value={m.director} onChange={(e) => set("director", e.target.value)} className={inp} /></Field>
           <Field label="Starcast" className="sm:col-span-2"><input value={m.cast} onChange={(e) => set("cast", e.target.value)} className={inp} /></Field>
           <Field label="Story / Description" className="sm:col-span-2"><textarea rows={4} value={m.desc} onChange={(e) => set("desc", e.target.value)} className={inp} /></Field>
-          <Field label="Poster image (URL ya upload)"><div className="flex gap-2"><input value={m.poster ?? ""} onChange={(e) => set("poster", e.target.value)} placeholder="https://…" className={inp} /><UploadBtn folder="posters" onUrls={(u) => set("poster", u[0])} /></div></Field>
-          <Field label="Backdrop image (URL ya upload)"><div className="flex gap-2"><input value={m.backdrop ?? ""} onChange={(e) => set("backdrop", e.target.value)} placeholder="https://…" className={inp} /><UploadBtn folder="backdrops" onUrls={(u) => set("backdrop", u[0])} /></div></Field>
+          <Field label="Poster image (URL ya upload)"><div className="flex gap-2"><input value={m.poster ? persistedMediaReference(m.poster) : ""} onChange={(e) => set("poster", e.target.value)} placeholder="https://…" className={inp} /><UploadBtn folder="posters" onUrls={(uploads) => { const uploaded = uploads[0]; if (!uploaded) return; set("poster", uploaded.storedUrl); registerImagePreview(uploaded.storedUrl, uploaded.previewUrl); }} /></div></Field>
+          <Field label="Backdrop image (URL ya upload)"><div className="flex gap-2"><input value={m.backdrop ? persistedMediaReference(m.backdrop) : ""} onChange={(e) => set("backdrop", e.target.value)} placeholder="https://…" className={inp} /><UploadBtn folder="backdrops" onUrls={(uploads) => { const uploaded = uploads[0]; if (!uploaded) return; set("backdrop", uploaded.storedUrl); registerImagePreview(uploaded.storedUrl, uploaded.previewUrl); }} /></div></Field>
           <div className="sm:col-span-2 rounded-lg border border-border p-3">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm font-semibold">Screenshots ({shots.length})</p>
-              <UploadBtn folder="shots" multiple label="📷 Gallery se upload" onUrls={(u) => set("shots", [...shots, ...u])} />
+              <UploadBtn folder="shots" multiple label="📷 Gallery se upload" onUrls={(uploads) => {
+                const stored = uploads.map((uploaded) => {
+                  registerImagePreview(uploaded.storedUrl, uploaded.previewUrl);
+                  return uploaded.storedUrl;
+                });
+                set("shots", [...shots, ...stored]);
+              }} />
             </div>
             <div className="flex gap-2">
               <input value={shotUrl} onChange={(e) => setShotUrl(e.target.value)} placeholder="Ya screenshot ka URL paste karein" className={inp} />
@@ -343,12 +349,15 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
             </div>
             {shots.length > 0 && (
               <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
-                {shots.map((s, i) => (
-                  <div key={i} className="relative aspect-video overflow-hidden rounded bg-secondary">
-                    <img src={s} alt="" className="h-full w-full object-cover" />
-                    <button type="button" onClick={() => set("shots", shots.filter((_, k) => k !== i))} className="absolute right-1 top-1 rounded bg-background/80 px-1.5 text-xs" aria-label="Remove screenshot">✕</button>
-                  </div>
-                ))}
+                {shots.map((s, i) => {
+                  const preview = previewFor(s);
+                  return (
+                    <div key={i} className="relative aspect-video overflow-hidden rounded bg-secondary">
+                      {preview && <img src={preview} alt="" className="h-full w-full object-cover" />}
+                      <button type="button" onClick={() => set("shots", shots.filter((_, k) => k !== i))} className="absolute right-1 top-1 rounded bg-background/80 px-1.5 text-xs" aria-label="Remove screenshot">✕</button>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>

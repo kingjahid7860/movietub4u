@@ -1,6 +1,6 @@
 import type { Episode, Movie } from "./movies";
 
-// Browser-side TMDB/OMDb helpers used only inside the admin panel (keys come from the admin-only api_keys table).
+// Provider helpers run from the access-checked admin provider route; API keys stay server-side.
 const T = "https://api.themoviedb.org/3";
 const IMG = "https://image.tmdb.org/t/p/";
 

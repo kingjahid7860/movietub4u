@@ -10,8 +10,6 @@ const MediaQuery = z.object({
   path: z.string().min(1).max(512),
 });
 
-const PREVIEW_TTL_SECONDS = 60 * 15;
-
 export const Route = createFileRoute("/api/public/media")({
   staticData: { sitemap: false },
   server: {
@@ -56,18 +54,20 @@ export const Route = createFileRoute("/api/public/media")({
         }
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { data: signed, error: signingError } = await supabaseAdmin.storage
+        const { data: image, error: downloadError } = await supabaseAdmin.storage
           .from("media")
-          .createSignedUrl(parsed.data.path, PREVIEW_TTL_SECONDS);
-        if (signingError || !signed?.signedUrl) {
+          .download(parsed.data.path);
+        if (downloadError || !image) {
           return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
         }
 
-        return new Response(null, {
-          status: 302,
+        const contentType = /^image\/[a-z0-9.+-]+$/i.test(image.type) ? image.type : "application/octet-stream";
+        return new Response(image, {
           headers: {
-            Location: signed.signedUrl,
+            "Content-Type": contentType,
             "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'",
           },
         });
       },

@@ -1,6 +1,6 @@
 import type { Movie } from "./movies";
 
-// Browser-side IMDb (RapidAPI imdb236) helper for the admin panel; key comes from the admin-only api_keys table.
+// IMDb provider helper is called by the access-checked admin provider route; its key stays server-side.
 const HOST = "imdb236.p.rapidapi.com";
 
 export type ImdbHit = { id: string; media: "movie" | "tv"; title: string; year: string; poster?: string | undefined; overview: string; data: Partial<Movie> };
