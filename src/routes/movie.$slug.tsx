@@ -25,10 +25,11 @@ export const Route = createFileRoute("/movie/$slug")({
   head: ({ loaderData: m, params }) => {
     if (!m) return { meta: [{ title: "Title not found – movietub4u" }, { name: "robots", content: "noindex" }] };
     const title = `${m.t} (${m.y}) ${m.lang} ${m.type} – Cast, Rating, Trailer & Where to Watch | movietub4u`;
+    const genres = Array.isArray(m.genres) ? m.genres : [];
     return {
       meta: [
         { title },
-        { name: "description", content: `${m.t} (${m.y}) ${m.genres.join("/")} ${m.type}, ★${m.rating}. ${m.desc} Streaming on ${m.ott}. Cast, trailer aur official links movietub4u par.` },
+        { name: "description", content: `${m.t} (${m.y}) ${genres.join("/")} ${m.type}, ★${m.rating}. ${m.desc} Streaming on ${m.ott}. Cast, trailer aur official links movietub4u par.` },
         { property: "og:title", content: title },
         { property: "og:description", content: m.desc },
         { property: "og:type", content: "video.movie" },
@@ -38,7 +39,7 @@ export const Route = createFileRoute("/movie/$slug")({
       ],
       links: [{ rel: "canonical", href: `${SITE_ORIGIN}/movie/${params.slug}` }],
       scripts: [{ type: "application/ld+json", children: JSON.stringify({
-        "@context": "https://schema.org", "@type": m.type === "Series" ? "TVSeries" : "Movie", name: m.t, url: `${SITE_ORIGIN}/movie/${params.slug}`, dateCreated: String(m.y), genre: m.genres, description: m.desc, inLanguage: m.lang,
+        "@context": "https://schema.org", "@type": m.type === "Series" ? "TVSeries" : "Movie", name: m.t, url: `${SITE_ORIGIN}/movie/${params.slug}`, dateCreated: String(m.y), genre: genres, description: m.desc, inLanguage: m.lang,
         director: { "@type": "Person", name: m.director }, actor: m.cast.split(", ").map((n) => ({ "@type": "Person", name: n })),
         aggregateRating: { "@type": "AggregateRating", ratingValue: m.rating, bestRating: 10, ratingCount: 1 },
       }) }],
@@ -49,6 +50,7 @@ export const Route = createFileRoute("/movie/$slug")({
 
 function Detail() {
   const m = Route.useLoaderData();
+  const genres = Array.isArray(m.genres) ? m.genres : [];
   const navigate = useNavigate();
   const { titles, settings } = useCatalog();
   const links = visibleLinks(m);
@@ -68,7 +70,7 @@ function Detail() {
   const [url, setUrl] = useState("");
   const [copied, setCopied] = useState(false);
   useEffect(() => setUrl(window.location.href), [m.slug]);
-  const rows: [string, string][] = [["Release Date", m.release], ["Language", m.lang], ["Genre", m.genres.join(", ")], ["Duration", m.dur], ...(m.seasons ? [["Seasons", m.seasons] as [string, string]] : []), ...(m.audio ? [["Audio", m.audio] as [string, string]] : []), ["Director", m.director], ["Starcast", m.cast], ["Available On", m.ott]];
+  const rows: [string, string][] = [["Release Date", m.release], ["Language", m.lang], ["Genre", genres.join(", ")], ["Duration", m.dur], ...(m.seasons ? [["Seasons", m.seasons] as [string, string]] : []), ...(m.audio ? [["Audio", m.audio] as [string, string]] : []), ["Director", m.director], ["Starcast", m.cast], ["Available On", m.ott]];
   return (
     <Shell>
       <section className="relative -mx-4 overflow-hidden" style={{ background: m.backdrop ? `center/cover url(${JSON.stringify(m.backdrop)})` : grad(m) }}>
@@ -84,7 +86,7 @@ function Detail() {
               {m.quality && <span className="rounded bg-secondary px-2 py-1">{m.quality}</span>}
               <span className="rounded bg-secondary px-2 py-1">{m.type}</span>
               <span className="rounded bg-secondary px-2 py-1">{m.dur}</span>
-              {m.genres.map((g) => <Link key={g} to="/browse" search={{ genre: g }} className="rounded border border-border px-2 py-1 hover:border-primary">{g}</Link>)}
+              {genres.map((g) => <Link key={g} to="/browse" search={{ genre: g }} className="rounded border border-border px-2 py-1 hover:border-primary">{g}</Link>)}
             </div>
             <div className="mt-6 flex flex-wrap gap-3">
               {links.length > 0

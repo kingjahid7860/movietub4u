@@ -14,6 +14,7 @@
 - Agent access uses OAuth-verified MCP read tools with caller-scoped database clients; browser tools share visible search actions and never expose privileged mutations or keys.
 - Catalog (titles + site_settings) is loaded once via the public `getCatalog` server fn in the root loader and read with `useCatalog()`; why: SSR content for SEO and one source for all pages.
 - Each title is stored as a `Movie` JSON in `titles.data`; why: admin can add fields without migrations.
+- Normalize title JSON at public, admin, and MCP read boundaries, and guard genre access; why: bot-written incomplete records must not crash screens or tools.
 - Admin panel talks to the database from the browser; database policies (`has_role`) are the security boundary; why: no server secrets needed.
 - Keep `has_role` executable only by signed-in users and trusted server roles, and exclude anonymous sessions from authenticated-table policies; why: guests must not inherit signed-in privileges or enumerate role membership.
 - Require a signed-in session for external movie discovery while keeping manual title requests public; why: protect the saved provider key without closing the request form.

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { AdSlot } from "@/components/AdSlot";
 import { Shell } from "@/components/Shell";
 import { PosterArt, Row } from "@/components/Poster";
-import { GENRES, grad } from "@/lib/movies";
+import { GENRES, grad, hasGenre } from "@/lib/movies";
 import { useCatalog } from "@/lib/catalog";
 import { SeasonBadge } from "@/components/SeasonBadge";
 import { PaginationControls } from "@/components/PaginationControls";
@@ -135,7 +135,7 @@ function Index() {
           <div className="relative grid min-h-[56vw] items-end gap-8 p-5 sm:min-h-0 sm:grid-cols-[1fr_220px] sm:items-center sm:p-12">
             <div key={m.slug} className="animate-in fade-in duration-700">
               <h2 className="font-display text-3xl sm:text-5xl md:text-6xl leading-tight tracking-wide drop-shadow-lg line-clamp-2">{m.t}</h2>
-              <p className="mt-2 text-sm font-semibold text-foreground/90 drop-shadow">{[m.lang, ...m.genres.slice(0, 2)].filter(Boolean).join(" · ")}</p>
+              <p className="mt-2 text-sm font-semibold text-foreground/90 drop-shadow">{[m.lang, ...(Array.isArray(m.genres) ? m.genres.slice(0, 2) : [])].filter(Boolean).join(" · ")}</p>
             </div>
             <div className="hidden sm:block"><PosterArt m={m} big /></div>
           </div>
@@ -172,8 +172,8 @@ function Index() {
       </div>
 
       <AdSlot />
-      <Row title="Weekend Comedy" items={out.filter((x) => x.genres.includes("Comedy")).slice(0, 10)} />
-      <Row title="Late Night Horror" items={out.filter((x) => x.genres.includes("Horror")).slice(0, 10)} />
+      <Row title="Weekend Comedy" items={out.filter((x) => hasGenre(x, "Comedy")).slice(0, 10)} />
+      <Row title="Late Night Horror" items={out.filter((x) => hasGenre(x, "Horror")).slice(0, 10)} />
       <Row title="Anime Must-Watch" items={out.filter((x) => x.type === "Anime").sort((a, b) => b.rating - a.rating).slice(0, 10)} />
 
       <section className="py-6">

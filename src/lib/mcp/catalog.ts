@@ -1,12 +1,12 @@
 import { ToolError, type ToolContext } from "@lovable.dev/mcp-js";
 import { supabaseForUser } from "./supabase";
-import type { Movie } from "@/lib/movies";
+import { normalizeMovie, type Movie } from "@/lib/movies";
 
 export async function readCatalog(ctx: ToolContext) {
   const sb = supabaseForUser(ctx);
   const { data, error } = await sb.from("titles").select("slug,data").eq("hidden", false).order("sort").limit(500);
   if (error) throw new ToolError("Could not read the M4U catalog. Please retry.");
-  return (data ?? []).map((row) => ({ slug: row.slug, movie: row.data as unknown as Movie }));
+  return (data ?? []).map((row) => ({ slug: row.slug, movie: normalizeMovie(row.data, row.slug) }));
 }
 
 export function titleSummary(row: { slug: string; movie: Movie }) {

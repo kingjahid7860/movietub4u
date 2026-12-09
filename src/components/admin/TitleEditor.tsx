@@ -62,6 +62,7 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
   const [bulk, setBulk] = useState({ s: 1, n: 12 });
   const isNew = !row;
   const set = <K extends keyof Movie>(k: K, v: Movie[K]) => setM((p) => ({ ...p, [k]: v }));
+  const genres = Array.isArray(m.genres) ? m.genres : [];
   const links = m.links ?? [];
   const eps = m.episodes ?? [];
   const shots = m.shots ?? [];
@@ -311,7 +312,7 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
           <Field label="Industry"><select value={m.industry ?? ""} onChange={(e) => set("industry", (e.target.value || undefined) as Movie["industry"])} className={inp}><option value="">Auto (language se)</option>{INDUSTRIES.map((x) => <option key={x}>{x}</option>)}</select></Field>
           <Field label="Year"><input type="number" value={m.y} onChange={(e) => set("y", Number(e.target.value))} className={inp} /></Field>
           <Field label="Language"><input value={m.lang} onChange={(e) => set("lang", e.target.value)} className={inp} /></Field>
-          <Field label="Genres" hint={`Comma se alag: ${GENRES.slice(0, 5).join(", ")}…`}><input value={m.genres.join(", ")} onChange={(e) => set("genres", e.target.value.split(",").map((x) => x.trim()).filter(Boolean))} className={inp} /></Field>
+          <Field label="Genres" hint={`Comma se alag: ${GENRES.slice(0, 5).join(", ")}…`}><input value={genres.join(", ")} onChange={(e) => set("genres", e.target.value.split(",").map((x) => x.trim()).filter(Boolean))} className={inp} /></Field>
           <Field label="Audio"><select value={m.audio ?? ""} onChange={(e) => setM((p) => { const { audio: _a, ...r } = p; return e.target.value ? { ...r, audio: e.target.value as NonNullable<Movie["audio"]> } : r; })} className={inp}><option value="">—</option>{AUDIOS.map((a) => <option key={a}>{a}</option>)}</select></Field>
           <Field label="Quality"><input value={m.quality ?? ""} onChange={(e) => set("quality", e.target.value)} placeholder="1080p, 4K, 720p" className={inp} /></Field>
           <div className="sm:col-span-2">

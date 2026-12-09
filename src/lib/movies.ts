@@ -59,6 +59,8 @@ export const GENRES = ["Action", "Comedy", "Drama", "Thriller", "Horror", "Roman
 export const langsOf = (l: Movie[]) => [...new Set(l.map((m) => m.lang))];
 export const yearsOf = (l: Movie[]) => [...new Set(l.map((m) => m.y))].sort((a, b) => b - a);
 export const grad = (m: Movie) => `linear-gradient(160deg,${m.c?.[0] ?? "#1a1a24"} 0%,${m.c?.[1] ?? "#0d0d12"} 85%)`;
+export const hasGenre = (m: Pick<Movie, "genres">, genre: string): boolean =>
+  Array.isArray(m.genres) && m.genres.includes(genre);
 export const similar = (m: Movie, list: Movie[], n = 6) =>
   list.filter((x) => x.slug !== m.slug)
     .map((x) => ({ x, s: (x.genres ?? []).filter((g) => (m.genres ?? []).includes(g)).length + (x.lang === m.lang ? 0.5 : 0) }))
@@ -183,55 +185,78 @@ export function seasonTabs(m: Movie, list: Movie[]): SeasonTab[] {
   }
   return [...out.values()].sort((a, b) => a.s - b.s);
     }
-  // Bot ya incomplete data se website crash hone se bachane ke liye
-export function normalizeMovie(raw: any, slug: string): Movie {
-  if (!raw || typeof raw !== "object") {
+// Bot ya incomplete data ko safe banata hai; database ke original records ko nahi badalta.
+export function normalizeMovie(raw: unknown, slug: string): Movie {
+  const data = recordOf(raw);
+  const text = (value: unknown, fallback = ""): string =>
+    typeof value === "string" && value.trim() ? value : fallback;
+  const numeric = (value: unknown, fallback: number): number => {
+    const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
+    return Number.isFinite(parsed) ? parsed : fallback;
+  };
+  const stringList = (value: unknown): string[] => {
+    const values = Array.isArray(value)
+      ? value
+      : typeof value === "string"
+        ? value.split(",")
+        : [];
+    return values.filter((item): item is string => typeof item === "string").map((item) => item.trim()).filter(Boolean);
+  };
+
+  const genres = stringList(data["genres"]).length
+    ? stringList(data["genres"])
+    : stringList(data["genre"]).length
+      ? stringList(data["genre"])
+      : ["Drama"];
+  const rawColors = data["c"];
+  const c: [string, string] = Array.isArray(rawColors)
+    && typeof rawColors[0] === "string"
+    && typeof rawColors[1] === "string"
+    ? [rawColors[0], rawColors[1]]
+    : ["#1a1a24", "#0d0d12"];
+  const y = numeric(data["y"], 2026);
+  const type = data["type"] === "Series" || data["type"] === "Anime" ? data["type"] : "Movie";
+  const rawEpisodes = Array.isArray(data["episodes"]) ? data["episodes"] : [];
+  const episodes = rawEpisodes.map((value, index): Episode => {
+    const episode = recordOf(value);
     return {
-      slug, t: slug, y: 2026, type: "Movie", genres: ["Action"], lang: "Hindi",
-      dur: "", cast: "", director: "", rating: 7, ott: "", release: "",
-      desc: "", c: ["#1a1a24", "#0d0d12"], watch: [], links: [], episodes: [],
+      ...episode,
+      s: numeric(episode["s"], 1),
+      e: numeric(episode["e"], index + 1),
+      title: text(episode["title"], `Episode ${index + 1}`),
+      ...(typeof episode["url"] === "string" ? { url: episode["url"] } : {}),
+      ...(typeof episode["watchUrl"] === "string" ? { watchUrl: episode["watchUrl"] } : {}),
+      ...(typeof episode["audio"] === "string" ? { audio: episode["audio"] } : {}),
+      ...(typeof episode["img"] === "string" ? { img: episode["img"] } : {}),
+      ...(typeof episode["date"] === "string" ? { date: episode["date"] } : {}),
+      ...(typeof episode["dur"] === "string" ? { dur: episode["dur"] } : {}),
     };
-  }
-  let genres: string[] = [];
-  if (Array.isArray(raw.genres) && raw.genres.length > 0) {
-    genres = raw.genres.map(String).filter(Boolean);
-  } else if (Array.isArray(raw.genre) && raw.genre.length > 0) {
-    genres = raw.genre.map(String).filter(Boolean);
-  } else if (typeof raw.genre === "string" && raw.genre.trim()) {
-    genres = raw.genre.split(",").map((s: string) => s.trim()).filter(Boolean);
-  } else if (typeof raw.genres === "string" && raw.genres.trim()) {
-    genres = raw.genres.split(",").map((s: string) => s.trim()).filter(Boolean);
-  }
-  if (genres.length === 0) genres = ["Drama"];
-
-  const c: [string, string] =
-    Array.isArray(raw.c) && raw.c.length >= 2 && raw.c[0] && raw.c[1]
-      ? [String(raw.c[0]), String(raw.c[1])]
-      : ["#1a1a24", "#0d0d12"];
-
-  const cast = typeof raw.cast === "string" ? raw.cast : Array.isArray(raw.cast) ? raw.cast.join(", ") : "";
-  const y = typeof raw.y === "number" ? raw.y : Number(raw.y) || 2026;
-  const rating = typeof raw.rating === "number" ? raw.rating : Number(raw.rating) || 7.0;
-  const type = raw.type === "Series" || raw.type === "Anime" ? raw.type : "Movie";
+  });
+  const castValue = data["cast"];
+  const cast = typeof castValue === "string"
+    ? castValue
+    : Array.isArray(castValue)
+      ? castValue.filter((person): person is string => typeof person === "string").join(", ")
+      : "";
 
   return {
-    ...raw,
-    slug: raw.slug || slug,
-    t: raw.t || raw.title || slug,
+    ...data,
+    slug: text(data["slug"], slug),
+    t: text(data["t"], text(data["title"], slug)),
     y,
     type,
     genres,
-    lang: raw.lang || "Hindi",
-    dur: raw.dur || (raw.episodes?.length ? `${raw.episodes.length} Episodes` : ""),
+    lang: text(data["lang"], "Hindi"),
+    dur: text(data["dur"], episodes.length ? `${episodes.length} Episodes` : ""),
     cast,
-    director: raw.director || "",
-    rating,
-    ott: raw.ott || "",
-    release: raw.release || String(y),
-    desc: raw.desc || "",
+    director: text(data["director"]),
+    rating: numeric(data["rating"], 7),
+    ott: text(data["ott"]),
+    release: text(data["release"], String(y)),
+    desc: text(data["desc"]),
     c,
-    watch: Array.isArray(raw.watch) ? raw.watch : [],
-    links: Array.isArray(raw.links) ? raw.links : [],
-    episodes: Array.isArray(raw.episodes) ? raw.episodes : [],
-  };
-      }
+    watch: Array.isArray(data["watch"]) ? data["watch"] : [],
+    links: Array.isArray(data["links"]) ? data["links"] : [],
+    episodes,
+  } as Movie;
+}

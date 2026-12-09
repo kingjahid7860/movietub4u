@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { AdSlot } from "@/components/AdSlot";
 import { Shell } from "@/components/Shell";
 import { PosterCard } from "@/components/Poster";
-import { AUDIOS, GENRES, INDUSTRIES, industryOf, langsOf, yearsOf } from "@/lib/movies";
+import { AUDIOS, GENRES, INDUSTRIES, hasGenre, industryOf, langsOf, yearsOf } from "@/lib/movies";
 import { useCatalog } from "@/lib/catalog";
 import { PaginationControls } from "@/components/PaginationControls";
 import { paginateItems } from "@/lib/pagination";
@@ -38,7 +38,7 @@ function Browse() {
   const set = (k: keyof Omit<S, "page">, v: string) => nav({ search: (p) => ({ ...p, [k]: v || undefined, page: undefined }) });
   let list = MOVIES.filter((m) =>
     (!s.q || `${m.t} ${m.cast} ${m.director}`.toLowerCase().includes(s.q.toLowerCase())) &&
-    (!s.type || m.type === s.type) && (!s.genre || m.genres.includes(s.genre)) &&
+    (!s.type || m.type === s.type) && (!s.genre || hasGenre(m, s.genre)) &&
     (!s.lang || m.lang === s.lang) && (!s.year || String(m.y) === s.year) && (!s.audio || m.audio === s.audio) && (!s.ind || industryOf(m) === s.ind));
   list = [...list].sort((a, b) => (s.sort === "rating" ? b.rating - a.rating : s.sort === "az" ? a.t.localeCompare(b.t) : b.y - a.y));
   const page = paginateItems(list, Number(s.page ?? "1"));

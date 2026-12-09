@@ -10,7 +10,10 @@ export default defineTool({
   handler: async ({ query, limit }, ctx) => {
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
     const rows = await readCatalog(ctx);
-    const titles = rows.filter(({ movie: m }) => terms.every((term) => `${m.t} ${m.genres.join(" ")} ${m.desc} ${m.type}`.toLowerCase().includes(term))).slice(0, limit).map(titleSummary);
+    const titles = rows.filter(({ movie: m }) => {
+      const genres = Array.isArray(m.genres) ? m.genres : [];
+      return terms.every((term) => `${m.t} ${genres.join(" ")} ${m.desc} ${m.type}`.toLowerCase().includes(term));
+    }).slice(0, limit).map(titleSummary);
     return { content: [{ type: "text", text: titles.length ? titles.map((m) => `${m.title} (${m.year}) · ${m.type} · ${m.slug}`).join("\n") : "No published titles match." }], structuredContent: { titles } };
   },
 });

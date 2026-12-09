@@ -52,7 +52,7 @@ export function AiChat({ titles, button }: { titles: Movie[]; button: FloatingBu
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs, busy]);
 
-  const catalog = titles.map((m) => [m.slug, m.t, m.y, m.type, m.genres.join("/"), m.lang, m.audio ?? "", m.rating, m.ott].join(" | ")).join("\n").slice(0, 19000);
+  const catalog = titles.map((m) => [m.slug, m.t, m.y, m.type, (Array.isArray(m.genres) ? m.genres : []).join("/"), m.lang, m.audio ?? "", m.rating, m.ott].join(" | ")).join("\n").slice(0, 19000);
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
@@ -99,7 +99,7 @@ export function AiChat({ titles, button }: { titles: Movie[]; button: FloatingBu
                           {mv.poster ? <img src={mv.poster} alt={mv.t} className="h-20 w-14 shrink-0 rounded-lg object-cover" /> : <span className="h-20 w-14 shrink-0 rounded-lg bg-muted" />}
                           <span className="min-w-0 flex-1">
                             <span className="line-clamp-2 block font-bold text-foreground">{mv.t}</span>
-                            <span className="mt-1 block truncate text-xs text-muted-foreground">{[mv.genres[0], mv.audio ?? mv.lang, mv.ott].filter(Boolean).join(" · ")}</span>
+                            <span className="mt-1 block truncate text-xs text-muted-foreground">{[Array.isArray(mv.genres) ? mv.genres[0] : undefined, mv.audio ?? mv.lang, mv.ott].filter(Boolean).join(" · ")}</span>
                           </span>
                           {mv.rating ? <span className="shrink-0 font-bold text-accent">★ {mv.rating}</span> : null}
                         </Link>

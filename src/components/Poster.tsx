@@ -47,7 +47,7 @@ export function PosterCard({ m }: { m: Movie }) {
     <Link to="/movie/$slug" params={{ slug: m.slug }} className="group block">
       <div className="transition-transform duration-300 group-hover:-translate-y-1"><PosterArt m={m} /></div>
       <p className="mt-2 truncate text-sm font-semibold text-foreground group-hover:text-primary">{m.t}</p>
-      <p className="text-xs text-muted-foreground">{m.lang} · {m.genres[0]}</p>
+      <p className="text-xs text-muted-foreground">{m.lang} · {Array.isArray(m.genres) ? m.genres[0] ?? "" : ""}</p>
     </Link>
   );
 }
