@@ -65,7 +65,7 @@ export const Route = createFileRoute("/api/public/media")({
         return new Response(image, {
           headers: {
             "Content-Type": contentType,
-            "Cache-Control": "no-store",
+            "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800",
             "X-Content-Type-Options": "nosniff",
             "Content-Security-Policy": "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'",
           },
