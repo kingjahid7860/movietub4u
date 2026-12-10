@@ -38,9 +38,25 @@ export const Route = createFileRoute("/")({
   }),
   component: Index,
 });
-const pool = [...list.slice(0, 600)].filter((m) => {
+// Har 30 minute me Trending Now ki list badlegi
+const TRENDING_SLOT_MS = 30 * 60 * 1000;
+function pickTrending<T extends { slug: string }>(list: T[], slot: number): T[] {
+  const pool = [...list.slice(0, 60)];
+  let s = slot % 4294967296;
+  const rand = () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
+  for (let k = pool.length - 1; k > 0; k--) {
+    const j = Math.floor(rand() * (k + 1));
+    [pool[k], pool[j]] = [pool[j]!, pool[k]!];
+  }
+  return pool.slice(0, 10);
+}
 function Index() {
   const { titles: MOVIES } = useCatalog();
+    const [slot, setSlot] = useState(() => Math.floor(Date.now() / TRENDING_SLOT_MS));
+  useEffect(() => {
+    const t = setInterval(() => setSlot(Math.floor(Date.now() / TRENDING_SLOT_MS)), 60_000);
+    return () => clearInterval(t);
+  }, []);
   const { page: pageSearch } = Route.useSearch();
   const navigate = Route.useNavigate();
   const shouldScrollToLatest = useRef(false);
@@ -156,7 +172,7 @@ function Index() {
       </section>
 
       <AdSlot />
-      <Row title="Trending Now" items={MOVIES.filter((x) => x.trending).slice(0, 10)} />
+      <Row title="Trending Now" items={pickTrending(MOVIES, slot)} />
       
       <div id="latest-releases" className="scroll-mt-24">
         <Row grid title="Latest Releases" items={latestPage.items} />
