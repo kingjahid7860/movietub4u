@@ -38,7 +38,7 @@ export const Route = createFileRoute("/")({
   }),
   component: Index,
 });
-
+const pool = [...list.slice(0, 600)].filter((m) => {
 function Index() {
   const { titles: MOVIES } = useCatalog();
   const { page: pageSearch } = Route.useSearch();
