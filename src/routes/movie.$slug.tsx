@@ -116,10 +116,7 @@ function Detail() {
           <VpnNote settings={settings?.vpnNote} className="mb-5" />
           {tabs.length > 0 && (tabs.length > 1 || cur?.eps.length) && (
             <>
-              <h2 className="mb-3 mt-8 font-display text-2xl tracking-wide">Episodes</h2>
-              <div className="no-scrollbar mb-3 flex gap-5 overflow-x-auto border-b border-border">
-                {tabs.map((t) => <button key={t.s} onClick={() => { if (t.slug !== m.slug) { void navigate({ to: "/movie/$slug", params: { slug: t.slug } }); return; } setSeason(t.s); setMore(false); }} className={`shrink-0 border-b-2 pb-2 text-sm font-semibold ${t.s === cur?.s ? "border-primary text-foreground" : "border-transparent text-muted-foreground"}`}>Season {t.s}</button>)}
-              </div>
+           <SeasonPicker tabs={tabs} current={cur?.s} fallbackPoster={m.poster} onPick={(t) => { if (t.slug !== m.slug) { void navigate({ to: "/movie/$slug", params: { slug: t.slug } }); return; } setSeason(t.s); setMore(false); }} />
               <ul className="space-y-3">
                 {shown.map((e) => (
                   <li key={`${e.s}-${e.e}`} className="rounded-lg border border-border bg-card p-2.5 text-sm">
