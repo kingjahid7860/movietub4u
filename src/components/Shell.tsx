@@ -38,28 +38,26 @@ function Account() {
   );
 }
 
-const ico = "h-6 w-6";
-const I = {
-  home: <svg viewBox="0 0 24 24" className={ico} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" /></svg>,
-  search: <svg viewBox="0 0 24 24" className={ico} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>,
-  stuff: <svg viewBox="0 0 24 24" className={ico} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg>,
-  updates: <svg viewBox="0 0 24 24" className={ico} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></svg>,
-  user: <svg viewBox="0 0 24 24" className={ico} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>,
+type NavIconName = "home" | "search" | "stuff" | "user";
+const navIcon = (name: NavIconName, on = false) => {
+    const p = { viewBox: "0 0 24 24", className: on ? "h-7 w-7 text-primary" : "h-7 w-7", fill: "none", stroke: "currentColor", strokeWidth: on ? 2.4 : 1.9, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
+  if (name === "home") return <svg {...p} fill={on ? "currentColor" : "none"}><path d="M3 10.2 12 3l9 7.2V20a1.5 1.5 0 0 1-1.5 1.5H15v-6h-6v6H4.5A1.5 1.5 0 0 1 3 20z" /></svg>;
+  if (name === "search") return <svg {...p}><circle cx="11" cy="11" r="7" /><path d="m20.5 20.5-4-4" /></svg>;
+  if (name === "stuff") return <svg {...p} fill={on ? "currentColor" : "none"}><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg>;
+  return <svg {...p}><circle cx="12" cy="12" r="10" /><circle cx="12" cy="10" r="3" fill={on ? "currentColor" : "none"} /><path d="M6.2 18.8a7 7 0 0 1 11.6 0" /></svg>;
 };
 
 function BottomNav({ onSearch }: { onSearch: () => void }) {
   const { user, isAdmin } = useAuth();
-  const it = "flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-semibold text-muted-foreground hover:text-foreground";
-  const act = { className: "text-primary" };
+  const it = "flex flex-1 items-center justify-center py-3 text-foreground transition active:scale-90";
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-background/95 backdrop-blur sm:hidden">
-      <Link to="/" search={{ page: undefined }} className={it} activeOptions={{ exact: true, includeSearch: false }} activeProps={act}>{I.home}Home</Link>
-      <button type="button" onClick={onSearch} className={it}>{I.search}Search</button>
-      <Link to="/watchlist" className={it} activeProps={act}>{I.stuff}My Stuff</Link>
-      <Link to="/browse" search={{ sort: "latest" }} className={it} activeProps={act}>{I.updates}Updates</Link>
-      {!user ? <Link to="/auth" className={it} activeProps={act}>{I.user}Profile</Link>
-        : isAdmin ? <Link to="/m4u-admin" className={it} activeProps={act}>{I.user}Admin</Link>
-        : <button type="button" onClick={() => { if (confirm("Logout karein?")) void supabase.auth.signOut(); }} className={it}>{I.user}Sign out</button>}
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden">
+      <Link to="/" search={{ page: undefined }} aria-label="Home" className={it} activeOptions={{ exact: true, includeSearch: false }}>{({ isActive }) => navIcon("home", isActive)}</Link>
+      <button type="button" onClick={onSearch} aria-label="Search" className={it}>{navIcon("search")}</button>
+      <Link to="/watchlist" aria-label="My Stuff" className={it}>{({ isActive }) => navIcon("stuff", isActive)}</Link>
+      {!user ? <Link to="/auth" aria-label="Profile" className={it}>{({ isActive }) => navIcon("user", isActive)}</Link>
+        : isAdmin ? <Link to="/m4u-admin" aria-label="Admin" className={it}>{({ isActive }) => navIcon("user", isActive)}</Link>
+        : <button type="button" aria-label="Sign out" onClick={() => { if (confirm("Logout karein?")) void supabase.auth.signOut(); }} className={it}>{navIcon("user")}</button>}
     </nav>
   );
 }
