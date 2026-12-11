@@ -99,8 +99,8 @@ function Detail() {
         </div>
       </section>
 
-      <div className="grid gap-8 py-8 lg:grid-cols-[1fr_300px]">
-        <section>
+      <div className="grid grid-cols-1 gap-8 py-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <section className="min-w-0">
           <h2 className="mb-3 font-display text-2xl tracking-wide">Details</h2>
           <dl className="divide-y divide-border overflow-hidden rounded-lg bg-card">
             {rows.map(([k, v]) => <div key={k} className="grid grid-cols-[130px_1fr] gap-3 p-3 text-sm"><dt className="text-muted-foreground">{k}</dt><dd className="font-medium">{v}</dd></div>)}
