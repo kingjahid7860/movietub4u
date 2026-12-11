@@ -168,7 +168,8 @@ const SEASON_RE = /\s*[-:(|]?\s*(?:s|season\s*)(\d{1,2})\)?\s*$/i;
 export const titleBase = (t: string) => t.replace(SEASON_RE, "").trim();
 export const seasonBase = (t: string) => titleBase(t).toLowerCase();
 export const seasonNum = (t: string): number | null => { const r = SEASON_RE.exec(t); return r ? Number(r[1]) : null; };
-export type SeasonTab = { s: number; slug: string; eps: Episode[] };
+export type SeasonTab = { s: number; slug: string; eps: Episode[]; poster?: string; audio?: string };
+const audioTag = (a?: string) => !a ? undefined : a === "Dual Audio" ? "Hindi • Eng" : a === "Hindi Dubbed" ? "Hindi" : a === "Subbed" ? "Sub" : a.replace(/english/i, "Eng").replace(/\s*[+&,/]\s*/g, " • ");
 export function seasonTabs(m: Movie, list: Movie[]): SeasonTab[] {
   if (m.type === "Movie") return [];
   const base = seasonBase(m.t);
@@ -180,7 +181,7 @@ export function seasonTabs(m: Movie, list: Movie[]): SeasonTab[] {
     const nums = own ? [own] : eps.length ? [...new Set(eps.map((e) => e.s))] : [1];
     for (const s of nums) {
       if (out.has(s)) continue;
-      out.set(s, { s, slug: x.slug, eps: eps.filter((e) => own ? true : e.s === s).map((e) => ({ ...e, s })) });
+      out.set(s, { s, slug: x.slug, poster: x.poster, audio: audioTag(x.audio ?? eps.find((e) => e.audio)?.audio), eps: eps.filter((e) => own ? true : e.s === s).map((e) => ({ ...e, s })) });
     }
   }
   return [...out.values()].sort((a, b) => a.s - b.s);
