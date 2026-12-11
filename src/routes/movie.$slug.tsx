@@ -124,9 +124,21 @@ function Detail() {
                 {shown.map((e) => (
                   <li key={`${e.s}-${e.e}`} className="rounded-lg border border-border bg-card p-2.5 text-sm">
                     <div className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 sm:grid-cols-[10rem_minmax(0,1fr)_7.5rem] sm:items-center">
-                    <div className="relative aspect-video w-full overflow-hidden rounded-md bg-muted">
-                      {e.img ? <img src={e.img} alt={e.title} loading="lazy" className="h-full w-full object-cover" /> : <span className="grid h-full place-items-center font-display text-xl text-primary">E{String(e.e).padStart(2, "0")}</span>}
-                    </div>
+                    {(() => {
+                      const watch = isHttpLink(e.watchUrl) ? e.watchUrl.trim() : "";
+                      const q = m.quality ?? "";
+                      const hd = /2160|4k/i.test(q) ? "4K" : /1080|720|hd/i.test(q) ? "HD" : "";
+                      const inner = (<>
+                        {e.img ? <img src={e.img} alt={e.title} loading="lazy" className="h-full w-full object-cover" /> : <span className="grid h-full place-items-center font-display text-xl text-primary">E{String(e.e).padStart(2, "0")}</span>}
+                        {hd && <span className="absolute left-1 top-1 rounded bg-black/70 px-1 text-[10px] font-bold text-white">{hd}</span>}
+                        {e.dur && <span className="absolute bottom-1 right-1 rounded bg-black/70 px-1 text-[10px] font-semibold text-white">{e.dur}</span>}
+                        {watch && <span className="absolute inset-0 grid place-items-center"><span className="grid size-8 place-items-center rounded-full bg-black/60 text-white transition group-hover:scale-110"><Play aria-hidden="true" className="size-4 fill-current" /></span></span>}
+                      </>);
+                      const box = "group relative block aspect-video w-full overflow-hidden rounded-md bg-muted";
+                      return watch
+                        ? <a href={watch} target="_blank" rel="noopener noreferrer" aria-label={`Watch Online episode ${e.e}`} className={box}>{inner}</a>
+                        : <div className={box}>{inner}</div>;
+                    })()}
                     <div className="min-w-0 flex-1">
                       <b className="line-clamp-2 block text-sm">Ep {String(e.e).padStart(2, "0")}: {e.title || `Episode ${e.e}`}</b>
                       <span className="text-xs text-muted-foreground">S{e.s} E{e.e}{e.date && ` • ${e.date}`}{e.dur && ` • ${e.dur}`}{e.audio && ` • ${e.audio}`}</span>
@@ -135,8 +147,8 @@ function Detail() {
                       {isHttpLink(e.watchUrl) && <Button asChild className="h-9 min-w-0 gap-1 px-2 text-xs bg-watch-online text-watch-online-foreground hover:bg-watch-online/90">
                         <a href={e.watchUrl.trim()} target="_blank" rel="noopener noreferrer" aria-label={`Watch Online episode ${e.e}`}><Play aria-hidden="true" className="size-3.5" />Watch Online</a>
                       </Button>}
-                      {isHttpLink(e.url) && <Button asChild variant="destructive" className="h-9 min-w-0 gap-1 px-2 text-xs">
-                        <a href={resolveDownloadUrl(e.url, settings?.domainSwitcher)} target="_blank" rel="noopener noreferrer" aria-label={`Download episode ${e.e}`}><Download aria-hidden="true" className="size-3.5" />Download</a>
+                     {isHttpLink(e.url) && <Button asChild variant="destructive" className="h-10 min-w-0 gap-1.5 px-2 text-sm font-semibold shadow-lg shadow-destructive/40">
+                        <a href={resolveDownloadUrl(e.url, settings?.domainSwitcher)} target="_blank" rel="noopener noreferrer" aria-label={`Download episode ${e.e}`}><Download aria-hidden="true" className="size-4" />Download{m.quality && !isHttpLink(e.watchUrl) && <span className="ml-1 rounded border border-white/30 bg-black/20 px-1.5 py-0.5 text-[10px] font-bold sm:hidden">{m.quality}</span>}</a>
                       </Button>}
                     </div>
                     </div>
