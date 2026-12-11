@@ -12,6 +12,7 @@ import { TrailerPlayer } from "@/components/TrailerPlayer";
 import { Button } from "@/components/ui/button";
 import { Download, Play } from "lucide-react";
 import { SITE_ORIGIN } from "@/lib/site-identity";
+import { VpnNote } from "@/components/VpnNote";
 import { SeasonPicker } from "@/components/SeasonPicker";
 
 export const Route = createFileRoute("/movie/$slug")({
