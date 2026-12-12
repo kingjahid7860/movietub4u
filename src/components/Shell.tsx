@@ -49,9 +49,12 @@ const navIcon = (name: NavIconName, on = false) => {
 
 function BottomNav({ onSearch }: { onSearch: () => void }) {
   const { user, isAdmin } = useAuth();
-  const it = "flex flex-1 items-center justify-center py-3 text-foreground transition active:scale-90";
+  const it = "flex flex-1 items-center justify-center py-2.5 text-foreground transition active:scale-90";
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden">
+    <nav
+      aria-label="Main"
+      className="fixed bottom-3 left-4 right-4 z-40 mx-auto flex max-w-md items-center justify-around rounded-full border border-white/10 bg-black/85 px-2 py-1 shadow-2xl backdrop-blur-xl sm:hidden"
+    >
       <Link to="/" search={{ page: undefined }} aria-label="Home" className={it} activeOptions={{ exact: true, includeSearch: false }}>{({ isActive }) => navIcon("home", isActive)}</Link>
       <button type="button" onClick={onSearch} aria-label="Search" className={it}>{navIcon("search")}</button>
       <Link to="/watchlist" aria-label="My Stuff" className={it}>{({ isActive }) => navIcon("stuff", isActive)}</Link>
@@ -270,7 +273,7 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Join our Telegram channel"
-          className="fixed bottom-[4.5rem] left-4 z-40 flex items-center gap-2 rounded-full bg-[#229ED9] px-3.5 py-2 text-xs font-bold text-white shadow-xl hover:opacity-95 active:scale-95 sm:bottom-6 sm:left-6"
+          className="fixed bottom-[4.85rem] left-4 z-40 flex items-center gap-2 rounded-full bg-[#229ED9] px-3.5 py-2 text-xs font-bold text-white shadow-xl hover:opacity-95 active:scale-95 sm:bottom-6 sm:left-6"
         >
           <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 fill-current" aria-hidden>
             <path d="M9.8 15.6 9.4 20c.6 0 .9-.3 1.2-.6l2.9-2.8 6 4.4c1.1.6 1.9.3 2.2-1L24 3.6c.4-1.6-.6-2.3-1.7-1.9L1.2 9.9c-1.5.6-1.5 1.5-.3 1.9l5.4 1.7L18.9 5.6c.6-.4 1.1-.2.7.2"/>
