@@ -312,8 +312,19 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
                       ))}
                     </div>
                   </div>
-                ) : hits.length === 0 ? (
-                  <p className="px-4 py-6 text-sm text-muted-foreground">Kuch nahi mila "{v.trim()}"</p>
+                  ) : hits.length === 0 ? (
+                  <div className="mx-3 my-4 rounded-xl border border-primary/20 bg-card p-4 text-center shadow-lg">
+                    <p className="font-display text-lg tracking-wide text-foreground">Kuch nahi mila "{v.trim()}"</p>
+                    <p className="mt-1 text-xs text-muted-foreground">Fikar mat karein! Aap is movie/series ka naam humein request kar sakte hain.</p>
+                    <Link
+                      to="/request"
+                      search={{ title: v.trim() }}
+                      onClick={() => setOpen(false)}
+                      className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground shadow-md transition hover:opacity-90 active:scale-95"
+                    >
+                      ✉ "{v.trim()}" Request Karein
+                    </Link>
+                  </div>
                 ) : (
                   <ul>
                     {hits.map((m) => (
