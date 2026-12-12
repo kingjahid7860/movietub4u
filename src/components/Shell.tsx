@@ -79,62 +79,62 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
   const pathname = location.pathname;
   const search = (location.search || {}) as Record<string, string | undefined>;
 
-  const navCategories = [
+    const navCategories = [
     {
       label: "Home",
       to: "/" as const,
       search: { page: undefined },
       active: pathname === "/" && !search.type && !search.ind,
-      img: "https://images.unsplash.com/photo-1593784991095-a205069470b6?w=240&auto=format&fit=crop&q=80",
+      img: "/home.jpg",
     },
     {
       label: "Movies",
       to: "/browse" as const,
       search: { type: "Movie" },
       active: pathname === "/browse" && search.type === "Movie",
-      img: "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=240&auto=format&fit=crop&q=80",
+      img: "/movies.jpg",
     },
     {
       label: "Web Series",
       to: "/browse" as const,
       search: { type: "Series" },
       active: pathname === "/browse" && search.type === "Series",
-      img: "https://images.unsplash.com/photo-1574375927938-d5a98e8ffe85?w=240&auto=format&fit=crop&q=80",
+      img: "/series.png",
     },
     {
       label: "Anime",
       to: "/browse" as const,
       search: { type: "Anime" },
       active: pathname === "/browse" && search.type === "Anime",
-      img: "https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=240&auto=format&fit=crop&q=80",
+      img: "/anime.png",
     },
     {
       label: "Bollywood",
       to: "/browse" as const,
       search: { ind: "Bollywood" },
       active: pathname === "/browse" && search.ind === "Bollywood",
-      img: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=240&auto=format&fit=crop&q=80",
+      img: "/bollywood.jpg",
     },
     {
       label: "Hollywood",
       to: "/browse" as const,
       search: { ind: "Hollywood" },
       active: pathname === "/browse" && search.ind === "Hollywood",
-      img: "https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=240&auto=format&fit=crop&q=80",
+      img: "/hollywood.jpg",
     },
     {
       label: "K-Drama",
       to: "/browse" as const,
       search: { ind: "K-Drama" },
       active: pathname === "/browse" && search.ind === "K-Drama",
-      img: "https://images.unsplash.com/photo-1546874177-9e664107314e?w=240&auto=format&fit=crop&q=80",
+      img: "/kdrama.jpg",
     },
     {
       label: "Request",
       to: "/request" as const,
       search: undefined,
       active: pathname === "/request",
-      img: "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?w=240&auto=format&fit=crop&q=80",
+      img: "/request.jpg",
     },
   ];
   const { settings, titles } = useCatalog();
