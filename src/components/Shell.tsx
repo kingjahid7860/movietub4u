@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useLocation } from "@tanstack/react-router";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import logo from "@/assets/m4u-logo.png";
@@ -75,6 +75,68 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
   const [v, setV] = useState(q);
   const [open, setOpen] = useState(false);
   const nav = useNavigate();
+  const location = useLocation();
+  const pathname = location.pathname;
+  const search = (location.search || {}) as Record<string, string | undefined>;
+
+  const navCategories = [
+    {
+      label: "Home",
+      to: "/" as const,
+      search: { page: undefined },
+      active: pathname === "/" && !search.type && !search.ind,
+      img: "https://images.unsplash.com/photo-1593784991095-a205069470b6?w=240&auto=format&fit=crop&q=80",
+    },
+    {
+      label: "Movies",
+      to: "/browse" as const,
+      search: { type: "Movie" },
+      active: pathname === "/browse" && search.type === "Movie",
+      img: "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=240&auto=format&fit=crop&q=80",
+    },
+    {
+      label: "Web Series",
+      to: "/browse" as const,
+      search: { type: "Series" },
+      active: pathname === "/browse" && search.type === "Series",
+      img: "https://images.unsplash.com/photo-1574375927938-d5a98e8ffe85?w=240&auto=format&fit=crop&q=80",
+    },
+    {
+      label: "Anime",
+      to: "/browse" as const,
+      search: { type: "Anime" },
+      active: pathname === "/browse" && search.type === "Anime",
+      img: "https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=240&auto=format&fit=crop&q=80",
+    },
+    {
+      label: "Bollywood",
+      to: "/browse" as const,
+      search: { ind: "Bollywood" },
+      active: pathname === "/browse" && search.ind === "Bollywood",
+      img: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=240&auto=format&fit=crop&q=80",
+    },
+    {
+      label: "Hollywood",
+      to: "/browse" as const,
+      search: { ind: "Hollywood" },
+      active: pathname === "/browse" && search.ind === "Hollywood",
+      img: "https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=240&auto=format&fit=crop&q=80",
+    },
+    {
+      label: "K-Drama",
+      to: "/browse" as const,
+      search: { ind: "K-Drama" },
+      active: pathname === "/browse" && search.ind === "K-Drama",
+      img: "https://images.unsplash.com/photo-1546874177-9e664107314e?w=240&auto=format&fit=crop&q=80",
+    },
+    {
+      label: "Request",
+      to: "/request" as const,
+      search: undefined,
+      active: pathname === "/request",
+      img: "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?w=240&auto=format&fit=crop&q=80",
+    },
+  ];
   const { settings, titles } = useCatalog();
 
   const [recentSlugs, setRecentSlugs] = useState<string[]>(() => {
@@ -147,15 +209,39 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
             <span>movie<span className="text-primary">tub</span><span className="text-accent">4u</span></span>
           </Link>
           <div className="ml-auto hidden sm:order-last sm:ml-0 sm:block"><Account /></div>
-          <nav className="no-scrollbar order-3 flex w-full gap-5 overflow-x-auto text-sm font-semibold sm:order-none sm:w-auto">
-            <Link to="/" search={{ page: undefined }} className="text-muted-foreground hover:text-foreground" activeOptions={{ exact: true }} activeProps={{ className: "text-foreground" }}>Home</Link>
-            <Link to="/browse" search={{ type: "Movie" }} className="text-muted-foreground hover:text-foreground">Movies</Link>
-            <Link to="/browse" search={{ type: "Series" }} className="whitespace-nowrap text-muted-foreground hover:text-foreground">Web Series</Link>
-            <Link to="/browse" search={{ type: "Anime" }} className="text-muted-foreground hover:text-foreground">Anime</Link>
-            <Link to="/browse" search={{ ind: "Bollywood" }} className="whitespace-nowrap text-muted-foreground hover:text-foreground">Bollywood</Link>
-            <Link to="/browse" search={{ ind: "Hollywood" }} className="whitespace-nowrap text-muted-foreground hover:text-foreground">Hollywood</Link>
-            <Link to="/browse" search={{ ind: "K-Drama" }} className="whitespace-nowrap text-muted-foreground hover:text-foreground">K-Drama</Link>
-            <Link to="/request" className="text-muted-foreground hover:text-foreground" activeProps={{ className: "text-foreground" }}>Request</Link>
+          <nav className="no-scrollbar order-3 flex w-full gap-2.5 overflow-x-auto py-1 sm:order-none sm:w-auto">
+            {navCategories.map((c) => (
+              <Link
+                key={c.label}
+                to={c.to}
+                search={c.search as any}
+                className={`group relative flex h-[52px] min-w-[98px] shrink-0 items-center justify-center overflow-hidden rounded-xl border text-center transition active:scale-95 ${
+                  c.active
+                    ? "border-primary ring-2 ring-primary/80 shadow-[0_0_14px_rgba(239,68,68,0.65)]"
+                    : "border-white/10 opacity-75 hover:opacity-100 hover:border-white/30"
+                }`}
+              >
+                <img
+                  src={c.img}
+                  alt=""
+                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-110"
+                  loading="lazy"
+                />
+                <div
+                  className={`absolute inset-0 ${
+                    c.active
+                      ? "bg-gradient-to-t from-black/85 via-black/50 to-black/35"
+                      : "bg-gradient-to-t from-black/85 via-black/65 to-black/55 group-hover:from-black/70 group-hover:via-black/45"
+                  }`}
+                />
+                <span className="relative z-10 px-2 font-display text-base tracking-wide text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
+                  {c.label}
+                </span>
+                {c.active && (
+                  <span className="absolute top-1.5 right-1.5 z-10 h-2 w-2 rounded-full bg-primary shadow-[0_0_8px_rgba(239,68,68,1)]" />
+                )}
+              </Link>
+            ))}
           </nav>
           <button type="button" onClick={() => searchTitles(v)} aria-label="Open search" className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md border border-input bg-card py-2.5 pl-3 pr-2 text-left text-sm text-muted-foreground hover:border-primary sm:max-w-sm">
             <span className="truncate">{v || "Search here..."}</span>
