@@ -78,63 +78,63 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
   const location = useLocation();
   const pathname = location.pathname;
   const search = (location.search || {}) as Record<string, string | undefined>;
-
-    const navCategories = [
+  
+  const navCategories = [
     {
       label: "Home",
       to: "/" as const,
       search: { page: undefined },
       active: pathname === "/" && !search.type && !search.ind,
-      img: "/home.jpg",
+      img: "/home.jpg.jpg",
     },
     {
       label: "Movies",
       to: "/browse" as const,
       search: { type: "Movie" },
       active: pathname === "/browse" && search.type === "Movie",
-      img: "/movies.jpg",
+      img: "/movies.jpg.jpg",
     },
     {
       label: "Web Series",
       to: "/browse" as const,
       search: { type: "Series" },
       active: pathname === "/browse" && search.type === "Series",
-      img: "/series.png",
+      img: "/series.png.png",
     },
     {
       label: "Anime",
       to: "/browse" as const,
       search: { type: "Anime" },
       active: pathname === "/browse" && search.type === "Anime",
-      img: "/anime.png",
+      img: "/anime.png.png",
     },
     {
       label: "Bollywood",
       to: "/browse" as const,
       search: { ind: "Bollywood" },
       active: pathname === "/browse" && search.ind === "Bollywood",
-      img: "/bollywood.jpg",
+      img: "/bollywood.jpg.jpg",
     },
     {
       label: "Hollywood",
       to: "/browse" as const,
       search: { ind: "Hollywood" },
       active: pathname === "/browse" && search.ind === "Hollywood",
-      img: "/hollywood.jpg",
+      img: "/hollywood.jpg.jpg",
     },
     {
       label: "K-Drama",
       to: "/browse" as const,
       search: { ind: "K-Drama" },
       active: pathname === "/browse" && search.ind === "K-Drama",
-      img: "/kdrama.jpg",
+      img: "/kdrama.jpg.jpg",
     },
     {
       label: "Request",
       to: "/request" as const,
       search: undefined,
       active: pathname === "/request",
-      img: "/request.jpg",
+      img: "/request.jpg.jpg",
     },
   ];
   const { settings, titles } = useCatalog();
