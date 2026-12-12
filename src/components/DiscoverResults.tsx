@@ -34,14 +34,22 @@ export function DiscoverResults({ q, have }: { q: string; have: string[] }) {
 
   const owned = new Set(have.map(norm));
   const extra = hits.filter((h) => !owned.has(norm(h.title)));
-  if (authReady && !hasSession && q.trim().length >= 2) {
+    if (authReady && !hasSession && q.trim().length >= 2) {
     return (
-      <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-3 text-sm">
-        <p className="text-muted-foreground">Movie suggestions ke liye login karein; naam manually request kar sakte hain.</p>
-        <Link to="/auth" className="shrink-0 font-semibold text-primary">Login</Link>
+      <div className="flex flex-col gap-2 border-t border-border px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-muted-foreground">Suggestions ke liye login karein ya seedha request karein:</p>
+        <div className="flex items-center gap-3">
+          <Link to="/request" search={{ title: q.trim() }} className="font-bold text-primary hover:underline">
+            ✉ Request "{q.trim()}"
+          </Link>
+          <span className="text-muted-foreground">·</span>
+          <Link to="/auth" className="font-semibold text-accent hover:underline">
+            Login
+          </Link>
+        </div>
       </div>
     );
-  }
+    }
   if (!extra.length) return null;
 
   const send = async () => {
