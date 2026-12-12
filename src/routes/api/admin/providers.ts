@@ -74,7 +74,7 @@ export const Route = createFileRoute("/api/admin/providers")({
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const getKey = async (provider: string) => {
             const { data, error } = await supabaseAdmin.from("api_keys").select("key")
-              .eq("provider", provider).eq("active", true).order("created_at").limit(1).maybeSingle();
+            .eq("provider", provider).eq("active", true).order("created_at", { ascending: false }).limit(1).maybeSingle();
             if (error) throw new Error("Provider key unavailable");
             return data?.key ?? null;
           };
