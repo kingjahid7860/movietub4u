@@ -74,13 +74,18 @@ export function Dashboard({ go }: { go: (t: string) => void }) {
     </div>
   );
 }
-
 export function TitlesList({ onEdit }: { onEdit: (r: Row | null) => void }) {
   const qc = useQueryClient();
   const { data = [], isLoading } = useQuery(titlesQ);
   const [q, setQ] = useState("");
   const [type, setType] = useState("");
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 40;
   const list = data.filter((r) => (!type || r.data.type === type || (type === "hidden" && r.hidden)) && (!q || r.data.t.toLowerCase().includes(q.toLowerCase())));
+  const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const visible = list.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
   const patch = async (r: Row, p: { hidden?: boolean; data?: Row["data"] }) => {
     const { error } = await supabase.from("titles").update({ ...(p.hidden !== undefined ? { hidden: p.hidden } : {}), ...(p.data ? { data: p.data as unknown as NonNullable<Json> } : {}) }).eq("slug", r.slug);
     if (error) toast.error(error.message); else { await refresh(qc); toast.success("Updated"); }
@@ -93,32 +98,42 @@ export function TitlesList({ onEdit }: { onEdit: (r: Row | null) => void }) {
   return (
     <Card title="All Titles" desc={`${data.length} titles`} action={<button onClick={() => onEdit(null)} className={btn}>+ Add new</button>}>
       <div className="mb-3 flex flex-wrap gap-2">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search…" className={`${inp} max-w-xs`} />
-        <select value={type} onChange={(e) => setType(e.target.value)} className={`${inp} w-auto`}><option value="">All</option><option>Movie</option><option>Series</option><option>Anime</option><option value="hidden">Hidden</option></select>
+        <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="Search…" className={`${inp} max-w-xs`} />
+        <select value={type} onChange={(e) => { setType(e.target.value); setPage(1); }} className={`${inp} w-auto`}><option value="">All</option><option>Movie</option><option>Series</option><option>Anime</option><option value="hidden">Hidden</option></select>
       </div>
       {isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : (
-        <div className="divide-y divide-border">
-          {list.map((r) => (
-            <div key={r.slug} className="flex flex-wrap items-center gap-3 py-3">
-              <div className="h-16 w-11 flex-none overflow-hidden rounded" style={{ background: `linear-gradient(160deg,${r.data.c?.[0] ?? "#333"},${r.data.c?.[1] ?? "#111"})` }}>{r.data.poster && <img src={r.data.poster} alt="" className="h-full w-full object-cover" />}</div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{r.data.t} <span className="text-muted-foreground">({r.data.y})</span></p>
-                <p className="text-xs text-muted-foreground">{r.data.type} · {r.data.lang} · {r.clicks} views {r.hidden && <b className="ml-1 text-primary">· HIDDEN</b>}{r.data.featured && " · Featured"}{r.data.trending && " · Trending"}</p>
+        <>
+          <div className="divide-y divide-border">
+            {visible.map((r) => (
+              <div key={r.slug} className="flex flex-wrap items-center gap-3 py-3">
+                <div className="h-16 w-11 flex-none overflow-hidden rounded" style={{ background: `linear-gradient(160deg,${r.data.c?.[0] ?? "#333"},${r.data.c?.[1] ?? "#111"})` }}>{r.data.poster && <img src={r.data.poster} alt="" className="h-full w-full object-cover" />}</div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold">{r.data.t} <span className="text-muted-foreground">({r.data.y})</span></p>
+                  <p className="text-xs text-muted-foreground">{r.data.type} · {r.data.lang} · {r.clicks} views {r.hidden && <b className="ml-1 text-primary">· HIDDEN</b>}{r.data.featured && " · Featured"}{r.data.trending && " · Trending"}</p>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  <button onClick={() => patch(r, { data: { ...r.data, trending: !r.data.trending } })} className={btn2} title="Trending">{r.data.trending ? "🔥" : "☆"}</button>
+                  <button onClick={() => patch(r, { hidden: !r.hidden })} className={btn2}>{r.hidden ? "Show" : "Hide"}</button>
+                  <button onClick={() => onEdit(r)} className={btn}>Edit</button>
+                  <button onClick={() => del(r)} className={btn2} aria-label="Delete">🗑</button>
+                </div>
               </div>
-              <div className="flex flex-wrap gap-1.5">
-                <button onClick={() => patch(r, { data: { ...r.data, trending: !r.data.trending } })} className={btn2} title="Trending">{r.data.trending ? "🔥" : "☆"}</button>
-                <button onClick={() => patch(r, { hidden: !r.hidden })} className={btn2}>{r.hidden ? "Show" : "Hide"}</button>
-                <button onClick={() => onEdit(r)} className={btn}>Edit</button>
-                <button onClick={() => del(r)} className={btn2} aria-label="Delete">🗑</button>
+            ))}
+          </div>
+          {totalPages > 1 && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 text-xs">
+              <p className="text-muted-foreground">Page {currentPage} of {totalPages} ({list.length} titles)</p>
+              <div className="flex gap-2">
+                <button disabled={currentPage <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className={btn2}>← Prev</button>
+                <button disabled={currentPage >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))} className={btn2}>Next →</button>
               </div>
             </div>
-          ))}
-        </div>
+          )}
+        </>
       )}
     </Card>
   );
 }
-
 export function Requests({ onAdd }: { onAdd?: (title: string, id: string) => void }) {
   const qc = useQueryClient();
   const { data = [] } = useQuery(requestsQ);
