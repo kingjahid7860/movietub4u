@@ -70,11 +70,20 @@ export const Route = createFileRoute("/api/admin/providers")({
         const { data: staff, error: staffError } = await userClient.rpc("is_staff", { _user_id: userData.user.id });
         if (staffError || !staff) return json({ error: "Not allowed" }, 403);
 
-        try {
-          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+       try {
           const getKey = async (provider: string) => {
-            const { data, error } = await supabaseAdmin.from("api_keys").select("key")
-            .eq("provider", provider).eq("active", true).order("created_at", { ascending: false }).limit(1).maybeSingle();
+            if (process.env["SUPABASE_SERVICE_ROLE_KEY"]) {
+              try {
+                const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+                const { data } = await supabaseAdmin.from("api_keys").select("key")
+                  .eq("provider", provider).eq("active", true).order("created_at", { ascending: false }).limit(1).maybeSingle();
+                if (data?.key) return data.key;
+              } catch {
+                // Agar service role key na ho toh userClient use karein
+              }
+            }
+            const { data, error } = await userClient.from("api_keys").select("key")
+              .eq("provider", provider).eq("active", true).order("created_at", { ascending: false }).limit(1).maybeSingle();
             if (error) throw new Error("Provider key unavailable");
             return data?.key ?? null;
           };
