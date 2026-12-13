@@ -5,11 +5,11 @@ import { fetchAllPages } from "./fetch-all-pages";
 import { MOVIES, mergeSettings, normalizeMovie, type Movie, type Settings } from "./movies";
 import { proxyPublicMovieMedia } from "./media-links";
 
-// 1 minute ka server in-memory cache
+// 10 minute ka server in-memory cache
 let catalogCache: { data: { titles: Movie[]; settings: Settings }; expiresAt: number } | null = null;
 
 export const getCatalog = createServerFn({ method: "GET" }).handler(async (): Promise<{ titles: Movie[]; settings: Settings }> => {
-  // Agar cache me data hai aur 60 second nahi huye, to direct return karo
+  // Agar cache me data hai aur 10 minute nahi huye, to direct return karo
   if (catalogCache && Date.now() < catalogCache.expiresAt) {
     return catalogCache.data;
   }
@@ -39,7 +39,7 @@ export const getCatalog = createServerFn({ method: "GET" }).handler(async (): Pr
     ]);
     if (s.error) throw s.error;
     const result = { titles, settings: mergeSettings(s.data?.data) };
-    catalogCache = { data: result, expiresAt: Date.now() + 60_000 };
+    catalogCache = { data: result, expiresAt: Date.now() + 600_000 };
     return result;
   } catch (e) {
     console.error("catalog load failed", e);
