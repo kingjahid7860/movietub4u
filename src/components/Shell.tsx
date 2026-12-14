@@ -1,5 +1,5 @@
 import { Link, useNavigate, useLocation } from "@tanstack/react-router";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useState, useEffect, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import logo from "@/assets/m4u-logo.png";
 import { useCatalog } from "@/lib/catalog";
@@ -176,17 +176,22 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
     },
   ];
   const { settings, titles } = useCatalog();
-    const [theme, setTheme] = useState<"dark" | "light">(() => {
+      const [theme, setTheme] = useState<"dark" | "light">(() => {
     if (typeof window === "undefined") return "dark";
     return (localStorage.getItem("m4u_theme") as "dark" | "light") || "dark";
   });
 
-  const switchTheme = () => {
-    const next = theme === "dark" ? "light" : "dark";
-    setTheme(next);
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.classList.toggle("light-theme", theme === "light");
+    }
+  }, [theme]);
+
+  const selectTheme = (mode: "dark" | "light") => {
+    setTheme(mode);
     if (typeof window !== "undefined") {
-      localStorage.setItem("m4u_theme", next);
-      document.documentElement.classList.toggle("light-theme", next === "light");
+      localStorage.setItem("m4u_theme", mode);
+      document.documentElement.classList.toggle("light-theme", mode === "light");
     }
   };
 
@@ -259,25 +264,35 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
             <img src={logo} alt="m4u logo" width={36} height={36} className="h-9 w-9 rounded-lg" />
             <span>movie<span className="text-primary">tub</span><span className="text-accent">4u</span></span>
           </Link>
-                    {/* Theme Toggle Capsule */}
-          <button
-            type="button"
-            onClick={switchTheme}
-            aria-label="Toggle Dark / Light Theme"
-            className="flex items-center gap-1.5 rounded-full border border-red-500/40 bg-black/60 px-2.5 py-1 text-xs font-semibold text-white shadow-[0_0_10px_rgba(239,68,68,0.3)] transition hover:border-red-500 active:scale-95"
-          >
-            {theme === "dark" ? (
-              <>
-                <span className="text-amber-300">🌙</span>
-                <span className="text-[11px] font-bold tracking-wider text-red-400">Dark</span>
-              </>
-            ) : (
-              <>
-                <span className="text-yellow-400">☀️</span>
-                <span className="text-[11px] font-bold tracking-wider text-yellow-300">Light</span>
-              </>
-            )}
-          </button>
+          {/* Compact Dark / Light Switcher */}
+          <div className="flex items-center rounded-full border border-border bg-card/80 p-0.5 shadow-sm">
+            <button
+              type="button"
+              onClick={() => selectTheme("dark")}
+              aria-label="Dark Mode"
+              className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold transition ${
+                theme === "dark"
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <span>🌙</span>
+              <span>Dark</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => selectTheme("light")}
+              aria-label="Light Mode"
+              className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold transition ${
+                theme === "light"
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <span>☀️</span>
+              <span>Light</span>
+            </button>
+          </div>
           <div className="ml-auto hidden sm:order-last sm:ml-0 sm:block"><Account /></div>
           <nav className="no-scrollbar order-3 flex w-full gap-2.5 overflow-x-auto py-1 sm:order-none sm:w-auto">
             {navCategories.map((c) => (
