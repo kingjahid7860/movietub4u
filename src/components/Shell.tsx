@@ -111,6 +111,18 @@ function Hl({ text, q }: { text: string; q: string }) {
 
 export function Shell({ children, q = "" }: { children: ReactNode; q?: string | undefined }) {
   const [v, setV] = useState(q);
+    const [theme, setTheme] = useState<"dark" | "light">(() => {
+    if (typeof window === "undefined") return "dark";
+    return (localStorage.getItem("m4u_theme") as "dark" | "light") || "dark";
+  });
+
+  const switchTheme = (mode: "dark" | "light") => {
+    setTheme(mode);
+    if (typeof document !== "undefined") {
+      document.documentElement.classList.toggle("light-theme", mode === "light");
+      localStorage.setItem("m4u_theme", mode);
+    }
+  };
   const [open, setOpen] = useState(false);
   const nav = useNavigate();
   const location = useLocation();
