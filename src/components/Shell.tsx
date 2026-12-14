@@ -40,7 +40,7 @@ function Account() {
 
 type NavIconName = "home" | "search" | "stuff" | "user";
 const navIcon = (name: NavIconName, on = false) => {
-    const p = { viewBox: "0 0 24 24", className: on ? "h-7 w-7 text-primary" : "h-7 w-7", fill: "none", stroke: "currentColor", strokeWidth: on ? 2.4 : 1.9, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
+  const p = { viewBox: "0 0 24 24", className: on ? "h-6 w-6 text-primary" : "h-6 w-6 text-white/70", fill: "none", stroke: "currentColor", strokeWidth: on ? 2.4 : 1.9, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
   if (name === "home") return <svg {...p} fill={on ? "currentColor" : "none"}><path d="M3 10.2 12 3l9 7.2V20a1.5 1.5 0 0 1-1.5 1.5H15v-6h-6v6H4.5A1.5 1.5 0 0 1 3 20z" /></svg>;
   if (name === "search") return <svg {...p}><circle cx="11" cy="11" r="7" /><path d="m20.5 20.5-4-4" /></svg>;
   if (name === "stuff") return <svg {...p} fill={on ? "currentColor" : "none"}><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg>;
@@ -49,18 +49,56 @@ const navIcon = (name: NavIconName, on = false) => {
 
 function BottomNav({ onSearch }: { onSearch: () => void }) {
   const { user, isAdmin } = useAuth();
-  const it = "flex flex-1 items-center justify-center py-2.5 text-foreground transition active:scale-90";
+  const it = "flex flex-1 flex-col items-center justify-center py-1.5 text-foreground transition active:scale-90";
   return (
     <nav
       aria-label="Main"
-      className="fixed bottom-3 left-4 right-4 z-40 mx-auto flex max-w-md items-center justify-around rounded-full border border-white/10 bg-black/85 px-2 py-1 shadow-2xl backdrop-blur-xl sm:hidden"
+      className="fixed bottom-3 left-4 right-4 z-40 mx-auto flex max-w-md items-center justify-around rounded-full border-2 border-red-500/80 bg-black/90 px-3 py-1.5 shadow-[0_0_25px_rgba(239,68,68,0.7),inset_0_0_8px_rgba(239,68,68,0.25)] backdrop-blur-xl sm:hidden"
     >
-      <Link to="/" search={{ page: undefined }} aria-label="Home" className={it} activeOptions={{ exact: true, includeSearch: false }}>{({ isActive }) => navIcon("home", isActive)}</Link>
-      <button type="button" onClick={onSearch} aria-label="Search" className={it}>{navIcon("search")}</button>
-      <Link to="/watchlist" aria-label="My Stuff" className={it}>{({ isActive }) => navIcon("stuff", isActive)}</Link>
-      {!user ? <Link to="/auth" aria-label="Profile" className={it}>{({ isActive }) => navIcon("user", isActive)}</Link>
-        : isAdmin ? <Link to="/m4u-admin" aria-label="Admin" className={it}>{({ isActive }) => navIcon("user", isActive)}</Link>
-        : <button type="button" aria-label="Sign out" onClick={() => { if (confirm("Logout karein?")) void supabase.auth.signOut(); }} className={it}>{navIcon("user")}</button>}
+      <Link to="/" search={{ page: undefined }} aria-label="Home" className={it} activeOptions={{ exact: true, includeSearch: false }}>
+        {({ isActive }) => (
+          <>
+            {navIcon("home", isActive)}
+            <span className={`text-[10px] font-semibold mt-0.5 tracking-wide ${isActive ? "text-primary" : "text-white/70"}`}>Home</span>
+          </>
+        )}
+      </Link>
+      <button type="button" onClick={onSearch} aria-label="Search" className={it}>
+        {navIcon("search")}
+        <span className="text-[10px] font-semibold text-white/70 mt-0.5 tracking-wide">Search</span>
+      </button>
+      <Link to="/watchlist" aria-label="Library" className={it}>
+        {({ isActive }) => (
+          <>
+            {navIcon("stuff", isActive)}
+            <span className={`text-[10px] font-semibold mt-0.5 tracking-wide ${isActive ? "text-primary" : "text-white/70"}`}>Library</span>
+          </>
+        )}
+      </Link>
+      {!user ? (
+        <Link to="/auth" aria-label="Profile" className={it}>
+          {({ isActive }) => (
+            <>
+              {navIcon("user", isActive)}
+              <span className={`text-[10px] font-semibold mt-0.5 tracking-wide ${isActive ? "text-primary" : "text-white/70"}`}>Profile</span>
+            </>
+          )}
+        </Link>
+      ) : isAdmin ? (
+        <Link to="/m4u-admin" aria-label="Admin" className={it}>
+          {({ isActive }) => (
+            <>
+              {navIcon("user", isActive)}
+              <span className={`text-[10px] font-semibold mt-0.5 tracking-wide ${isActive ? "text-primary" : "text-white/70"}`}>Admin</span>
+            </>
+          )}
+        </Link>
+      ) : (
+        <button type="button" aria-label="Sign out" onClick={() => { if (confirm("Logout karein?")) void supabase.auth.signOut(); }} className={it}>
+          {navIcon("user")}
+          <span className="text-[10px] font-semibold text-white/70 mt-0.5 tracking-wide">Profile</span>
+        </button>
+      )}
     </nav>
   );
 }
