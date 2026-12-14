@@ -230,9 +230,10 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
   ].slice(0, 4);
 
   const qq = v.trim().toLowerCase();
-  const hits = !qq ? [] : titles
-    .map((m) => { const t = m.t.toLowerCase(); const r = t.startsWith(qq) ? 0 : t.split(/\s+/).some((w) => w.startsWith(qq)) ? 1 : `${t} ${m.cast} ${m.director}`.toLowerCase().includes(qq) ? 2 : -1; return { m, r }; })
-    .filter((x) => x.r >= 0).sort((a, b) => a.r - b.r).slice(0, 8).map((x) => x.m);
+    const qq = v.trim().toLowerCase();
+  const hits = !qq || !open ? [] : titles
+    .filter((m) => m?.t && (m.t.toLowerCase().includes(qq) || `${m.cast || ""} ${m.director || ""}`.toLowerCase().includes(qq)))
+    .slice(0, 10);
   const go = (e: React.SyntheticEvent) => { e.preventDefault(); setOpen(false); nav({ to: "/browse", search: { q: v.trim() || undefined } }); };
   const soc = Object.entries(settings.socials).filter(([, u]) => u);
   function searchTitles(query: string) {
@@ -328,7 +329,7 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
               </Link>
             ))}
           </nav>
-          <button type="button" onClick={() => searchTitles(v)} aria-label="Open search" className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md border border-input bg-card py-2.5 pl-3 pr-2 text-left text-sm text-muted-foreground hover:border-primary sm:max-w-sm">
+          <button type="button" onClick={() => setOpen(true)} aria-label="Open search" className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md border border-input bg-card py-2.5 pl-3 pr-2 text-left text-sm text-muted-foreground hover:border-primary sm:max-w-sm">
             <span className="truncate">{v || "Search here..."}</span>
             <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-foreground" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           </button>
@@ -447,7 +448,7 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
       <div className="mx-auto max-w-6xl px-4"><AdSlot slot="top" /></div>
       <main className="mx-auto max-w-6xl px-4">{children}</main>
       <VpnNote floating settings={settings.vpnNote} />
-      <BottomNav onSearch={() => searchTitles(v)} />
+      <BottomNav onSearch={() => setOpen(true)} />
 
       {settings.telegram && (
         <a
