@@ -54,17 +54,24 @@ function Browse() {
   const nav = Route.useNavigate();
   const set = (k: keyof Omit<S, "page">, v: string) => nav({ search: (p) => ({ ...p, [k]: v || undefined, page: undefined }) });
 
-  const title = s.q
-    ? `Results for “${s.q}”`
-    : s.genre
-      ? `${s.genre} ${s.type === "Series" ? "Series" : s.type === "Anime" ? "Anime" : "Movies"}`
+  const typeLabel =
+    s.type === "K-Drama"
+      ? "K-Drama"
       : s.type === "Anime"
         ? "Anime"
         : s.type === "Series"
           ? "Web Series"
           : s.type === "Movie"
             ? "Movies"
-            : "All Titles";
+            : "Movies";
+
+  const title = s.q
+    ? `Results for “${s.q}”`
+    : s.genre
+      ? `${s.genre} ${typeLabel}`
+      : s.type
+        ? typeLabel
+        : "All Titles";
 
   const sel = "rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground";
 
@@ -75,13 +82,14 @@ function Browse() {
         <p className="text-sm text-muted-foreground">{browseData.totalCount.toLocaleString()} titles</p>
       </div>
 
-      {/* Filter bar: Non-sticky - jaise hi scroll karenge filter upar nikal jayega aur poori screen poster ke liye free hogi */}
+      {/* Non-sticky filter bar */}
       <div className="-mx-4 flex flex-wrap gap-2 border-y border-border bg-card/60 px-4 py-3">
         <select aria-label="Type" className={sel} value={s.type ?? ""} onChange={(e) => set("type", e.target.value)}>
           <option value="">All types</option>
           <option value="Movie">Movies</option>
-          <option value="Series">Series</option>
+          <option value="Series">Web Series</option>
           <option value="Anime">Anime</option>
+          <option value="K-Drama">K-Drama</option>
         </select>
         <select aria-label="Genre" className={sel} value={s.genre ?? ""} onChange={(e) => set("genre", e.target.value)}>
           <option value="">All genres</option>
