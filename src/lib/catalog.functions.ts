@@ -99,6 +99,8 @@ export const getLatestPage = createServerFn({ method: "GET" })
     };
   });
 
+type BrowseResult = { items: Movie[]; page: number; totalPages: number; totalCount: number };
+
 export const getBrowsePage = createServerFn({ method: "GET" })
   .inputValidator((d: {
     page?: number; pageSize?: number; type?: string;
@@ -112,9 +114,10 @@ export const getBrowsePage = createServerFn({ method: "GET" })
     q: d?.q ? String(d.q).trim() : undefined,
     ind: d?.ind ? String(d.ind).trim() : undefined,
   }))
-  .handler(async ({ data }) => {
+  .handler(async ({ data }): Promise<BrowseResult> => {
     const sb = makeClient();
-    let query = sb.from("titles").select("slug,data", { count: "exact" }).eq("hidden", false);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let query: any = sb.from("titles").select("slug,data", { count: "exact" }).eq("hidden", false);
 
     if (data.type) query = query.ilike("data->>type", data.type);
     if (data.genre) query = query.contains("data->genres", JSON.stringify([data.genre]));
@@ -148,16 +151,17 @@ export const getBrowsePage = createServerFn({ method: "GET" })
       .order("slug", { ascending: true })
       .range(from, to);
 
-    const { data: rows, count, error } = await query;
-    if (error) {
-      console.error("Browse query error:", error);
-      return { items: [] as Movie[], page: data.page, totalPages: 1, totalCount: 0 };
+    const res = await query;
+    if (res.error) {
+      console.error("Browse query error:", res.error);
+      return { items: [], page: data.page, totalPages: 1, totalCount: 0 };
     }
 
-    const total = count ?? 0;
+    const total: number = res.count ?? 0;
+    const rows: Array<{ slug: string; data: unknown }> = res.data ?? [];
     return {
-      items: (rows ?? []).map((row) =>
-        proxyPublicMovieMedia(normalizeMovie(row.data, row.slug), row.slug)
+      items: rows.map((row) =>
+        proxyPublicMovieMedia(normalizeMovie(row.data as never, row.slug), row.slug)
       ),
       page: data.page,
       totalPages: Math.max(1, Math.ceil(total / data.pageSize)),
