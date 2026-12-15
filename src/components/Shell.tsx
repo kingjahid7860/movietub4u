@@ -1,10 +1,12 @@
 import { Link, useNavigate, useLocation } from "@tanstack/react-router";
-import { useState, useEffect, type CSSProperties, type ReactNode } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import logo from "@/assets/m4u-logo.png";
 import { useCatalog } from "@/lib/catalog";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
+import { getBrowsePage } from "@/lib/catalog.functions";
+import type { Movie } from "@/lib/movies";
 import { AdSlot } from "./AdSlot";
 import { DiscoverResults } from "./DiscoverResults";
 import { useWebMCP } from "use-webmcp-tool";
@@ -116,67 +118,19 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
   const location = useLocation();
   const pathname = location.pathname;
   const search = (location.search || {}) as Record<string, string | undefined>;
-  
+
   const navCategories = [
-    {
-      label: "Home",
-      to: "/" as const,
-      search: { page: undefined },
-      active: pathname === "/" && !search.type && !search.ind,
-      img: "/home.jpg.jpg",
-    },
-    {
-      label: "Movies",
-      to: "/browse" as const,
-      search: { type: "Movie" },
-      active: pathname === "/browse" && search.type === "Movie",
-      img: "/movies.jpg.jpg",
-    },
-    {
-      label: "Web Series",
-      to: "/browse" as const,
-      search: { type: "Series" },
-      active: pathname === "/browse" && search.type === "Series",
-      img: "/series.png.png",
-    },
-    {
-      label: "Anime",
-      to: "/browse" as const,
-      search: { type: "Anime" },
-      active: pathname === "/browse" && search.type === "Anime",
-      img: "/anime.png.png",
-    },
-    {
-      label: "Bollywood",
-      to: "/browse" as const,
-      search: { ind: "Bollywood" },
-      active: pathname === "/browse" && search.ind === "Bollywood",
-      img: "/bollywood.jpg.jpg",
-    },
-    {
-      label: "Hollywood",
-      to: "/browse" as const,
-      search: { ind: "Hollywood" },
-      active: pathname === "/browse" && search.ind === "Hollywood",
-      img: "/hollywood.jpg.jpg",
-    },
-    {
-      label: "K-Drama",
-      to: "/browse" as const,
-      search: { ind: "K-Drama" },
-      active: pathname === "/browse" && search.ind === "K-Drama",
-      img: "/kdrama.jpg.jpg",
-    },
-    {
-      label: "Request",
-      to: "/request" as const,
-      search: undefined,
-      active: pathname === "/request",
-      img: "/request.jpg.jpg",
-    },
+    { label: "Home", to: "/" as const, search: { page: undefined }, active: pathname === "/" && !search.type && !search.ind, img: "/home.jpg.jpg" },
+    { label: "Movies", to: "/browse" as const, search: { type: "Movie" }, active: pathname === "/browse" && search.type === "Movie", img: "/movies.jpg.jpg" },
+    { label: "Web Series", to: "/browse" as const, search: { type: "Series" }, active: pathname === "/browse" && search.type === "Series", img: "/series.png.png" },
+    { label: "Anime", to: "/browse" as const, search: { type: "Anime" }, active: pathname === "/browse" && search.type === "Anime", img: "/anime.png.png" },
+    { label: "Bollywood", to: "/browse" as const, search: { ind: "Bollywood" }, active: pathname === "/browse" && search.ind === "Bollywood", img: "/bollywood.jpg.jpg" },
+    { label: "Hollywood", to: "/browse" as const, search: { ind: "Hollywood" }, active: pathname === "/browse" && search.ind === "Hollywood", img: "/hollywood.jpg.jpg" },
+    { label: "K-Drama", to: "/browse" as const, search: { ind: "K-Drama" }, active: pathname === "/browse" && search.ind === "K-Drama", img: "/kdrama.jpg.jpg" },
+    { label: "Request", to: "/request" as const, search: undefined, active: pathname === "/request", img: "/request.jpg.jpg" },
   ];
   const { settings, titles } = useCatalog();
-      const [theme, setTheme] = useState<"dark" | "light">(() => {
+  const [theme, setTheme] = useState<"dark" | "light">(() => {
     if (typeof window === "undefined") return "dark";
     return (localStorage.getItem("m4u_theme") as "dark" | "light") || "dark";
   });
@@ -229,20 +183,35 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
     ...titles.filter((t) => !recentMovies.some((rm) => rm.slug === t.slug)),
   ].slice(0, 4);
 
+  // ---- Live search: poore database mein se, sirf 8 results ----
   const qq = v.trim().toLowerCase();
-  const hits: typeof titles = [];
-  if (qq && open) {
-    for (let i = 0; i < titles.length; i++) {
-      const m = titles[i];
-      if (!m?.t) continue;
-      const match = m.t.toLowerCase().includes(qq) || 
-                    (Boolean(m.cast) && m.cast!.toLowerCase().includes(qq));
-      if (match) {
-        hits.push(m);
-        if (hits.length >= 8) break;
-      }
+  const [hits, setHits] = useState<Movie[]>([]);
+  const [searching, setSearching] = useState(false);
+
+  useEffect(() => {
+    if (!open || !qq) {
+      setHits([]);
+      setSearching(false);
+      return;
     }
-  }
+    let dead = false;
+    setSearching(true);
+    const id = setTimeout(async () => {
+      try {
+        const r = await getBrowsePage({ data: { q: v.trim(), page: 1, pageSize: 8 } });
+        if (!dead) setHits(r.items);
+      } catch {
+        if (!dead) setHits([]);
+      } finally {
+        if (!dead) setSearching(false);
+      }
+    }, 450);
+    return () => {
+      dead = true;
+      clearTimeout(id);
+    };
+  }, [qq, open]);
+
   const go = (e: React.SyntheticEvent) => { e.preventDefault(); setOpen(false); nav({ to: "/browse", search: { q: v.trim() || undefined } }); };
   const soc = Object.entries(settings.socials).filter(([, u]) => u);
   function searchTitles(query: string) {
@@ -274,16 +243,13 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
             <img src={logo} alt="m4u logo" width={36} height={36} className="h-9 w-9 rounded-lg" />
             <span>movie<span className="text-primary">tub</span><span className="text-accent">4u</span></span>
           </Link>
-          {/* Compact Dark / Light Switcher */}
           <div className="flex items-center rounded-full border border-border bg-card/80 p-0.5 shadow-sm">
             <button
               type="button"
               onClick={() => selectTheme("dark")}
               aria-label="Dark Mode"
               className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold transition ${
-                theme === "dark"
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
+                theme === "dark" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
               }`}
             >
               <span>🌙</span>
@@ -294,9 +260,7 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
               onClick={() => selectTheme("light")}
               aria-label="Light Mode"
               className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold transition ${
-                theme === "light"
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
+                theme === "light" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
               }`}
             >
               <span>☀️</span>
@@ -383,11 +347,7 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
                         {recentMovies.length > 0 ? "Recently Viewed 🕒" : "Popular Right Now 🔥"}
                       </h3>
                       {recentMovies.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={clearRecent}
-                          className="text-xs font-semibold text-muted-foreground hover:text-primary"
-                        >
+                        <button type="button" onClick={clearRecent} className="text-xs font-semibold text-muted-foreground hover:text-primary">
                           Clear
                         </button>
                       )}
@@ -407,7 +367,9 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
                       ))}
                     </div>
                   </div>
-                  ) : hits.length === 0 ? (
+                ) : searching && hits.length === 0 ? (
+                  <p className="px-4 py-8 text-center text-sm text-muted-foreground">Dhundh rahe hain...</p>
+                ) : hits.length === 0 ? (
                   <div className="mx-3 my-4 rounded-xl border border-primary/20 bg-card p-4 text-center shadow-lg">
                     <p className="font-display text-lg tracking-wide text-foreground">Kuch nahi mila "{v.trim()}"</p>
                     <p className="mt-1 text-xs text-muted-foreground">Fikar mat karein! Aap is movie/series ka naam humein request kar sakte hain.</p>
@@ -447,7 +409,7 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
                   </ul>
                 )}
                 {qq && <button type="button" onClick={go} className="block w-full bg-secondary px-4 py-3 text-center text-sm font-bold text-accent hover:text-primary">View all results for "{v.trim()}"</button>}
-                {qq && <DiscoverResults q={v} have={titles.map((m) => m.t)} />}
+                {qq && <DiscoverResults q={v} have={hits.map((m) => m.t)} />}
               </div>
             </div>,
             document.body
@@ -473,7 +435,7 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
           <span>Join Telegram</span>
         </a>
       )}
-      
+
       <footer className="mt-12 border-t border-border bg-card">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-4">
           <div className="sm:col-span-2">
@@ -497,7 +459,7 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
             </ul>
           </div>
           <div className="text-sm">
-                        <p className="mb-2 font-semibold text-foreground">Legal & Info</p>
+            <p className="mb-2 font-semibold text-foreground">Legal & Info</p>
             <ul className="space-y-1 text-muted-foreground">
               <li><Link to="/about" className="hover:text-foreground">About Us</Link></li>
               <li><Link to="/dmca" className="hover:text-foreground">DMCA Disclaimer</Link></li>
