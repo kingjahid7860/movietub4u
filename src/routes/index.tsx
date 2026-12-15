@@ -7,15 +7,20 @@ import { GENRES, grad, hasGenre } from "@/lib/movies";
 import { useCatalog } from "@/lib/catalog";
 import { SeasonBadge } from "@/components/SeasonBadge";
 import { PaginationControls } from "@/components/PaginationControls";
-import { paginateItems } from "@/lib/pagination";
 import { TrendingBar } from "@/components/TrendingBar";
 import { SITE_CANONICAL, SITE_DESCRIPTION, SITE_NAME, SITE_ORIGIN } from "@/lib/site-identity";
+import { getLatestPage } from "@/lib/catalog.functions";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
   validateSearch: (search: Record<string, unknown>) => ({
     page: typeof search["page"] === "string" ? search["page"] : undefined,
   }),
+  loaderDeps: ({ search: { page } }) => ({ page: Math.max(1, Number(page ?? 1)) }),
+  loader: async ({ deps: { page } }) => {
+    const latestData = await getLatestPage({ data: { page, pageSize: 10 } });
+    return { latestData };
+  },
   head: () => ({
     meta: [
       { title: "movietub4u — Movies, Web Series & Official Watch Links" },
@@ -38,77 +43,68 @@ export const Route = createFileRoute("/")({
   }),
   component: Index,
 });
-// Har 30 minute me Trending Now ki list badlegi
-const TRENDING_SLOT_MS = 30 * 60 * 1000;
-function pickTrending<T extends { slug: string }>(list: T[], slot: number): T[] {
-  const pool = [...list.slice(0, 60)];
-  let s = slot % 4294967296;
-  const rand = () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
-  for (let k = pool.length - 1; k > 0; k--) {
-    const j = Math.floor(rand() * (k + 1));
-    [pool[k], pool[j]] = [pool[j]!, pool[k]!];
+
+function pickTrending<T>(items: readonly T[], slot: number, count = 10): T[] {
+  if (!items.length) return [];
+  const start = (slot * 3) % items.length;
+  const picked: T[] = [];
+  for (let step = 0; step < Math.min(count, items.length); step++) {
+    const candidate = items[(start + step * 7) % items.length];
+    if (candidate && !picked.includes(candidate)) picked.push(candidate);
   }
-  return pool.slice(0, 10);
+  return picked;
 }
+
 function Index() {
-  const { titles: MOVIES } = useCatalog();
-    const [slot, setSlot] = useState(() => Math.floor(Date.now() / TRENDING_SLOT_MS));
-  useEffect(() => {
-    const t = setInterval(() => setSlot(Math.floor(Date.now() / TRENDING_SLOT_MS)), 60_000);
-    return () => clearInterval(t);
-  }, []);
-  const { page: pageSearch } = Route.useSearch();
+  const { latestData } = Route.useLoaderData();
+  const search = Route.useSearch();
+  const pageSearch = search.page;
   const navigate = Route.useNavigate();
   const shouldScrollToLatest = useRef(false);
+  const [i, setI] = useState(0);
+  const [all, setAll] = useState(false);
+  const { titles: MOVIES } = useCatalog();
+  const feat = MOVIES.slice(0, 5);
+
+  const touchStartX = useRef(0);
+  const touchEndX = useRef(0);
+  const touchStartY = useRef(0);
+  const touchEndY = useRef(0);
+  const swipedRef = useRef(false);
+
+  useEffect(() => {
+    if (!feat.length) return;
+    const t = setInterval(() => setI((x) => (x + 1) % feat.length), 6000);
+    return () => clearInterval(t);
+  }, [feat.length]);
+
   useEffect(() => {
     if (!shouldScrollToLatest.current) return;
     shouldScrollToLatest.current = false;
-    requestAnimationFrame(() => document.getElementById("latest-releases")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    document.getElementById("latest-releases")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [pageSearch]);
-  const feat0 = MOVIES.filter((m) => m.featured);
-  const feat = feat0.length ? feat0 : MOVIES.slice(0, 5);
-  const [i, setI] = useState(0);
-  const [all, setAll] = useState(false);
-
-  // Auto-scroll har 6 second me
-  useEffect(() => { 
-    const t = setInterval(() => setI((x) => (x + 1) % feat.length), 6000); 
-    return () => clearInterval(t); 
-  }, [feat.length]);
-
-  // Mobile Swipe Gesture (OTT platform jaisa)
-  const touchStartX = useRef<number | null>(null);
-  const touchEndX = useRef<number | null>(null);
-  const touchStartY = useRef<number | null>(null);
-  const touchEndY = useRef<number | null>(null);
-  const swipedRef = useRef(false);
 
   const onTouchStart = (e: React.TouchEvent) => {
-    touchStartX.current = e.targetTouches[0]?.clientX ?? null;
-    touchStartY.current = e.targetTouches[0]?.clientY ?? null;
-    touchEndX.current = null;
-    touchEndY.current = null;
+    touchStartX.current = e.touches[0]?.clientX ?? 0;
+    touchStartY.current = e.touches[0]?.clientY ?? 0;
+    touchEndX.current = touchStartX.current;
+    touchEndY.current = touchStartY.current;
     swipedRef.current = false;
   };
 
   const onTouchMove = (e: React.TouchEvent) => {
-    touchEndX.current = e.targetTouches[0]?.clientX ?? null;
-    touchEndY.current = e.targetTouches[0]?.clientY ?? null;
+    touchEndX.current = e.touches[0]?.clientX ?? 0;
+    touchEndY.current = e.touches[0]?.clientY ?? 0;
   };
 
   const onTouchEnd = () => {
-    if (touchStartX.current === null || touchEndX.current === null) return;
     const diffX = touchStartX.current - touchEndX.current;
-    const diffY = (touchStartY.current ?? 0) - (touchEndY.current ?? 0);
-
-    // Horizontal swipe detect karein (vertical scroll ko disturb na karein)
+    const diffY = touchStartY.current - touchEndY.current;
     if (Math.abs(diffX) > 40 && Math.abs(diffX) > Math.abs(diffY)) {
       swipedRef.current = true;
       if (diffX > 0) {
-        // Left swipe -> Agli movie
         setI((prev) => (prev + 1) % feat.length);
       } else {
-        // Right swipe -> Pichli movie
         setI((prev) => (prev - 1 + feat.length) % feat.length);
       }
     }
@@ -117,8 +113,6 @@ function Index() {
   const m = feat[i % Math.max(feat.length, 1)];
   if (!m) return <Shell><p className="py-20 text-center text-muted-foreground">Jald hi nayi movies aa rahi hain.</p></Shell>;
   const out = MOVIES.filter((x) => !x.upcoming);
-  const latest = [...out].sort((a, b) => b.y - a.y);
-  const latestPage = paginateItems(latest, Number(pageSearch ?? "1"));
   const top = [...out].sort((a, b) => b.rating - a.rating).slice(0, 10);
 
   return (
@@ -172,15 +166,15 @@ function Index() {
       </section>
 
       <AdSlot />
-      <Row title="Trending Now" items={pickTrending(MOVIES, slot)} />
+      <Row title="Trending Now" items={pickTrending(MOVIES, Math.floor(Date.now() / 86400000))} />
       
       <div id="latest-releases" className="scroll-mt-24">
-        <Row grid title="Latest Releases" items={latestPage.items} />
+        <Row grid title={`Latest Releases (${latestData.totalCount.toLocaleString()} Titles)`} items={latestData.items} />
         <PaginationControls
-          currentPage={latestPage.page}
-          totalPages={latestPage.totalPages}
+          currentPage={latestData.page}
+          totalPages={latestData.totalPages}
           onPageChange={(page) => {
-            if (page === latestPage.page) return;
+            if (page === latestData.page) return;
             shouldScrollToLatest.current = true;
             void navigate({ search: (previous) => ({ ...previous, page: page === 1 ? undefined : String(page) }) });
           }}
@@ -199,7 +193,6 @@ function Index() {
         </div>
       </section>
 
-      {/* Top 10 This Week (Rating wala) ab ekdum sabse neeche hai */}
       <section className="py-6">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="flex items-center gap-2 font-display text-2xl tracking-wide"><span className="h-5 w-1 rounded bg-primary" />Top 10 This Week</h2>
