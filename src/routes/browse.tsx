@@ -14,8 +14,6 @@ const str = (v: unknown) => (typeof v === "string" && v ? v : typeof v === "numb
 
 export const Route = createFileRoute("/browse")({
   staticData: { sitemap: true },
-  staleTime: 60_000,
-  preloadStaleTime: 60_000,
   validateSearch: (s: Record<string, unknown>): S => ({
     q: str(s["q"]),
     type: str(s["type"]),
@@ -58,17 +56,23 @@ function Browse() {
   const { browseData } = Route.useLoaderData();
   const nav = Route.useNavigate();
   const router = useRouter();
-  const set = (k: keyof Omit<S, "page">, v: string) => nav({ search: (p) => ({ ...p, [k]: v || undefined, page: undefined }) });
+  const set = (k: keyof Omit<S, "page">, v: string) =>
+    nav({ search: (p) => ({ ...p, [k]: v || undefined, page: undefined }) });
 
-  // Agla page peeche se pehle hi load kar lo (page 1 par hote hi page 2, page 2 par hote hi page 3...)
+  // Agla page peeche se pehle hi load kar lo
   useEffect(() => {
     const next = browseData.page + 1;
     if (next > browseData.totalPages) return;
     const t = setTimeout(() => {
-      void router.preloadRoute({
-        to: "/browse",
-        search: { ...s, page: String(next) },
-      }).catch(() => {});
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const r: any = router;
+        void Promise.resolve(
+          r.preloadRoute({ to: "/browse", search: { ...s, page: String(next) } }),
+        ).catch(() => {});
+      } catch {
+        /* preload fail ho toh koi dikkat nahi */
+      }
     }, 400);
     return () => clearTimeout(t);
   }, [browseData.page, browseData.totalPages, s.q, s.type, s.genre, s.year, s.ind]);
