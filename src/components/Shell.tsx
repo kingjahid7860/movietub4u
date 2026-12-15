@@ -230,7 +230,6 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
   ].slice(0, 4);
 
   const qq = v.trim().toLowerCase();
-    const qq = v.trim().toLowerCase();
   const hits = !qq || !open ? [] : titles
     .filter((m) => m?.t && (m.t.toLowerCase().includes(qq) || `${m.cast || ""} ${m.director || ""}`.toLowerCase().includes(qq)))
     .slice(0, 10);
