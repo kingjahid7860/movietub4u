@@ -1,4 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { AdSlot } from "@/components/AdSlot";
 import { Shell } from "@/components/Shell";
 import { PosterCard } from "@/components/Poster";
@@ -8,28 +9,32 @@ import { SITE_ORIGIN } from "@/lib/site-identity";
 import { getBrowsePage } from "@/lib/catalog.functions";
 
 type O = string | undefined;
-type S = { q?: O; type?: O; genre?: O; year?: O; page?: O };
+type S = { q?: O; type?: O; genre?: O; year?: O; ind?: O; page?: O };
 const str = (v: unknown) => (typeof v === "string" && v ? v : typeof v === "number" ? String(v) : undefined);
 
 export const Route = createFileRoute("/browse")({
   staticData: { sitemap: true },
+  staleTime: 60_000,
+  preloadStaleTime: 60_000,
   validateSearch: (s: Record<string, unknown>): S => ({
     q: str(s["q"]),
     type: str(s["type"]),
     genre: str(s["genre"]),
     year: str(s["year"]),
+    ind: str(s["ind"]),
     page: str(s["page"]),
   }),
-  loaderDeps: ({ search: { q, type, genre, year, page } }) => ({
+  loaderDeps: ({ search: { q, type, genre, year, ind, page } }) => ({
     q,
     type,
     genre,
     year,
+    ind,
     page: Math.max(1, Number(page ?? 1)),
   }),
-  loader: async ({ deps: { q, type, genre, year, page } }) => {
+  loader: async ({ deps: { q, type, genre, year, ind, page } }) => {
     const browseData = await getBrowsePage({
-      data: { q, type, genre, year, page, pageSize: 24 },
+      data: { q, type, genre, year, ind, page, pageSize: 24 },
     });
     return { browseData };
   },
@@ -52,19 +57,36 @@ function Browse() {
   const s = Route.useSearch();
   const { browseData } = Route.useLoaderData();
   const nav = Route.useNavigate();
+  const router = useRouter();
   const set = (k: keyof Omit<S, "page">, v: string) => nav({ search: (p) => ({ ...p, [k]: v || undefined, page: undefined }) });
 
+  // Agla page peeche se pehle hi load kar lo (page 1 par hote hi page 2, page 2 par hote hi page 3...)
+  useEffect(() => {
+    const next = browseData.page + 1;
+    if (next > browseData.totalPages) return;
+    const t = setTimeout(() => {
+      void router.preloadRoute({
+        to: "/browse",
+        search: { ...s, page: String(next) },
+      }).catch(() => {});
+    }, 400);
+    return () => clearTimeout(t);
+  }, [browseData.page, browseData.totalPages, s.q, s.type, s.genre, s.year, s.ind]);
+
+  const kind = s.type === "Series" ? "Series" : s.type === "Anime" ? "Anime" : "Movies";
   const title = s.q
     ? `Results for “${s.q}”`
-    : s.genre
-      ? `${s.genre} ${s.type === "Series" ? "Series" : s.type === "Anime" ? "Anime" : "Movies"}`
-      : s.type === "Anime"
-        ? "Anime"
-        : s.type === "Series"
-          ? "Web Series"
-          : s.type === "Movie"
-            ? "Movies"
-            : "All Titles";
+    : s.ind
+      ? s.ind
+      : s.genre
+        ? `${s.genre} ${kind}`
+        : s.type === "Anime"
+          ? "Anime"
+          : s.type === "Series"
+            ? "Web Series"
+            : s.type === "Movie"
+              ? "Movies"
+              : "All Titles";
 
   const sel = "rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground";
 
@@ -102,7 +124,10 @@ function Browse() {
           <PaginationControls
             currentPage={browseData.page}
             totalPages={browseData.totalPages}
-            onPageChange={(nextPage) => void nav({ search: (previous) => ({ ...previous, page: nextPage === 1 ? undefined : String(nextPage) }) })}
+            onPageChange={(nextPage) => {
+              window.scrollTo({ top: 0, behavior: "smooth" });
+              void nav({ search: (previous) => ({ ...previous, page: nextPage === 1 ? undefined : String(nextPage) }) });
+            }}
           />
         </>
       ) : (
