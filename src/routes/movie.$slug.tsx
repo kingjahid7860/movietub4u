@@ -5,6 +5,7 @@ import { Shell } from "@/components/Shell";
 import { PosterArt, Row } from "@/components/Poster";
 import { grad, isHttpLink, resolveDownloadUrl, seasonTabs, similar, visibleLinks } from "@/lib/movies";
 import { catalogQuery, useCatalog } from "@/lib/catalog";
+import { getMovieBySlug } from "@/lib/catalog.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useWatchlist } from "@/lib/watchlist";
@@ -18,11 +19,14 @@ import { SeasonPicker } from "@/components/SeasonPicker";
 export const Route = createFileRoute("/movie/$slug")({
   staticData: { sitemap: true },
   loader: async ({ params, context }) => {
-    const { titles } = await context.queryClient.ensureQueryData(catalogQuery);
-    const m = titles.find((x) => x.slug === params.slug);
-    if (!m) throw notFound();
-    return m;
-  },
+  const { titles } = await context.queryClient.ensureQueryData(catalogQuery);
+  let m = titles.find((x) => x.slug === params.slug);
+  if (!m) {
+    m = (await getMovieBySlug({ data: { slug: params.slug } })) ?? undefined;
+  }
+  if (!m) throw notFound();
+  return m;
+},
   head: ({ loaderData: m, params }) => {
     if (!m) return { meta: [{ title: "Title not found – movietub4u" }, { name: "robots", content: "noindex" }] };
     const title = `${m.t} (${m.y}) ${m.lang} ${m.type} – Cast, Rating, Trailer & Where to Watch | movietub4u`;
