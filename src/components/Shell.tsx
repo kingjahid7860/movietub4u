@@ -230,9 +230,19 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
   ].slice(0, 4);
 
   const qq = v.trim().toLowerCase();
-  const hits = !qq || !open ? [] : titles
-    .filter((m) => m?.t && (m.t.toLowerCase().includes(qq) || `${m.cast || ""} ${m.director || ""}`.toLowerCase().includes(qq)))
-    .slice(0, 10);
+  const hits: typeof titles = [];
+  if (qq && open) {
+    for (let i = 0; i < titles.length; i++) {
+      const m = titles[i];
+      if (!m?.t) continue;
+      const match = m.t.toLowerCase().includes(qq) || 
+                    (Boolean(m.cast) && m.cast!.toLowerCase().includes(qq));
+      if (match) {
+        hits.push(m);
+        if (hits.length >= 8) break;
+      }
+    }
+  }
   const go = (e: React.SyntheticEvent) => { e.preventDefault(); setOpen(false); nav({ to: "/browse", search: { q: v.trim() || undefined } }); };
   const soc = Object.entries(settings.socials).filter(([, u]) => u);
   function searchTitles(query: string) {
