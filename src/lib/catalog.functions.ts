@@ -102,7 +102,7 @@ export const getLatestPage = createServerFn({ method: "GET" })
 export const getBrowsePage = createServerFn({ method: "GET" })
   .inputValidator((d: {
     page?: number; pageSize?: number; type?: string;
-    genre?: string; year?: string; q?: string;
+    genre?: string; year?: string; q?: string; ind?: string;
   }) => ({
     page: Math.max(1, Number(d?.page ?? 1)),
     pageSize: Math.max(1, Math.min(60, Number(d?.pageSize ?? 24))),
@@ -110,6 +110,7 @@ export const getBrowsePage = createServerFn({ method: "GET" })
     genre: d?.genre ? String(d.genre).trim() : undefined,
     year: d?.year ? String(d.year).trim() : undefined,
     q: d?.q ? String(d.q).trim() : undefined,
+    ind: d?.ind ? String(d.ind).trim() : undefined,
   }))
   .handler(async ({ data }) => {
     const sb = makeClient();
@@ -118,12 +119,22 @@ export const getBrowsePage = createServerFn({ method: "GET" })
     if (data.type) query = query.ilike("data->>type", data.type);
     if (data.genre) query = query.contains("data->genres", JSON.stringify([data.genre]));
     if (data.year) query = query.eq("data->>y", data.year);
+
+    if (data.ind) {
+      const i = data.ind.replace(/[%,()*]/g, " ").trim();
+      if (i) {
+        const parts = [`data->>ind.ilike.${i}`, `data->>industry.ilike.${i}`];
+        if (/k-?drama/i.test(i)) parts.push("data->>lang.ilike.%Korean%");
+        query = query.or(parts.join(","));
+      }
+    }
+
     if (data.q) {
       const safe = data.q.replace(/[%,()*]/g, " ").replace(/\s+/g, " ").trim();
       const slugQ = safe.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
       if (safe) {
         query = query.or(
-          `data->>t.ilike.%${safe}%,data->>title.ilike.%${safe}%,slug.ilike.%${slugQ}%`
+          `data->>t.ilike.%${safe}%,data->>title.ilike.%${safe}%,data->>cast.ilike.%${safe}%,slug.ilike.%${slugQ}%`
         );
       }
     }
@@ -140,7 +151,7 @@ export const getBrowsePage = createServerFn({ method: "GET" })
     const { data: rows, count, error } = await query;
     if (error) {
       console.error("Browse query error:", error);
-      return { items: [], page: data.page, totalPages: 1, totalCount: 0 };
+      return { items: [] as Movie[], page: data.page, totalPages: 1, totalCount: 0 };
     }
 
     const total = count ?? 0;
