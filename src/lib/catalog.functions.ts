@@ -7,24 +7,28 @@ import { proxyPublicMovieMedia } from "./media-links";
 // 10 minute ka server cache
 let catalogCache: { data: { titles: Movie[]; settings: Settings }; expiresAt: number } | null = null;
 
+function createServerSupabase() {
+  const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
+  return createClient<Database>(process.env["SUPABASE_URL"]!, key, {
+    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch: (input, init) => {
+        const h = new Headers(init?.headers);
+        if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization");
+        h.set("apikey", key);
+        return fetch(input, { ...init, headers: h });
+      },
+    },
+  });
+}
+
 export const getCatalog = createServerFn({ method: "GET" }).handler(async (): Promise<{ titles: Movie[]; settings: Settings }> => {
   if (catalogCache && Date.now() < catalogCache.expiresAt) {
     return catalogCache.data;
   }
 
   try {
-    const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
-    const sb = createClient<Database>(process.env["SUPABASE_URL"]!, key, {
-      auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
-      global: {
-        fetch: (input, init) => {
-          const h = new Headers(init?.headers);
-          if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization");
-          h.set("apikey", key);
-          return fetch(input, { ...init, headers: h });
-        },
-      },
-    });
+    const sb = createServerSupabase();
 
     const [titlesRes, s] = await Promise.all([
       sb.from("titles")
@@ -53,25 +57,19 @@ export const getCatalog = createServerFn({ method: "GET" }).handler(async (): Pr
   }
 });
 
-// Single Movie Fetcher: 1,00,000 movies me se kisi bhi movie ko 0.01 sec me direct kholta hai
+// Single Movie Fetcher: 1,00,000 movies me se kisi bhi movie ko direct kholta hai
 export const getMovieBySlug = createServerFn({ method: "GET" })
   .inputValidator((d: { slug: string }) => ({ slug: String(d.slug ?? "") }))
   .handler(async ({ data }): Promise<Movie | null> => {
     if (!data.slug) return null;
     try {
-      const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
-      const sb = createClient<Database>(process.env["SUPABASE_URL"]!, key, {
-        auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
-        global: {
-          fetch: (input, init) => {
-            const h = new Headers(init?.headers);
-            if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization");
-            h.set("apikey", key);
-            return fetch(input, { ...init, headers: h });
-          },
-        },
-      });
-      const { data: row, error } = await sb.from("titles").select("slug,data").eq("slug", data.slug).eq("hidden", false).maybeSingle();
+      const sb = createServerSupabase();
+      const { data: row, error } = await sb
+        .from("titles")
+        .select("slug,data")
+        .eq("slug", data.slug)
+        .eq("hidden", false)
+        .maybeSingle();
       if (error || !row) return null;
       return proxyPublicMovieMedia(normalizeMovie(row.data, row.slug), row.slug);
     } catch {
@@ -79,25 +77,14 @@ export const getMovieBySlug = createServerFn({ method: "GET" })
     }
   });
 
-// Home Page: Har page par 10 movies + total 8,891 count
+// Home Page: Har page par 10 movies + total count
 export const getLatestPage = createServerFn({ method: "GET" })
   .inputValidator((d: { page?: number; pageSize?: number }) => ({
     page: Math.max(1, Number(d?.page ?? 1)),
     pageSize: Math.max(1, Math.min(50, Number(d?.pageSize ?? 10))),
   }))
   .handler(async ({ data }) => {
-    const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
-    const sb = createClient<Database>(process.env["SUPABASE_URL"]!, key, {
-      auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
-      global: {
-        fetch: (input, init) => {
-          const h = new Headers(init?.headers);
-          if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization");
-          h.set("apikey", key);
-          return fetch(input, { ...init, headers: h });
-        },
-      },
-    });
+    const sb = createServerSupabase();
 
     const from = (data.page - 1) * data.pageSize;
     const to = from + data.pageSize - 1;
@@ -130,7 +117,7 @@ export const getLatestPage = createServerFn({ method: "GET" })
     };
   });
 
-// Browse Page: Poore 8,891 titles me se filter karke 24 per page layega (Movies -> 6,600, Series -> 1,584, Anime -> 707)
+// Browse Page: Search + Movie / Series / Anime / K-Drama + Genre + Year filter
 export const getBrowsePage = createServerFn({ method: "GET" })
   .inputValidator((d: {
     page?: number;
@@ -148,33 +135,45 @@ export const getBrowsePage = createServerFn({ method: "GET" })
     q: d?.q ? String(d.q).trim() : undefined,
   }))
   .handler(async ({ data }) => {
-    const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
-    const sb = createClient<Database>(process.env["SUPABASE_URL"]!, key, {
-      auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
-      global: {
-        fetch: (input, init) => {
-          const h = new Headers(init?.headers);
-          if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization");
-          h.set("apikey", key);
-          return fetch(input, { ...init, headers: h });
-        },
-      },
-    });
+    const sb = createServerSupabase();
 
     let query = sb.from("titles").select("slug,data", { count: "exact" }).eq("hidden", false);
 
+    // 1. Type / Category filter (Movie, Series / Web Series, Anime, K-Drama)
     if (data.type) {
-      query = query.ilike("data->>type", data.type);
+      const t = data.type.toLowerCase();
+      if (t === "k-drama" || t === "kdrama" || t === "korean") {
+        query = query.or("data->>lang.ilike.%korean%,data->>genres.ilike.%k-drama%,data->>genres.ilike.%kdrama%,data->>type.ilike.%k-drama%");
+      } else if (t === "series" || t === "web series" || t === "tv") {
+        query = query.or("data->>type.ilike.%series%,data->>type.ilike.%tv%");
+      } else if (t === "anime") {
+        query = query.or("data->>type.ilike.%anime%,data->>genres.ilike.%anime%");
+      } else if (t === "movie" || t === "movies") {
+        query = query.ilike("data->>type", "%movie%");
+      } else {
+        query = query.ilike("data->>type", `%${data.type}%`);
+      }
     }
+
+    // 2. Genre filter (JSON array/text safe match)
     if (data.genre) {
-      query = query.contains("data->genres", JSON.stringify([data.genre]));
+      query = query.ilike("data->>genres", `%${data.genre}%`);
     }
+
+    // 3. Year filter
     if (data.year) {
       query = query.eq("data->>y", data.year);
     }
+
+    // 4. Search filter: Title (data->>t) aur slug dono par search
     if (data.q) {
-      const slugQuery = data.q.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-      query = query.ilike("slug", `%${slugQuery}%`);
+      const cleanQ = data.q.replace(/[%_,()]/g, " ").replace(/\s+/g, " ").trim();
+      const slugQ = cleanQ.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      if (cleanQ && slugQ) {
+        query = query.or(`data->>t.ilike.%${cleanQ}%,slug.ilike.%${slugQ}%`);
+      } else if (cleanQ) {
+        query = query.ilike("data->>t", `%${cleanQ}%`);
+      }
     }
 
     const from = (data.page - 1) * data.pageSize;
