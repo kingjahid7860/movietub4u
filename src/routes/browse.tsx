@@ -3,7 +3,6 @@ import { useEffect } from "react";
 import { AdSlot } from "@/components/AdSlot";
 import { Shell } from "@/components/Shell";
 import { PosterCard } from "@/components/Poster";
-import { GENRES, YEARS } from "@/lib/movies";
 import { PaginationControls } from "@/components/PaginationControls";
 import { SITE_ORIGIN } from "@/lib/site-identity";
 import { getBrowsePage } from "@/lib/catalog.functions";
@@ -11,6 +10,9 @@ import { getBrowsePage } from "@/lib/catalog.functions";
 type O = string | undefined;
 type S = { q?: O; type?: O; genre?: O; year?: O; ind?: O; page?: O };
 const str = (v: unknown) => (typeof v === "string" && v ? v : typeof v === "number" ? String(v) : undefined);
+
+const GENRES = ["Action", "Adventure", "Animation", "Comedy", "Crime", "Documentary", "Drama", "Family", "Fantasy", "Horror", "Romance", "Sci-Fi", "Thriller"];
+const YEARS = Array.from({ length: new Date().getFullYear() - 1989 }, (_, i) => String(new Date().getFullYear() - i));
 
 export const Route = createFileRoute("/browse")({
   staticData: { sitemap: true },
