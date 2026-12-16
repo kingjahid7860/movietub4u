@@ -51,12 +51,13 @@ const navIcon = (name: NavIconName, on = false) => {
 
 function BottomNav({ onSearch }: { onSearch: () => void }) {
   const { user, isAdmin } = useAuth();
-  const it = "flex flex-1 flex-col items-center justify-center py-1.5 text-foreground transition active:scale-90";
+  const it = "flex flex-1 flex-col items-center justify-center py-1 text-foreground transition active:scale-90";
   return (
     <nav
       aria-label="Main"
-      className="fixed bottom-3 left-4 right-4 z-40 mx-auto flex max-w-md items-center justify-around rounded-full border-2 border-red-500/80 bg-black/90 px-3 py-1.5 shadow-[0_0_25px_rgba(239,68,68,0.7),inset_0_0_8px_rgba(239,68,68,0.25)] backdrop-blur-xl sm:hidden"
+      className="fixed bottom-3 left-4 right-4 z-40 mx-auto flex max-w-md items-center justify-between rounded-full border-2 border-red-500/80 bg-black/95 px-2 py-1.5 shadow-[0_0_25px_rgba(239,68,68,0.7),inset_0_0_8px_rgba(239,68,68,0.25)] backdrop-blur-xl sm:hidden"
     >
+      {/* 1. Home (Download Mode) */}
       <Link to="/" search={{ page: undefined }} aria-label="Home" className={it} activeOptions={{ exact: true, includeSearch: false }}>
         {({ isActive }) => (
           <>
@@ -65,10 +66,38 @@ function BottomNav({ onSearch }: { onSearch: () => void }) {
           </>
         )}
       </Link>
+
+      {/* 2. Search */}
       <button type="button" onClick={onSearch} aria-label="Search" className={it}>
         {navIcon("search")}
         <span className="text-[10px] font-semibold text-white/70 mt-0.5 tracking-wide">Search</span>
       </button>
+
+      {/* 3. Center Elevated M4U Watch Button */}
+      <Link
+        to="/watch"
+        aria-label="M4U Watch"
+        className="-mt-5 flex flex-1 flex-col items-center justify-center transition active:scale-95"
+      >
+        {({ isActive }) => (
+          <>
+            <div
+              className={`flex h-12 w-12 items-center justify-center rounded-full border-2 p-1 transition ${
+                isActive
+                  ? "border-amber-400 bg-gradient-to-b from-red-600 to-red-950 shadow-[0_0_22px_rgba(239,68,68,0.95)]"
+                  : "border-red-500/80 bg-gradient-to-b from-red-700 to-black shadow-[0_0_16px_rgba(239,68,68,0.7)] hover:shadow-[0_0_22px_rgba(239,68,68,0.9)]"
+              }`}
+            >
+              <img src={logo} alt="M4U" className="h-8 w-8 rounded-full object-cover" />
+            </div>
+            <span className={`text-[10px] font-bold tracking-wider mt-0.5 ${isActive ? "text-primary" : "text-white/80"}`}>
+              Watch
+            </span>
+          </>
+        )}
+      </Link>
+
+      {/* 4. Library */}
       <Link to="/watchlist" aria-label="Library" className={it}>
         {({ isActive }) => (
           <>
@@ -77,6 +106,8 @@ function BottomNav({ onSearch }: { onSearch: () => void }) {
           </>
         )}
       </Link>
+
+      {/* 5. Profile */}
       {!user ? (
         <Link to="/auth" aria-label="Profile" className={it}>
           {({ isActive }) => (
@@ -103,7 +134,7 @@ function BottomNav({ onSearch }: { onSearch: () => void }) {
       )}
     </nav>
   );
-}
+      }
 
 function Hl({ text, q }: { text: string; q: string }) {
   const i = q ? text.toLowerCase().indexOf(q.toLowerCase()) : -1;
@@ -239,34 +270,40 @@ export function Shell({ children, q = "" }: { children: ReactNode; q?: string | 
       )}
       <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-          <Link to="/" search={{ page: undefined }} className="flex items-center gap-2 font-display text-3xl tracking-wider text-foreground">
+        <Link to={pathname.startsWith("/watch") ? "/watch" : "/"} search={{ page: undefined }} className="flex items-center gap-2 font-display text-3xl tracking-wider text-foreground">
             <img src={logo} alt="m4u logo" width={36} height={36} className="h-9 w-9 rounded-lg" />
-            <span>movie<span className="text-primary">tub</span><span className="text-accent">4u</span></span>
+            {pathname.startsWith("/watch") ? (
+              <span>MOVIETUB<span className="text-primary">4U</span> <span className="text-accent text-xl">PLAYER</span></span>
+            ) : (
+              <span>movie<span className="text-primary">tub</span><span className="text-accent">4u</span></span>
+            )}
           </Link>
-          <div className="flex items-center rounded-full border border-border bg-card/80 p-0.5 shadow-sm">
-            <button
-              type="button"
-              onClick={() => selectTheme("dark")}
-              aria-label="Dark Mode"
-              className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold transition ${
-                theme === "dark" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <span>🌙</span>
-              <span>Dark</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => selectTheme("light")}
-              aria-label="Light Mode"
-              className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold transition ${
-                theme === "light" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <span>☀️</span>
-              <span>Light</span>
-            </button>
-          </div>
+          {!pathname.startsWith("/watch") && (
+            <div className="flex items-center rounded-full border border-border bg-card/80 p-0.5 shadow-sm">
+              <button
+                type="button"
+                onClick={() => selectTheme("dark")}
+                aria-label="Dark Mode"
+                className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold transition ${
+                  theme === "dark" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <span>🌙</span>
+                <span>Dark</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => selectTheme("light")}
+                aria-label="Light Mode"
+                className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold transition ${
+                  theme === "light" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <span>☀️</span>
+                <span>Light</span>
+              </button>
+            </div>
+          )}
           <div className="ml-auto hidden sm:order-last sm:ml-0 sm:block"><Account /></div>
           <nav className="no-scrollbar order-3 flex w-full gap-2.5 overflow-x-auto py-1 sm:order-none sm:w-auto">
             {navCategories.map((c) => (
