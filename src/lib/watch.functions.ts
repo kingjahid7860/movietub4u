@@ -1,0 +1,140 @@
+import { createServerFn } from "@tanstack/react-start";
+import { createClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
+
+export type WatchTitle = {
+  id: string;
+  title: string;
+  slug: string;
+  poster: string;
+  category: "Movie" | "Web Series" | "Anime";
+  language?: string;
+  badge?: "4K" | "HD" | "TRENDING" | "NEW";
+  trailerUrl?: string;
+  streamUrl?: string;
+  heroMode: "auto" | "pinned";
+  pinned: boolean;
+  rowPlacement: "Popular Releases" | "Trending Trailers" | "None";
+  views: number;
+  hidden: boolean;
+  createdAt: string;
+};
+
+function makeClient() {
+  const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
+  return createClient<Database>(process.env["SUPABASE_URL"]!, key, {
+    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch: (input, init) => {
+        const h = new Headers(init?.headers);
+        if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization");
+        h.set("apikey", key);
+        return fetch(input, { ...init, headers: h });
+      },
+    },
+  });
+}
+
+// 1. OTT Watch Home Feed (Max 5 Hero slides, Max 10 items per row)
+export const getWatchHome = createServerFn({ method: "GET" }).handler(async () => {
+  try {
+    const sb = makeClient();
+    // Watch items are isolated using data->>is_watch = true
+    const { data: rows, error } = await sb
+      .from("titles")
+      .select("slug,data")
+      .eq("hidden", false)
+      .eq("data->>is_watch", "true")
+      .limit(30);
+
+    if (error || !rows) return { hero: [], popular: [], trending: [] };
+
+    const items: WatchTitle[] = rows.map((r: any) => ({
+      id: r.slug,
+      slug: r.slug,
+      title: r.data?.title || r.data?.t || "Untitled",
+      poster: r.data?.poster || r.data?.p || "",
+      category: r.data?.category || r.data?.type || "Movie",
+      language: r.data?.language || r.data?.lang || "",
+      badge: r.data?.badge || "HD",
+      trailerUrl: r.data?.trailerUrl || r.data?.trailer || "",
+      streamUrl: r.data?.streamUrl || r.data?.watchUrl || "",
+      heroMode: r.data?.heroMode || (r.data?.pinned ? "pinned" : "auto"),
+      pinned: Boolean(r.data?.pinned),
+      rowPlacement: r.data?.rowPlacement || "Popular Releases",
+      views: Number(r.data?.views || 0),
+      hidden: Boolean(r.data?.hidden),
+      createdAt: r.data?.createdAt || new Date().toISOString(),
+    }));
+
+    // Hero: Pinned first, then highest views, capped strictly at max 5
+    const hero = [...items]
+      .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.views - a.views)
+      .slice(0, 5);
+
+    // Row 1: Popular Releases (Max 10 items)
+    const popular = items
+      .filter((x) => x.rowPlacement === "Popular Releases" || (!x.rowPlacement && x.views >= 0))
+      .sort((a, b) => b.views - a.views)
+      .slice(0, 10);
+
+    // Row 2: Trending Trailers (Max 10 items with trailers)
+    const trending = items
+      .filter((x) => x.rowPlacement === "Trending Trailers" || Boolean(x.trailerUrl))
+      .slice(0, 10);
+
+    return { hero, popular, trending };
+  } catch (err) {
+    console.error("Watch home load failed:", err);
+    return { hero: [], popular: [], trending: [] };
+  }
+});
+
+// 2. Isolated Watch-only Search (Strict limit of 10 items)
+export const searchWatchTitles = createServerFn({ method: "GET" })
+  .inputValidator((d: { q: string }) => ({ q: String(d.q || "").trim() }))
+  .handler(async ({ data }) => {
+    if (!data.q) return [];
+    try {
+      const sb = makeClient();
+      const safe = data.q.replace(/[%,()*]/g, " ").trim();
+      const { data: rows } = await sb
+        .from("titles")
+        .select("slug,data")
+        .eq("hidden", false)
+        .eq("data->>is_watch", "true")
+        .or(`data->>title.ilike.%${safe}%,data->>t.ilike.%${safe}%,slug.ilike.%${safe}%`)
+        .limit(10);
+
+      return (rows || []).map((r: any) => ({
+        id: r.slug,
+        slug: r.slug,
+        title: r.data?.title || r.data?.t,
+        poster: r.data?.poster || r.data?.p,
+        category: r.data?.category || "Movie",
+        badge: r.data?.badge || "HD",
+        streamUrl: r.data?.streamUrl,
+        trailerUrl: r.data?.trailerUrl,
+      }));
+    } catch {
+      return [];
+    }
+  });
+
+// 3. Increment Watch View count
+export const incrementWatchView = createServerFn({ method: "POST" })
+  .inputValidator((d: { slug: string }) => ({ slug: String(d.slug || "") }))
+  .handler(async ({ data }) => {
+    if (!data.slug) return { ok: false };
+    try {
+      const sb = makeClient();
+      const { data: row } = await sb.from("titles").select("data").eq("slug", data.slug).maybeSingle();
+      if (!row) return { ok: false };
+      const current = (row.data as any) || {};
+      const updated = { ...current, views: Number(current.views || 0) + 1 };
+      await sb.from("titles").update({ data: updated }).eq("slug", data.slug);
+      return { ok: true };
+    } catch {
+      return { ok: false };
+    }
+  });
