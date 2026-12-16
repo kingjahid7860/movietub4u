@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { TitleEditor } from "@/components/admin/TitleEditor";
 import { Ads, ApiKeys, Backup, Dashboard, Requests, SiteSettings, StorageClean, TitlesList, Workers } from "@/components/admin/Panels";
 import { DomainSwitcherPanel } from "@/components/admin/DomainSwitcherPanel";
+import { WatchPanel } from "@/components/admin/WatchPanel";
 import { MissingLinks } from "@/components/admin/MissingLinks";
 import type { Row } from "@/components/admin/data";
 
@@ -28,7 +29,7 @@ export const Route = createFileRoute("/_authenticated/m4u-admin")({
 });
 
 const TABS: [string, string, string][] = [
-    ["dashboard", "Dashboard", "◧"], ["titles", "Movies & Anime", "▤"], ["missing", "Missing Links", "⚠"], ["domains", "Domain Switcher", "🔗"], ["requests", "Requests", "✉"],
+        ["dashboard", "Dashboard", "◧"], ["titles", "Movies & Anime", "▤"], ["watch", "Watch", "▶"], ["missing", "Missing Links", "⚠"], ["domains", "Domain Switcher", "🔗"], ["requests", "Requests", "✉"],
   ["ads", "Ads & Earning", "₹"], ["settings", "Site Settings", "⚙"], ["keys", "API Keys", "⚿"], ["team", "Workers", "☺"], ["backup", "Backup & Storage", "⛁"],
 ];
 
@@ -82,6 +83,7 @@ function Admin() {
         {!(tab === "titles" && edit !== undefined) && <h1 className="mb-5 font-display text-4xl tracking-wide">{label}</h1>}
         {tab === "dashboard" && <Dashboard go={go} />}
         {tab === "titles" && (edit !== undefined ? <TitleEditor key={edit?.slug ?? `new-${req?.id ?? ""}-${fresh}`} row={edit} initialQuery={req?.q} requestId={req?.id} onDone={() => { setEdit(undefined); setReq(null); }} onSavedNew={() => { setReq(null); setFresh((n) => n + 1); }} /> : <TitlesList onEdit={(r) => { setReq(null); setEdit(r); }} />)}
+        {tab === "watch" && <WatchPanel />}
         {tab === "domains" && <DomainSwitcherPanel />}
         {tab === "missing" && <MissingLinks onEdit={(r) => { setReq(null); setEdit(r); nav({ search: { tab: "titles" } }); }} />}
         {tab === "requests" && <Requests onAdd={autoAdd} />}
