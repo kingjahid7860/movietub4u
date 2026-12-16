@@ -236,6 +236,11 @@ export function ApiKeys() {
   const { data = [] } = useQuery(keysQ);
   const [form, setForm] = useState({ provider: "tmdb", label: "", key: "" });
   const [show, setShow] = useState<Record<string, boolean>>({});
+  const [newBotKey, setNewBotKey] = useState<string | null>(null);
+  const [generatingBotKey, setGeneratingBotKey] = useState(false);
+
+  const botKeyActive = data.find((k) => k.provider === "bot" && k.active);
+
   const add = async () => {
     if (!form.key.trim()) return;
     const { error } = await supabase.from("api_keys").insert({ provider: form.provider, label: form.label.trim(), key: form.key.trim() });
@@ -243,8 +248,108 @@ export function ApiKeys() {
   };
   const upd = async (id: string, p: { active?: boolean }) => { await supabase.from("api_keys").update(p).eq("id", id); qc.invalidateQueries({ queryKey: ["admin", "keys"] }); };
   const del = async (id: string) => { if (!confirm("Ye key delete karein?")) return; await supabase.from("api_keys").delete().eq("id", id); qc.invalidateQueries({ queryKey: ["admin", "keys"] }); };
+
+  // Nayi secure Bot Key generate karne ka handler
+  const generateBotKey = async () => {
+    if (!confirm("Nayi Bot API Key generate karein? Purani active key turant disable ho jayegi.")) return;
+    setGeneratingBotKey(true);
+    try {
+      // 1. 32-character random secure token
+      const array = new Uint8Array(24);
+      window.crypto.getRandomValues(array);
+      const rawToken = "m4u_bot_" + Array.from(array, (b) => b.toString(16).padStart(2, "0")).join("");
+
+      // 2. SHA-256 Hash nikalte hain database ke liye
+      const msgUint8 = new TextEncoder().encode(rawToken);
+      const hashBuffer = await window.crypto.subtle.digest("SHA-256", msgUint8);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      const hashHex = hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
+
+      // 3. Purani bot keys ko inactive karte hain
+      await supabase.from("api_keys").update({ active: false }).eq("provider", "bot");
+
+      // 4. Naya hash insert karte hain
+      const { error } = await supabase.from("api_keys").insert({
+        provider: "bot",
+        label: "Python Bot Access Key",
+        key: hashHex,
+        active: true,
+      });
+
+      if (error) {
+        toast.error("Failed to save key: " + error.message);
+      } else {
+        setNewBotKey(rawToken);
+        qc.invalidateQueries({ queryKey: ["admin", "keys"] });
+        toast.success("Nayi Bot API Key ban gayi! Isse copy karke bot me save karein.");
+      }
+    } catch (err) {
+      toast.error("Error: " + String(err));
+    } finally {
+      setGeneratingBotKey(false);
+    }
+  };
+
+  const botEndpoint = typeof window !== "undefined" ? `${window.location.origin}/api/public/bot` : "/api/public/bot";
+
   return (
     <div className="space-y-5">
+      {/* Bot REST API Access Card */}
+      <Card title="Python Bot REST API Access" desc="Is API ke zariye aapka Python bot movie aur episodes ke watch_link bina download link ko chhue add/update kar sakta hai.">
+        <div className="space-y-4">
+          <div>
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Bot API Base URL</label>
+            <div className="mt-1 flex items-center gap-2">
+              <input readOnly value={botEndpoint} className={`${inp} flex-1 font-mono text-xs`} />
+              <button
+                onClick={() => {
+                  navigator.clipboard.writeText(botEndpoint);
+                  toast.success("API URL copied!");
+                }}
+                className={btn2}
+              >
+                📋 Copy URL
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card/40 p-3">
+            <div>
+              <p className="text-sm font-semibold">Bot Access Key Status</p>
+              <p className="text-xs text-muted-foreground">
+                {botKeyActive ? (
+                  <span className="text-green-500 font-bold">● Active (Hashed in DB)</span>
+                ) : (
+                  <span className="text-amber-500">Koi active key nahi hai. Nayi generate karein.</span>
+                )}
+              </p>
+            </div>
+            <button onClick={generateBotKey} disabled={generatingBotKey} className={btn}>
+              {generatingBotKey ? "Generating..." : "⚡ Generate New Bot Key"}
+            </button>
+          </div>
+
+          {newBotKey && (
+            <div className="rounded-lg border border-yellow-500/50 bg-yellow-500/10 p-4 space-y-2">
+              <p className="text-sm font-bold text-yellow-500">⚠️ Nayi Bot API Key (Sirf ek baar dikhegi!):</p>
+              <div className="flex items-center gap-2">
+                <input readOnly value={newBotKey} className={`${inp} flex-1 font-mono text-xs font-bold text-foreground`} />
+                <button
+                  onClick={() => {
+                    navigator.clipboard.writeText(newBotKey);
+                    toast.success("Bot Key copied!");
+                  }}
+                  className={btn}
+                >
+                  📋 Copy Key
+                </button>
+              </div>
+              <p className="text-xs text-muted-foreground">Ise copy karke apne Python script ke `API_KEY` me paste kar lein. Page refresh karne par yeh key dubara nahi dikhegi.</p>
+            </div>
+          )}
+        </div>
+      </Card>
+
       <Card title="Add API Key" desc="Ek saath kai keys rakh sakte ho. Har provider ki pehli ON key use hoti hai — limit khatam ho to dusri ON kar do.">
         <div className="grid gap-3 sm:grid-cols-[180px_1fr_1.5fr_auto] sm:items-end">
           <Field label="Platform"><select value={form.provider} onChange={(e) => setForm({ ...form, provider: e.target.value })} className={inp}>{PROVIDERS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
@@ -254,9 +359,10 @@ export function ApiKeys() {
         </div>
         <p className="mt-2 text-xs text-muted-foreground">{PROVIDERS.find((p) => p[0] === form.provider)?.[2]}</p>
       </Card>
+
       <Card title="Saved Keys">
-        {data.length ? (
-          <ul className="divide-y divide-border">{data.map((k) => (
+        {data.filter((k) => k.provider !== "bot").length ? (
+          <ul className="divide-y divide-border">{data.filter((k) => k.provider !== "bot").map((k) => (
             <li key={k.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
               <span className="rounded bg-secondary px-2 py-0.5 text-xs font-bold uppercase">{k.provider}</span>
               <span className="font-semibold">{k.label || "—"}</span>
@@ -270,7 +376,8 @@ export function ApiKeys() {
       </Card>
     </div>
   );
-}
+            }
+
 
 export function Backup() {
   const qc = useQueryClient();
