@@ -1,10 +1,13 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { Shell } from "@/components/Shell";
-import { getWatchHome, incrementWatchView, type WatchTitle, type WatchEpisode } from "@/lib/watch.functions";
+import { getWatchHome, incrementWatchView, searchWatchTitles, type WatchTitle, type WatchEpisode } from "@/lib/watch.functions";
 import { youtubeVideoId } from "@/lib/youtube";
 
 export const Route = createFileRoute("/watch")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    play: typeof search.play === "string" ? search.play : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "MOVIETUB4U PLAYER – Watch Online HD Movies & Shows" },
@@ -20,6 +23,10 @@ export const Route = createFileRoute("/watch")({
 
 function WatchModePage() {
   const { hero, popular, trending } = Route.useLoaderData();
+  const search = Route.useSearch();
+  const nav = useNavigate();
+  const playSlug = search.play;
+
   const [activeSlide, setActiveSlide] = useState(0);
   const [muted, setMuted] = useState(true);
 
@@ -47,12 +54,33 @@ function WatchModePage() {
     if (item.category !== "Movie" && item.episodes && item.episodes.length > 0) {
       const firstSeason = item.episodes[0].s || 1;
       setSelectedSeason(firstSeason);
-      // Pick first episode with stream link or just the first episode
       const firstEp = item.episodes.find((x) => x.s === firstSeason) || item.episodes[0];
       setCurrentEpisode(firstEp);
     } else {
       setCurrentEpisode(null);
     }
+  };
+
+  // Jab search se koi title select hokar ?play=slug aayega to auto-play shuru karega
+  useEffect(() => {
+    if (!playSlug) return;
+    const all = [...hero, ...popular, ...trending];
+    const found = all.find((x) => x.slug === playSlug);
+    if (found) {
+      startPlaying(found);
+    } else {
+      void searchWatchTitles({ data: { q: playSlug } }).then((results) => {
+        const item = results.find((x) => x.slug === playSlug) || results[0];
+        if (item) {
+          startPlaying(item as WatchTitle);
+        }
+      });
+    }
+  }, [playSlug]);
+
+  const closePlayer = () => {
+    setActivePlayer(null);
+    void nav({ to: "/watch", search: { play: undefined } });
   };
 
   // Get unique seasons list for active show
@@ -83,10 +111,10 @@ function WatchModePage() {
 
   return (
     <Shell>
-      <div className="min-h-screen bg-[#0A0A0A] text-foreground pb-24">
-        {/* Dedicated OTT Theater Video Player */}
+      <div className="-mx-4 -mt-2 space-y-8 pb-12">
+        {/* Full-Screen OTT Video Player (When User Clicks Any Item) */}
         {activePlayer && (
-          <div className="fixed inset-0 z-50 flex flex-col bg-black overflow-y-auto">
+          <div className="relative z-50 flex flex-col overflow-hidden rounded-2xl border border-primary/40 bg-card shadow-[0_0_35px_rgba(239,68,68,0.25)]">
             {/* Top Bar */}
             <div className="flex h-12 shrink-0 items-center justify-between border-b border-border/40 bg-[#0A0A0A] px-4">
               <div className="flex items-center gap-2 overflow-hidden">
@@ -101,7 +129,7 @@ function WatchModePage() {
                 )}
               </div>
               <button
-                onClick={() => setActivePlayer(null)}
+                onClick={closePlayer}
                 className="rounded-full bg-secondary px-3 py-1 text-xs font-bold text-foreground hover:bg-primary hover:text-primary-foreground transition"
               >
                 ✕ Close
@@ -126,45 +154,48 @@ function WatchModePage() {
                       : `Link coming soon for S${currentEpisode?.s} Ep${currentEpisode?.e}.`}
                   </p>
                   <button
-                    onClick={() => setActivePlayer(null)}
+                    onClick={closePlayer}
                     className="mt-4 rounded bg-primary px-4 py-1.5 text-xs font-bold text-primary-foreground"
                   >
-                    Go Back
+                    Close Player
                   </button>
                 </div>
               )}
             </div>
 
-            {/* OTT Series Controls & Episodes Bar */}
+            {/* Next Episode Button for Series */}
             {activePlayer.category !== "Movie" && (
-              <div className="flex-1 bg-[#0D0D0D] p-4 space-y-4">
-                {/* Next Episode Action */}
-                <div className="flex items-center justify-between border-b border-border/40 pb-3">
-                  <div>
-                    <h3 className="font-bold text-sm text-foreground">
-                      S{currentEpisode?.s} Ep{currentEpisode?.e}: {currentEpisode?.title || `Episode ${currentEpisode?.e}`}
-                    </h3>
-                    <p className="text-[11px] text-muted-foreground">Tap any episode below to watch instantly</p>
-                  </div>
-                  <button
-                    onClick={handleNextEpisode}
-                    className="flex items-center gap-1 rounded-full bg-primary/20 border border-primary/40 px-3 py-1 text-xs font-bold text-primary hover:bg-primary hover:text-primary-foreground transition"
-                  >
-                    Next Ep ⏭️
-                  </button>
-                </div>
+              <div className="flex items-center justify-between border-b border-border/40 bg-[#0A0A0A]/80 px-4 py-2">
+                <span className="text-xs font-semibold text-foreground">
+                  Episode {currentEpisode?.e || 1} of Season {selectedSeason}
+                </span>
+                <button
+                  onClick={handleNextEpisode}
+                  className="rounded-full bg-primary/20 px-3 py-1 text-xs font-bold text-primary hover:bg-primary hover:text-primary-foreground transition active:scale-95"
+                >
+                  Next Episode ⏭️
+                </button>
+              </div>
+            )}
 
+            {/* Seasons & Episodes Selector Tray (Series & Anime only) */}
+            {activePlayer.category !== "Movie" && (
+              <div className="max-h-80 overflow-y-auto bg-[#0A0A0A] p-4">
                 {/* Season Pills */}
                 {availableSeasons.length > 1 && (
-                  <div className="flex gap-2 overflow-x-auto pb-1">
+                  <div className="mb-4 flex items-center gap-2 overflow-x-auto pb-1">
                     {availableSeasons.map((s) => (
                       <button
                         key={s}
-                        onClick={() => setSelectedSeason(s)}
-                        className={`rounded-lg px-4 py-1.5 text-xs font-bold transition ${
+                        onClick={() => {
+                          setSelectedSeason(s);
+                          const firstOfSeason = activePlayer.episodes?.find((ep) => ep.s === s);
+                          if (firstOfSeason) setCurrentEpisode(firstOfSeason);
+                        }}
+                        className={`rounded-full px-4 py-1 text-xs font-bold transition whitespace-nowrap ${
                           selectedSeason === s
-                            ? "bg-primary text-primary-foreground shadow-[0_0_12px_rgba(239,68,68,0.5)]"
-                            : "bg-secondary text-muted-foreground hover:bg-secondary/80"
+                            ? "bg-primary text-primary-foreground shadow-md"
+                            : "bg-secondary text-muted-foreground hover:text-foreground"
                         }`}
                       >
                         Season {s}
@@ -184,7 +215,7 @@ function WatchModePage() {
                         className={`flex cursor-pointer items-center justify-between rounded-xl border p-3 transition ${
                           isPlaying
                             ? "border-primary bg-primary/10 shadow-[0_0_15px_rgba(239,68,68,0.3)]"
-                            : "border-border/40 bg-card hover:border-primary/60"
+                            : "border-border/40 bg-card hover:border-primary/50 hover:bg-secondary/40"
                         }`}
                       >
                         <div className="flex items-center gap-3">
@@ -312,28 +343,31 @@ function WatchModePage() {
             <section>
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="font-display text-xl tracking-wider text-foreground">POPULAR RELEASES</h2>
-                <span className="text-xs font-semibold text-primary">Top 10</span>
+                <span className="text-xs font-semibold text-primary">Top Pick</span>
               </div>
-              <div className="no-scrollbar flex gap-3 overflow-x-auto pb-2">
-                {popular.map((item) => (
+              <div className="flex gap-3 overflow-x-auto pb-4 no-scrollbar">
+                {popular.map((m) => (
                   <div
-                    key={item.slug}
-                    onClick={() => startPlaying(item)}
-                    className="group relative w-32 flex-none cursor-pointer overflow-hidden rounded-xl border border-border/40 bg-card transition hover:border-primary sm:w-40"
+                    key={m.slug}
+                    onClick={() => startPlaying(m)}
+                    className="group relative w-32 shrink-0 cursor-pointer overflow-hidden rounded-xl border border-border/40 bg-card transition hover:border-primary sm:w-40"
                   >
-                    <div className="aspect-[2/3] w-full overflow-hidden bg-secondary">
-                      {item.poster ? (
-                        <img src={item.poster} alt="" className="h-full w-full object-cover transition group-hover:scale-105" />
-                      ) : (
-                        <div className="flex h-full items-center justify-center text-xs">No Poster</div>
+                    <div className="relative aspect-[2/3] w-full overflow-hidden bg-secondary">
+                      {m.poster && (
+                        <img
+                          src={m.poster}
+                          alt={m.title}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                        />
                       )}
+                      <span className="absolute left-2 top-2 rounded bg-primary px-1.5 py-0.5 text-[9px] font-extrabold text-primary-foreground shadow">
+                        {m.badge || "HD"}
+                      </span>
                     </div>
-                    <span className="absolute top-2 left-2 rounded bg-black/80 px-1.5 py-0.5 text-[9px] font-bold text-primary">
-                      {item.badge}
-                    </span>
                     <div className="p-2">
-                      <p className="truncate text-xs font-semibold text-foreground">{item.title}</p>
-                      <p className="text-[10px] text-muted-foreground">{item.category}</p>
+                      <p className="line-clamp-1 font-semibold text-xs text-foreground">{m.title}</p>
+                      <p className="text-[10px] text-muted-foreground">{m.category}</p>
                     </div>
                   </div>
                 ))}
@@ -348,26 +382,31 @@ function WatchModePage() {
                 <h2 className="font-display text-xl tracking-wider text-foreground">TRENDING TRAILERS</h2>
                 <span className="text-xs font-semibold text-primary">Featured</span>
               </div>
-              <div className="no-scrollbar flex gap-3 overflow-x-auto pb-2">
-                {trending.map((item) => (
+              <div className="flex gap-3 overflow-x-auto pb-4 no-scrollbar">
+                {trending.map((m) => (
                   <div
-                    key={item.slug}
-                    onClick={() => startPlaying(item)}
-                    className="group relative w-48 flex-none cursor-pointer overflow-hidden rounded-xl border border-border/40 bg-card transition hover:border-primary sm:w-60"
+                    key={m.slug}
+                    onClick={() => startPlaying(m)}
+                    className="group relative w-48 shrink-0 cursor-pointer overflow-hidden rounded-xl border border-border/40 bg-card transition hover:border-primary sm:w-56"
                   >
-                    <div className="aspect-video w-full overflow-hidden bg-secondary">
-                      {item.poster ? (
-                        <img src={item.poster} alt="" className="h-full w-full object-cover transition group-hover:scale-105" />
-                      ) : (
-                        <div className="flex h-full items-center justify-center text-xs">Trailer</div>
+                    <div className="relative aspect-video w-full overflow-hidden bg-secondary">
+                      {m.poster && (
+                        <img
+                          src={m.poster}
+                          alt={m.title}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition duration-300 group-hover:scale-105 opacity-80"
+                        />
                       )}
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/90 text-white shadow-lg transition group-hover:scale-110">
+                          ▶
+                        </span>
+                      </div>
                     </div>
-                    <span className="absolute top-2 left-2 rounded bg-black/80 px-1.5 py-0.5 text-[9px] font-bold text-red-400">
-                      TRAILER ▶
-                    </span>
                     <div className="p-2">
-                      <p className="truncate text-xs font-semibold text-foreground">{item.title}</p>
-                      <p className="text-[10px] text-muted-foreground">{item.category} • {item.language}</p>
+                      <p className="line-clamp-1 font-semibold text-xs text-foreground">{m.title}</p>
+                      <span className="text-[10px] text-muted-foreground">{m.category}</span>
                     </div>
                   </div>
                 ))}
