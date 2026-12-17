@@ -59,7 +59,6 @@ function WatchModePage() {
         setTimeout(() => setToastMsg(null), 3500);
       }
     } else {
-      // Web Series / Anime -> Open clean Episode list
       setSelectedSeries(item);
       if (item.episodes && item.episodes.length > 0) {
         const firstSeason = item.episodes[0].s || 1;
@@ -68,7 +67,7 @@ function WatchModePage() {
     }
   };
 
-  // Handle click on a specific episode -> Opens stream link in new tab
+  // Handle click on a specific episode
   const handleEpisodeClick = (ep: WatchEpisode) => {
     if (ep.streamUrl) {
       window.open(ep.streamUrl, "_blank", "noopener,noreferrer");
@@ -100,12 +99,10 @@ function WatchModePage() {
     void nav({ to: "/watch", search: { play: undefined } });
   };
 
-  // Unique seasons list
   const availableSeasons = selectedSeries?.episodes
     ? Array.from(new Set(selectedSeries.episodes.map((ep) => ep.s))).sort((a, b) => a - b)
     : [];
 
-  // Episodes of selected season
   const activeSeasonEpisodes = selectedSeries?.episodes
     ? selectedSeries.episodes.filter((ep) => ep.s === selectedSeason).sort((a, b) => a.e - b.e)
     : [];
@@ -124,7 +121,6 @@ function WatchModePage() {
         {selectedSeries && (
           <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 backdrop-blur-md sm:items-center sm:p-4">
             <div className="relative flex max-h-[85vh] w-full max-w-2xl flex-col rounded-t-3xl border border-primary/40 bg-[#0E0E0E] shadow-[0_0_40px_rgba(239,68,68,0.3)] sm:rounded-2xl">
-              {/* Top Header */}
               <div className="flex shrink-0 items-center justify-between border-b border-border/40 p-4">
                 <div className="flex items-center gap-3 overflow-hidden">
                   <span className="relative h-12 w-9 shrink-0 overflow-hidden rounded-md border border-border/40 bg-secondary">
@@ -157,7 +153,6 @@ function WatchModePage() {
                 </button>
               </div>
 
-              {/* Seasons Selector Pills */}
               {availableSeasons.length > 1 && (
                 <div className="flex shrink-0 items-center gap-2 overflow-x-auto border-b border-border/30 bg-black/40 px-4 py-2.5 no-scrollbar">
                   {availableSeasons.map((s) => (
@@ -177,7 +172,6 @@ function WatchModePage() {
                 </div>
               )}
 
-              {/* Episodes List Grid */}
               <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
                 {activeSeasonEpisodes.length === 0 ? (
                   <p className="py-8 text-center text-sm text-muted-foreground">
@@ -216,7 +210,7 @@ function WatchModePage() {
           </div>
         )}
 
-        {/* Top OTT Widescreen Hero Banner */}
+        {/* Top OTT Widescreen Hero Banner - Trailer is 100% visible edge-to-edge */}
         {currentHero ? (
           <div className="relative aspect-[16/10] sm:aspect-[21/9] min-h-[380px] sm:min-h-[440px] w-full overflow-hidden rounded-2xl bg-[#0A0A0A] border border-border/30">
             {/* Auto-Playing Muted Trailer Preview */}
@@ -225,19 +219,18 @@ function WatchModePage() {
                 <iframe
                   src={`https://www.youtube-nocookie.com/embed/${currentYtId}?autoplay=1&mute=${muted ? "1" : "0"}&controls=0&loop=1&playlist=${currentYtId}&playsinline=1&rel=0`}
                   title="Trailer"
-                  className="h-[140%] w-[140%] -translate-x-[20%] -translate-y-[15%] object-cover opacity-90"
+                  className="h-[140%] w-[140%] -translate-x-[20%] -translate-y-[15%] object-cover opacity-95"
                   allow="autoplay; encrypted-media"
                 />
               </div>
             ) : currentHero.poster ? (
-              <img src={currentHero.poster} alt="" className="h-full w-full object-cover opacity-85" />
+              <img src={currentHero.poster} alt="" className="h-full w-full object-cover opacity-90" />
             ) : null}
 
-            {/* Gradient Overlays for crystal clear contrast */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent" />
-            <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-transparent to-transparent" />
+            {/* Soft transparent bottom vignette only - trailer is visible all around */}
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/25 to-transparent" />
 
-            {/* Top Bar: Badge & Mute Toggle (Separated from bottom text) */}
+            {/* Top Bar: Badge & Mute Toggle */}
             <div className="absolute left-3 top-3 right-3 z-10 flex items-center justify-between">
               <span className="flex items-center gap-1.5 rounded-full bg-black/80 border border-red-500/40 px-2.5 py-1 text-[10px] font-extrabold tracking-wider text-red-400 shadow-md backdrop-blur-md">
                 <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />
@@ -255,27 +248,27 @@ function WatchModePage() {
               )}
             </div>
 
-            {/* Hero Details Card at Bottom */}
-            <div className="absolute bottom-4 left-4 right-4 z-10 max-w-xl rounded-xl bg-black/60 p-3.5 backdrop-blur-md border border-white/10 shadow-2xl">
-              <div className="flex items-center gap-2 mb-1.5">
+            {/* Hero Details (Transparent background - trailer video completely visible behind!) */}
+            <div className="absolute bottom-4 left-4 right-4 z-10 max-w-xl space-y-2">
+              <div className="flex items-center gap-2">
                 <span className="rounded bg-primary px-2 py-0.5 text-[10px] font-extrabold text-primary-foreground shadow">
                   {currentHero.badge || "HD"}
                 </span>
-                <span className="rounded bg-white/20 px-2 py-0.5 text-[10px] font-bold text-white">
+                <span className="rounded bg-black/60 px-2 py-0.5 text-[10px] font-bold text-white border border-white/20 backdrop-blur-sm">
                   {currentHero.category}
                 </span>
                 {currentHero.language && (
-                  <span className="rounded bg-black/50 px-2 py-0.5 text-[10px] font-medium text-white/90 border border-white/10">
+                  <span className="rounded bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white/90 border border-white/20 backdrop-blur-sm">
                     {currentHero.language}
                   </span>
                 )}
               </div>
 
-              <h1 className="font-display text-2xl sm:text-4xl font-bold tracking-wide text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] line-clamp-2 leading-tight">
+              <h1 className="font-display text-2xl sm:text-4xl font-bold tracking-wide text-white drop-shadow-[0_2px_8px_rgba(0,0,0,1)] line-clamp-2 leading-tight">
                 {currentHero.title}
               </h1>
 
-              <div className="flex items-center gap-3 pt-2.5">
+              <div className="flex items-center gap-3 pt-1">
                 <button
                   type="button"
                   onClick={() => handleTitleClick(currentHero)}
@@ -287,14 +280,14 @@ function WatchModePage() {
 
               {/* Bottom Carousel Dots */}
               {hero.length > 1 && (
-                <div className="flex gap-1.5 pt-2.5">
+                <div className="flex gap-1.5 pt-1.5">
                   {hero.map((_, i) => (
                     <button
                       key={i}
                       type="button"
                       onClick={() => setActiveSlide(i)}
                       className={`h-1.5 rounded-full transition-all ${
-                        activeSlide === i ? "w-6 bg-primary shadow-[0_0_8px_rgba(239,68,68,1)]" : "w-1.5 bg-white/40"
+                        activeSlide === i ? "w-6 bg-primary shadow-[0_0_8px_rgba(239,68,68,1)]" : "w-1.5 bg-white/50"
                       }`}
                       aria-label={`Slide ${i + 1}`}
                     />
