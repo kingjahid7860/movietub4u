@@ -2,6 +2,15 @@ import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
+export type WatchEpisode = {
+  s: number;
+  e: number;
+  title?: string;
+  streamUrl: string;
+  thumbnail?: string;
+  duration?: string;
+};
+
 export type WatchTitle = {
   id: string;
   title: string;
@@ -12,6 +21,7 @@ export type WatchTitle = {
   badge?: "4K" | "HD" | "TRENDING" | "NEW";
   trailerUrl?: string;
   streamUrl?: string;
+  episodes?: WatchEpisode[];
   heroMode: "auto" | "pinned";
   pinned: boolean;
   rowPlacement: "Popular Releases" | "Trending Trailers" | "None";
@@ -59,6 +69,7 @@ export const getWatchHome = createServerFn({ method: "GET" }).handler(async () =
       badge: r.data?.badge || "HD",
       trailerUrl: r.data?.trailerUrl || r.data?.trailer || "",
       streamUrl: r.data?.streamUrl || r.data?.watchUrl || "",
+      episodes: Array.isArray(r.data?.episodes) ? r.data.episodes : [],
       heroMode: r.data?.heroMode || (r.data?.pinned ? "pinned" : "auto"),
       pinned: Boolean(r.data?.pinned),
       rowPlacement: r.data?.rowPlacement || "Popular Releases",
@@ -115,6 +126,7 @@ export const searchWatchTitles = createServerFn({ method: "GET" })
         badge: r.data?.badge || "HD",
         streamUrl: r.data?.streamUrl,
         trailerUrl: r.data?.trailerUrl,
+        episodes: Array.isArray(r.data?.episodes) ? r.data.episodes : [],
       }));
     } catch {
       return [];
