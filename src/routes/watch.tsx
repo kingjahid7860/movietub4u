@@ -1,23 +1,30 @@
+import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState, useEffect } from "react";
 import { Shell } from "@/components/Shell";
-import { getWatchHome, incrementWatchView, searchWatchTitles, type WatchTitle, type WatchEpisode } from "@/lib/watch.functions";
+import {
+  getWatchHome,
+  searchWatchTitles,
+  incrementWatchView,
+  type WatchTitle,
+} from "@/lib/watch.functions";
 import { youtubeVideoId } from "@/lib/youtube";
 
 export const Route = createFileRoute("/watch")({
   validateSearch: (search: Record<string, unknown>) => ({
     play: typeof search.play === "string" ? search.play : undefined,
   }),
-  head: () => ({
-    meta: [
-      { title: "MOVIETUB4U PLAYER – Watch Online HD Movies & Shows" },
-      { name: "description", content: "Stream movies, anime and web series online with MOVIETUB4U PLAYER." },
-      { property: "og:title", content: "MOVIETUB4U PLAYER" },
-    ],
-  }),
   loader: async () => {
     return await getWatchHome();
   },
+  head: () => ({
+    meta: [
+      { title: "MOVIETUB4U PLAYER - Watch Movies, Web Series & Anime Online" },
+      {
+        name: "description",
+        content: "Watch latest Movies, Web Series, and Anime trailers and full episodes in HD on MOVIETUB4U PLAYER.",
+      },
+    ],
+  }),
   component: WatchModePage,
 });
 
@@ -53,7 +60,7 @@ function WatchModePage() {
     void incrementWatchView({ data: { slug: item.slug } });
     setActiveDetail(item);
     if (item.episodes && item.episodes.length > 0) {
-      const firstSeason = item.episodes[0].s || 1;
+      const firstSeason = Number(item.episodes[0].s) || 1;
       setSelectedSeason(firstSeason);
     }
   };
@@ -76,15 +83,13 @@ function WatchModePage() {
   // Direct Jump to Download Page
   const handleJumpToDownload = (item: WatchTitle) => {
     if (item.downloadSlug && item.downloadSlug.trim()) {
-      // Direct linked slug
       void nav({ to: `/movie/${item.downloadSlug.trim()}` as any });
     } else {
-      // Smart Auto-match on download site by title
       void nav({ to: "/browse", search: { q: item.title } });
     }
   };
 
-  // Auto-handle ?play=slug coming from search
+  // Auto-handle ?play=slug coming from search or URL
   useEffect(() => {
     if (!playSlug) return;
     const all = [...hero, ...popular, ...trending];
@@ -101,12 +106,16 @@ function WatchModePage() {
     }
   }, [playSlug]);
 
+  // Unique seasons list
   const availableSeasons = activeDetail?.episodes
-    ? Array.from(new Set(activeDetail.episodes.map((ep) => ep.s))).sort((a, b) => a - b)
+    ? Array.from(new Set(activeDetail.episodes.map((ep) => Number(ep.s) || 1))).sort((a, b) => a - b)
     : [];
 
+  // Episodes for active season
   const activeSeasonEpisodes = activeDetail?.episodes
-    ? activeDetail.episodes.filter((ep) => ep.s === selectedSeason).sort((a, b) => a.e - b.e)
+    ? activeDetail.episodes
+        .filter((ep) => (Number(ep.s) || 1) === selectedSeason)
+        .sort((a, b) => (Number(ep.e) || 1) - (Number(b.e) || 1))
     : [];
 
   const detailYtId = activeDetail?.trailerUrl ? youtubeVideoId(activeDetail.trailerUrl) : null;
@@ -130,7 +139,7 @@ function WatchModePage() {
               
               {/* 1. TOP 16:9 CLEAN WIDESCREEN AUTO-PLAYING TRAILER */}
               <div className="relative aspect-video w-full bg-black overflow-hidden shrink-0">
-                {/* Fallback HD Poster Backdrop - never shows black or broken box */}
+                {/* Fallback HD Poster Backdrop */}
                 {activeDetail.poster && (
                   <img
                     src={activeDetail.poster}
@@ -190,13 +199,13 @@ function WatchModePage() {
                   <span className="text-xs text-muted-foreground">• MOVIETUB4U PLAYER</span>
                 </div>
 
-                {/* Title */}
-                <h1 className="font-display text-2xl sm:text-4xl font-bold text-white tracking-wide leading-tight">
+                {/* Hotstar Style Big Bold Title */}
+                <h1 className="font-display text-3xl sm:text-5xl font-black uppercase text-white tracking-wider leading-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
                   {activeDetail.title}
                 </h1>
 
                 {/* Main Action Buttons: Watch Online + Direct Download */}
-                <div className="flex flex-wrap items-center gap-3 pt-1">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
                   {/* ▶ WATCH ONLINE BUTTON */}
                   <button
                     type="button"
@@ -208,27 +217,31 @@ function WatchModePage() {
                         activeDetail.title
                       )
                     }
-                    className="flex-1 min-w-[140px] flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-red-600 to-red-700 px-6 py-3 font-display text-base font-bold text-white shadow-[0_0_22px_rgba(239,68,68,0.8)] transition hover:scale-105 active:scale-95"
+                    className="flex-1 flex items-center justify-center gap-2.5 rounded-xl bg-gradient-to-r from-red-600 via-red-500 to-rose-600 px-6 py-3.5 font-display text-base font-black uppercase tracking-wider text-white shadow-[0_0_25px_rgba(239,68,68,0.8)] transition hover:scale-[1.02] active:scale-95"
                   >
-                    ▶ Watch Online
+                    <span className="text-lg">▶</span>
+                    <span>Watch Online</span>
                   </button>
 
                   {/* 📥 DIRECT DOWNLOAD BUTTON */}
                   <button
                     type="button"
                     onClick={() => handleJumpToDownload(activeDetail)}
-                    className="flex-1 min-w-[140px] flex items-center justify-center gap-2 rounded-xl border-2 border-white/30 bg-white/10 px-6 py-3 font-display text-base font-bold text-white shadow transition hover:bg-white/20 hover:border-white active:scale-95 backdrop-blur-sm"
+                    className="flex-1 flex items-center justify-center gap-2.5 rounded-xl border border-white/25 bg-white/10 px-6 py-3.5 font-display text-base font-black uppercase tracking-wider text-white shadow-[0_4px_20px_rgba(0,0,0,0.6)] backdrop-blur-md transition hover:bg-white/20 hover:border-amber-400/80 hover:text-amber-300 active:scale-95"
                   >
-                    📥 Download {activeDetail.category === "Movie" ? "Movie" : "Series"}
+                    <span className="text-lg text-amber-400">📥</span>
+                    <span>Download {activeDetail.category === "Movie" ? "Movie" : "Series"}</span>
                   </button>
                 </div>
 
                 {/* 3. SEASONS & EPISODES TRAY (FOR WEB SERIES & ANIME) */}
                 {activeDetail.category !== "Movie" && (
-                  <div className="pt-4 border-t border-border/40 space-y-3">
+                  <div className="pt-5 border-t border-border/40 space-y-4">
                     <div className="flex items-center justify-between">
-                      <h3 className="font-display text-lg font-bold text-white">Episodes & Seasons</h3>
-                      <span className="text-xs text-muted-foreground">
+                      <h3 className="font-display text-xl font-bold uppercase tracking-wider text-white">
+                        Episodes & Seasons
+                      </h3>
+                      <span className="text-xs font-semibold text-primary bg-primary/10 px-2.5 py-0.5 rounded-full border border-primary/20">
                         {activeDetail.episodes?.length || 0} Total Episodes
                       </span>
                     </div>
@@ -241,9 +254,9 @@ function WatchModePage() {
                             key={s}
                             type="button"
                             onClick={() => setSelectedSeason(s)}
-                            className={`rounded-full px-4 py-1.5 text-xs font-extrabold transition whitespace-nowrap ${
+                            className={`rounded-full px-4 py-1.5 text-xs font-black uppercase tracking-wider transition whitespace-nowrap ${
                               selectedSeason === s
-                                ? "bg-primary text-primary-foreground shadow-[0_0_12px_rgba(239,68,68,0.6)]"
+                                ? "bg-primary text-primary-foreground shadow-[0_0_15px_rgba(239,68,68,0.7)]"
                                 : "bg-secondary text-muted-foreground hover:text-white"
                             }`}
                           >
@@ -253,8 +266,8 @@ function WatchModePage() {
                       </div>
                     )}
 
-                    {/* Episode Cards */}
-                    <div className="max-h-72 overflow-y-auto space-y-2 pr-1">
+                    {/* JioHotstar Style Episode Cards List */}
+                    <div className="max-h-80 overflow-y-auto space-y-3 pr-1">
                       {activeSeasonEpisodes.length === 0 ? (
                         <p className="py-6 text-center text-xs text-muted-foreground">
                           Season {selectedSeason} के एपिसोड्स जल्द ही लाइव होंगे।
@@ -263,36 +276,62 @@ function WatchModePage() {
                         activeSeasonEpisodes.map((ep) => (
                           <div
                             key={`${ep.s}-${ep.e}`}
-                            className="flex items-center justify-between rounded-xl border border-border/40 bg-card/70 p-3 transition hover:border-primary/50"
+                            className="group flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 rounded-xl border border-white/10 bg-[#121212]/90 p-2.5 transition hover:border-primary/50 hover:bg-[#181818]"
                           >
-                            <div className="flex items-center gap-3 overflow-hidden pr-2">
-                              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/20 font-display text-xs font-extrabold text-primary border border-primary/30">
-                                {ep.e < 10 ? `0${ep.e}` : ep.e}
-                              </span>
-                              <div className="min-w-0">
-                                <p className="line-clamp-1 text-xs font-bold text-white">
-                                  {ep.title || `Episode ${ep.e}`}
-                                </p>
-                                <span className="text-[10px] text-muted-foreground">Season {ep.s}</span>
+                            {/* Left: 16:9 Thumbnail Poster with Play Overlay */}
+                            <div className="relative aspect-video w-full sm:w-44 shrink-0 overflow-hidden rounded-lg bg-zinc-900 border border-white/10 shadow">
+                              <img
+                                src={ep.thumbnail || activeDetail.poster}
+                                alt={ep.title || `Episode ${ep.e}`}
+                                className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                                loading="lazy"
+                              />
+                              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/30" />
+
+                              {/* Center Play Overlay Button */}
+                              <div className="absolute inset-0 m-auto flex h-10 w-10 items-center justify-center rounded-full bg-black/60 border border-white/30 backdrop-blur-md shadow-lg group-hover:scale-110 group-hover:bg-primary group-hover:border-primary transition">
+                                <span className="text-white text-sm font-black pl-0.5">▶</span>
+                              </div>
+
+                              {/* Top Badges: EP number + HD */}
+                              <div className="absolute top-1.5 left-1.5 flex items-center gap-1">
+                                <span className="rounded bg-primary/90 px-1.5 py-0.5 font-display text-[10px] font-extrabold text-white shadow">
+                                  EP {ep.e < 10 ? `0${ep.e}` : ep.e}
+                                </span>
+                                <span className="rounded bg-black/80 px-1.5 py-0.5 text-[9px] font-bold text-white border border-white/20">
+                                  HD
+                                </span>
+                              </div>
+
+                              {/* Bottom Right Duration Badge */}
+                              <div className="absolute bottom-1.5 right-1.5">
+                                <span className="rounded bg-black/85 px-1.5 py-0.5 text-[10px] font-mono font-bold text-white/90 border border-white/15">
+                                  {ep.duration || "42m"}
+                                </span>
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-2 shrink-0">
-                              <button
-                                type="button"
-                                onClick={() => handlePlayStream(ep.streamUrl, `S${ep.s} E${ep.e}`)}
-                                className="rounded-lg bg-primary px-3 py-1.5 text-xs font-extrabold text-primary-foreground shadow-[0_0_10px_rgba(239,68,68,0.5)] transition hover:scale-105 active:scale-95"
-                              >
-                                ▶ Watch
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleJumpToDownload(activeDetail)}
-                                className="rounded-lg border border-border bg-secondary px-2.5 py-1.5 text-xs font-semibold text-muted-foreground hover:text-white"
-                                title="Download this series"
-                              >
-                                📥
-                              </button>
+                            {/* Right: Info & Crisp Watch Button */}
+                            <div className="flex flex-1 flex-col justify-between gap-2 min-w-0">
+                              <div>
+                                <span className="text-[11px] font-bold uppercase tracking-wider text-primary">
+                                  Season {ep.s} • Episode {ep.e}
+                                </span>
+                                <h4 className="line-clamp-1 text-sm sm:text-base font-bold text-white group-hover:text-primary transition">
+                                  {ep.title || `Episode ${ep.e}`}
+                                </h4>
+                              </div>
+
+                              <div className="pt-1">
+                                <button
+                                  type="button"
+                                  onClick={() => handlePlayStream(ep.streamUrl, `S${ep.s} E${ep.e}`)}
+                                  className="flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-red-600 to-red-700 px-4 py-2 font-display text-xs font-bold uppercase tracking-wider text-white shadow-[0_0_12px_rgba(239,68,68,0.5)] transition hover:scale-105 active:scale-95"
+                                >
+                                  <span>▶</span>
+                                  <span>Watch Episode {ep.e}</span>
+                                </button>
+                              </div>
                             </div>
                           </div>
                         ))
@@ -310,120 +349,125 @@ function WatchModePage() {
                     {[...popular, ...trending]
                       .filter((x) => x.slug !== activeDetail.slug)
                       .slice(0, 8)
-                      .map((sim) => (
+                      .map((m) => (
                         <button
-                          key={sim.slug}
+                          key={m.slug}
                           type="button"
-                          onClick={() => handleOpenDetail(sim)}
-                          className="w-24 shrink-0 text-left group"
+                          onClick={() => handleOpenDetail(m)}
+                          className="w-24 sm:w-28 shrink-0 overflow-hidden rounded-lg border border-border/40 bg-card text-left transition hover:border-primary active:scale-95"
                         >
-                          <div className="aspect-[2/3] w-full overflow-hidden rounded-lg bg-secondary border border-border/40 group-hover:border-primary transition">
-                            {sim.poster && (
-                              <img src={sim.poster} alt="" className="h-full w-full object-cover group-hover:scale-105 transition" />
+                          <div className="aspect-[2/3] w-full bg-muted">
+                            {m.poster && (
+                              <img src={m.poster} alt={m.title} className="h-full w-full object-cover" />
                             )}
                           </div>
-                          <p className="mt-1 line-clamp-1 text-[11px] font-bold text-white group-hover:text-primary">
-                            {sim.title}
+                          <p className="line-clamp-1 p-1.5 text-[11px] font-bold text-foreground">
+                            {m.title}
                           </p>
                         </button>
                       ))}
                   </div>
                 </div>
-
               </div>
             </div>
           </div>
         )}
 
         {/* ======================================================== */}
-        {/* TOP OTT WIDESCREEN HERO BANNER */}
+        {/* HERO CAROUSEL */}
         {/* ======================================================== */}
-        {currentHero ? (
-          <div className="relative aspect-[16/10] sm:aspect-[21/9] min-h-[380px] sm:min-h-[440px] w-full overflow-hidden rounded-2xl bg-[#0A0A0A] border border-border/30">
-            {/* Auto-Playing Muted Trailer Preview */}
-            {currentYtId ? (
-              <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        {currentHero && (
+          <div className="relative overflow-hidden rounded-2xl border border-border/40 bg-black shadow-2xl">
+            <div className="relative aspect-[16/10] sm:aspect-[21/9] w-full overflow-hidden">
+              {currentHero.poster && (
+                <img
+                  src={currentHero.poster}
+                  alt={currentHero.title}
+                  className="absolute inset-0 h-full w-full object-cover opacity-90 transition duration-700"
+                />
+              )}
+
+              {currentYtId ? (
                 <iframe
                   src={`https://www.youtube-nocookie.com/embed/${currentYtId}?autoplay=1&mute=${muted ? "1" : "0"}&controls=0&loop=1&playlist=${currentYtId}&playsinline=1&rel=0`}
-                  title="Trailer"
-                  className="h-[140%] w-[140%] -translate-x-[20%] -translate-y-[15%] object-cover opacity-95"
+                  title={currentHero.title}
+                  className="relative z-10 h-full w-full object-cover opacity-95 pointer-events-none"
                   allow="autoplay; encrypted-media"
                 />
+              ) : null}
+
+              {/* Top Bar Badges */}
+              <div className="absolute top-3 left-3 z-20 flex items-center gap-2">
+                <span className="flex items-center gap-1.5 rounded-full bg-red-600/90 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white shadow-[0_0_12px_rgba(239,68,68,0.8)] backdrop-blur-md">
+                  <span className="h-2 w-2 rounded-full bg-white animate-pulse" />
+                  Trailer • Auto-Playing
+                </span>
               </div>
-            ) : currentHero.poster ? (
-              <img src={currentHero.poster} alt="" className="h-full w-full object-cover opacity-90" />
-            ) : null}
 
-            {/* Soft transparent bottom vignette only */}
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/25 to-transparent" />
-
-            {/* Top Bar: Badge & Mute Toggle */}
-            <div className="absolute left-3 top-3 right-3 z-10 flex items-center justify-between">
-              <span className="flex items-center gap-1.5 rounded-full bg-black/80 border border-red-500/40 px-2.5 py-1 text-[10px] font-extrabold tracking-wider text-red-400 shadow-md backdrop-blur-md">
-                <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />
-                TRAILER • AUTO-PLAYING
-              </span>
               {currentYtId && (
                 <button
                   type="button"
                   onClick={() => setMuted((m) => !m)}
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-black/80 border border-white/20 text-white backdrop-blur-md transition hover:bg-primary active:scale-90"
-                  aria-label={muted ? "Unmute" : "Mute"}
+                  className="absolute top-3 right-3 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-black/70 border border-white/20 text-white backdrop-blur-md transition hover:bg-primary active:scale-90"
+                  aria-label={muted ? "Unmute Trailer" : "Mute Trailer"}
                 >
                   {muted ? "🔇" : "🔊"}
                 </button>
               )}
-            </div>
 
-            {/* Hero Details */}
-            <div className="absolute bottom-4 left-4 right-4 z-10 max-w-xl space-y-2">
-              <div className="flex items-center gap-2">
-                <span className="rounded bg-primary px-2 py-0.5 text-[10px] font-extrabold text-primary-foreground shadow">
-                  {currentHero.badge || "HD"}
-                </span>
-                <span className="rounded bg-black/60 px-2 py-0.5 text-[10px] font-bold text-white border border-white/20 backdrop-blur-sm">
-                  {currentHero.category}
-                </span>
-                {currentHero.language && (
-                  <span className="rounded bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white/90 border border-white/20 backdrop-blur-sm">
-                    {currentHero.language}
-                  </span>
+              {/* Bottom Gradient Overlay */}
+              <div className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/25 to-transparent px-4 pb-4 pt-12 sm:px-6 sm:pb-6">
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded bg-primary px-2 py-0.5 text-xs font-extrabold text-primary-foreground">
+                      {currentHero.badge || "HD"}
+                    </span>
+                    <span className="rounded bg-black/60 backdrop-blur-sm px-2 py-0.5 text-xs font-bold text-white border border-white/20">
+                      {currentHero.category}
+                    </span>
+                    {currentHero.language && (
+                      <span className="rounded bg-black/60 backdrop-blur-sm px-2 py-0.5 text-xs font-medium text-white/90 border border-white/20">
+                        {currentHero.language}
+                      </span>
+                    )}
+                  </div>
+
+                  <h2 className="line-clamp-2 font-display text-2xl sm:text-4xl font-bold uppercase tracking-wide text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+                    {currentHero.title}
+                  </h2>
+
+                  <div className="pt-1">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenDetail(currentHero)}
+                      className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-red-600 to-red-700 px-5 py-2.5 font-display text-sm font-bold text-white shadow-[0_0_18px_rgba(239,68,68,0.7)] transition hover:scale-105 active:scale-95"
+                    >
+                      <span>▶</span>
+                      <span>Watch Online</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Carousel Indicator Dots */}
+                {hero.length > 1 && (
+                  <div className="mt-3 flex items-center justify-center gap-1.5">
+                    {hero.map((_, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => setActiveSlide(i)}
+                        className={`h-1.5 rounded-full transition-all ${
+                          i === activeSlide ? "w-6 bg-primary shadow-[0_0_8px_rgba(239,68,68,0.8)]" : "w-1.5 bg-white/40"
+                        }`}
+                        aria-label={`Slide ${i + 1}`}
+                      />
+                    ))}
+                  </div>
                 )}
               </div>
-
-              <h1 className="font-display text-2xl sm:text-4xl font-bold tracking-wide text-white drop-shadow-[0_2px_8px_rgba(0,0,0,1)] line-clamp-2 leading-tight">
-                {currentHero.title}
-              </h1>
-
-              <div className="flex items-center gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={() => handleOpenDetail(currentHero)}
-                  className="flex items-center gap-2 rounded-full bg-gradient-to-r from-red-600 to-red-700 px-6 py-2.5 text-xs font-extrabold text-white shadow-[0_0_22px_rgba(239,68,68,0.85)] transition hover:scale-105 active:scale-95"
-                >
-                  <span>▶ View Details & Watch</span>
-                </button>
-              </div>
-
-              {/* Dots Indicator */}
-              {hero.length > 1 && (
-                <div className="flex items-center gap-1.5 pt-2">
-                  {hero.map((_, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => setActiveSlide(i)}
-                      className={`h-1.5 rounded-full transition-all ${
-                        activeSlide === i ? "w-6 bg-primary" : "w-1.5 bg-white/40 hover:bg-white/70"
-                      }`}
-                      aria-label={`Go to slide ${i + 1}`}
-                    />
-                  ))}
-                </div>
-              )}
             </div>
           </div>
-        ) : null}
+        )}
 
         {/* ======================================================== */}
         {/* ROW 1: POPULAR RELEASES */}
@@ -431,50 +475,48 @@ function WatchModePage() {
         {popular.length > 0 && (
           <section className="space-y-3">
             <div className="flex items-center justify-between px-1">
-              <h2 className="font-display text-xl sm:text-2xl font-bold tracking-wide text-foreground">
-                Popular Releases
-              </h2>
-              <span className="text-xs font-semibold text-muted-foreground">{popular.length} Titles</span>
+              <div className="flex items-center gap-2">
+                <span className="h-4 w-1 rounded-full bg-primary" />
+                <h3 className="font-display text-lg font-bold uppercase tracking-wider text-foreground">
+                  Popular Releases
+                </h3>
+              </div>
+              <span className="text-xs text-muted-foreground">Top 10</span>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            <div className="flex items-center gap-3 overflow-x-auto no-scrollbar py-1 px-1">
               {popular.map((item) => (
-                <div
+                <button
                   key={item.slug}
+                  type="button"
                   onClick={() => handleOpenDetail(item)}
-                  className="group relative cursor-pointer overflow-hidden rounded-xl border border-border/40 bg-card transition-all duration-300 hover:scale-[1.03] hover:border-primary/60 hover:shadow-[0_0_20px_rgba(239,68,68,0.4)]"
+                  className="group relative w-32 sm:w-40 shrink-0 overflow-hidden rounded-xl border border-border/40 bg-card text-left transition hover:border-primary/80 hover:shadow-[0_0_15px_rgba(239,68,68,0.3)] active:scale-95"
                 >
-                  <div className="aspect-[2/3] w-full overflow-hidden bg-secondary">
+                  <div className="relative aspect-[2/3] w-full overflow-hidden bg-muted">
                     {item.poster ? (
                       <img
                         src={item.poster}
                         alt={item.title}
+                        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                         loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center p-4 text-center font-display text-sm text-muted-foreground">
-                        {item.title}
+                      <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
+                        No Poster
                       </div>
                     )}
+                    <span className="absolute top-2 left-2 rounded bg-primary/90 px-1.5 py-0.5 text-[10px] font-extrabold text-primary-foreground shadow">
+                      {item.badge || "HD"}
+                    </span>
                   </div>
 
-                  {item.badge && (
-                    <span className="absolute top-2 left-2 rounded bg-primary px-1.5 py-0.5 text-[10px] font-extrabold text-primary-foreground shadow">
-                      {item.badge}
-                    </span>
-                  )}
-
-                  <div className="p-2.5">
-                    <p className="line-clamp-1 font-display text-sm font-bold text-foreground group-hover:text-primary">
+                  <div className="p-2 space-y-0.5">
+                    <p className="line-clamp-1 text-xs font-bold text-foreground group-hover:text-primary transition">
                       {item.title}
                     </p>
-                    <div className="mt-1 flex items-center justify-between text-[11px] text-muted-foreground">
-                      <span>{item.category}</span>
-                      {item.language && <span>{item.language}</span>}
-                    </div>
+                    <p className="text-[10px] text-muted-foreground">{item.category}</p>
                   </div>
-                </div>
+                </button>
               ))}
             </div>
           </section>
@@ -486,48 +528,50 @@ function WatchModePage() {
         {trending.length > 0 && (
           <section className="space-y-3">
             <div className="flex items-center justify-between px-1">
-              <h2 className="font-display text-xl sm:text-2xl font-bold tracking-wide text-foreground">
-                Trending Trailers
-              </h2>
-              <span className="text-xs font-semibold text-muted-foreground">{trending.length} Titles</span>
+              <div className="flex items-center gap-2">
+                <span className="h-4 w-1 rounded-full bg-primary" />
+                <h3 className="font-display text-lg font-bold uppercase tracking-wider text-foreground">
+                  Trending Trailers
+                </h3>
+              </div>
+              <span className="text-xs text-muted-foreground">Top 10</span>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            <div className="flex items-center gap-3 overflow-x-auto no-scrollbar py-1 px-1">
               {trending.map((item) => (
-                <div
+                <button
                   key={item.slug}
+                  type="button"
                   onClick={() => handleOpenDetail(item)}
-                  className="group relative cursor-pointer overflow-hidden rounded-xl border border-border/40 bg-card transition-all duration-300 hover:scale-[1.03] hover:border-primary/60 hover:shadow-[0_0_20px_rgba(239,68,68,0.4)]"
+                  className="group relative w-48 sm:w-60 shrink-0 overflow-hidden rounded-xl border border-border/40 bg-card text-left transition hover:border-primary/80 hover:shadow-[0_0_15px_rgba(239,68,68,0.3)] active:scale-95"
                 >
-                  <div className="aspect-[2/3] w-full overflow-hidden bg-secondary">
+                  <div className="relative aspect-video w-full overflow-hidden bg-muted">
                     {item.poster ? (
                       <img
                         src={item.poster}
                         alt={item.title}
+                        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                         loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center p-4 text-center font-display text-sm text-muted-foreground">
-                        {item.title}
+                      <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
+                        Trailer
                       </div>
                     )}
-                  </div>
-
-                  <span className="absolute top-2 right-2 rounded-full bg-black/80 px-2 py-0.5 text-[10px] font-bold text-red-400 border border-red-500/40">
-                    ▶ Trailer
-                  </span>
-
-                  <div className="p-2.5">
-                    <p className="line-clamp-1 font-display text-sm font-bold text-foreground group-hover:text-primary">
-                      {item.title}
-                    </p>
-                    <div className="mt-1 flex items-center justify-between text-[11px] text-muted-foreground">
-                      <span>{item.category}</span>
-                      {item.language && <span>{item.language}</span>}
+                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/90 text-white shadow-[0_0_12px_rgba(239,68,68,0.8)] group-hover:scale-110 transition">
+                        ▶
+                      </span>
                     </div>
                   </div>
-                </div>
+
+                  <div className="p-2.5">
+                    <p className="line-clamp-1 text-xs font-bold text-foreground group-hover:text-primary transition">
+                      {item.title}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground">Click to watch trailer & details</p>
+                  </div>
+                </button>
               ))}
             </div>
           </section>
