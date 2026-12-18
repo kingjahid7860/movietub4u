@@ -19,7 +19,8 @@ export type WatchItem = {
   badge: "4K" | "HD" | "TRENDING" | "NEW";
   trailerUrl: string;
   streamUrl: string;
-  episodes: WatchEpisode[];
+  downloadSlug?: string;
+  episodes?: WatchEpisode[];
   heroMode: "auto" | "pinned";
   pinned: boolean;
   rowPlacement: "Popular Releases" | "Trending Trailers" | "None";
@@ -32,11 +33,13 @@ export function WatchPanel() {
   const [items, setItems] = useState<WatchItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("All");
+  const [categoryFilter, setCategoryFilter] = useState<string>("All");
+
+  // Add / Edit Modal State
   const [modalOpen, setModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<WatchItem | null>(null);
 
-  // Form State
+  // Form Fields
   const [fTitle, setFTitle] = useState("");
   const [fPoster, setFPoster] = useState("");
   const [fCategory, setFCategory] = useState<"Movie" | "Web Series" | "Anime">("Movie");
@@ -44,12 +47,13 @@ export function WatchPanel() {
   const [fBadge, setFBadge] = useState<"4K" | "HD" | "TRENDING" | "NEW">("HD");
   const [fTrailerUrl, setFTrailerUrl] = useState("");
   const [fStreamUrl, setFStreamUrl] = useState("");
+  const [fDownloadSlug, setFDownloadSlug] = useState("");
   const [fHeroMode, setFHeroMode] = useState<"auto" | "pinned">("auto");
   const [fPinned, setFPinned] = useState(false);
   const [fRowPlacement, setFRowPlacement] = useState<"Popular Releases" | "Trending Trailers" | "None">("Popular Releases");
   const [saving, setSaving] = useState(false);
 
-  // Web Series / Anime Episodes State
+  // Seasons & Episodes Builder State
   const [fEpisodes, setFEpisodes] = useState<WatchEpisode[]>([]);
   const [curSeason, setCurSeason] = useState(1);
   const [curEpNum, setCurEpNum] = useState(1);
@@ -76,16 +80,19 @@ export function WatchPanel() {
           badge: r.data?.badge || "HD",
           trailerUrl: r.data?.trailerUrl || "",
           streamUrl: r.data?.streamUrl || "",
+          downloadSlug: r.data?.download_slug || r.data?.downloadSlug || "",
           episodes: Array.isArray(r.data?.episodes) ? r.data.episodes : [],
-          heroMode: r.data?.heroMode || "auto",
+          heroMode: r.data?.heroMode || (r.data?.pinned ? "pinned" : "auto"),
           pinned: Boolean(r.data?.pinned),
           rowPlacement: r.data?.rowPlacement || "Popular Releases",
           views: Number(r.data?.views || 0),
           hidden: Boolean(r.hidden),
-          createdAt: r.data?.createdAt || "",
+          createdAt: r.data?.createdAt || new Date().toISOString(),
         }));
         setItems(parsed);
       }
+    } catch (err) {
+      console.error("Fetch watch error:", err);
     } finally {
       setLoading(false);
     }
@@ -104,14 +111,15 @@ export function WatchPanel() {
     setFBadge("HD");
     setFTrailerUrl("");
     setFStreamUrl("");
+    setFDownloadSlug("");
+    setFHeroMode("auto");
+    setFPinned(false);
+    setFRowPlacement("Popular Releases");
     setFEpisodes([]);
     setCurSeason(1);
     setCurEpNum(1);
     setCurEpTitle("");
     setCurEpLink("");
-    setFHeroMode("auto");
-    setFPinned(false);
-    setFRowPlacement("Popular Releases");
     setModalOpen(true);
   };
 
@@ -124,34 +132,35 @@ export function WatchPanel() {
     setFBadge(item.badge);
     setFTrailerUrl(item.trailerUrl);
     setFStreamUrl(item.streamUrl);
+    setFDownloadSlug(item.downloadSlug || "");
+    setFHeroMode(item.heroMode);
+    setFPinned(item.pinned);
+    setFRowPlacement(item.rowPlacement);
     setFEpisodes(item.episodes || []);
     setCurSeason(1);
     setCurEpNum((item.episodes?.length || 0) + 1);
     setCurEpTitle("");
     setCurEpLink("");
-    setFHeroMode(item.heroMode);
-    setFPinned(item.pinned);
-    setFRowPlacement(item.rowPlacement);
     setModalOpen(true);
   };
 
-  // Episode Add Handler
+  // Add Single Episode
   const handleAddEpisode = () => {
     if (!curEpLink.trim()) {
-      alert("Episode stream link is required!");
+      alert("Episode Stream Link is required!");
       return;
     }
     const newEp: WatchEpisode = {
-      s: Number(curSeason) || 1,
-      e: Number(curEpNum) || 1,
+      s: Number(curSeason),
+      e: Number(curEpNum),
       title: curEpTitle.trim() || `Episode ${curEpNum}`,
       streamUrl: curEpLink.trim(),
     };
 
-    // Replace if same S and E exists, otherwise append
     setFEpisodes((prev) => {
       const filtered = prev.filter((x) => !(x.s === newEp.s && x.e === newEp.e));
-      return [...filtered, newEp].sort((a, b) => a.s - b.s || a.e - b.e);
+      const next = [...filtered, newEp];
+      return next.sort((a, b) => a.s - b.s || a.e - b.e);
     });
 
     setCurEpNum((prev) => prev + 1);
@@ -159,25 +168,33 @@ export function WatchPanel() {
     setCurEpLink("");
   };
 
-  // Bulk Generator: Adds 10 blank slots for Season X
+  // Bulk add 10 blank slots for the selected season
   const handleBulkAdd10 = () => {
-    const s = Number(curSeason) || 1;
-    const startE = (fEpisodes.filter((x) => x.s === s).pop()?.e || 0) + 1;
-    const newBatch: WatchEpisode[] = [];
+    const existing = fEpisodes.filter((x) => x.s === curSeason);
+    const startEp = existing.length + 1;
+    const added: WatchEpisode[] = [];
     for (let i = 0; i < 10; i++) {
-      const e = startE + i;
-      newBatch.push({ s, e, title: `Episode ${e}`, streamUrl: "" });
+      const epNum = startEp + i;
+      added.push({
+        s: curSeason,
+        e: epNum,
+        title: `Episode ${epNum}`,
+        streamUrl: "",
+      });
     }
-    setFEpisodes((prev) => [...prev, ...newBatch].sort((a, b) => a.s - b.s || a.e - b.e));
-    setCurEpNum(startE + 10);
+    setFEpisodes((prev) => [...prev, ...added].sort((a, b) => a.s - b.s || a.e - b.e));
   };
 
+  // Delete Episode
   const handleRemoveEpisode = (s: number, e: number) => {
     setFEpisodes((prev) => prev.filter((x) => !(x.s === s && x.e === e)));
   };
 
-  const handleUpdateEpisodeLink = (s: number, e: number, link: string) => {
-    setFEpisodes((prev) => prev.map((x) => (x.s === s && x.e === e ? { ...x, streamUrl: link } : x)));
+  // Update Episode link inline
+  const handleUpdateEpisodeLink = (s: number, e: number, streamUrl: string) => {
+    setFEpisodes((prev) =>
+      prev.map((ep) => (ep.s === s && ep.e === e ? { ...ep, streamUrl } : ep))
+    );
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -190,9 +207,9 @@ export function WatchPanel() {
         `watch-${fTitle
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, "-")
-          .replace(/^-|-$/g, "")}-${Date.now().toString().slice(-4)}`;
+          .replace(/^-|-$/g, "")}-${Math.floor(1000 + Math.random() * 9000)}`;
 
-      const payload = {
+      const dataPayload = {
         is_watch: "true",
         title: fTitle.trim(),
         poster: fPoster.trim(),
@@ -201,118 +218,199 @@ export function WatchPanel() {
         badge: fBadge,
         trailerUrl: fTrailerUrl.trim(),
         streamUrl: fCategory === "Movie" ? fStreamUrl.trim() : (fEpisodes[0]?.streamUrl || ""),
+        download_slug: fDownloadSlug.trim() || undefined,
         episodes: fCategory !== "Movie" ? fEpisodes : [],
         heroMode: fHeroMode,
         pinned: fPinned,
         rowPlacement: fRowPlacement,
         views: editingItem ? editingItem.views : 0,
-        createdAt: editingItem?.createdAt || new Date().toISOString(),
+        createdAt: editingItem ? editingItem.createdAt : new Date().toISOString(),
       };
 
       if (editingItem) {
-        await supabase.from("titles").update({ data: payload }).eq("slug", slug);
+        const { error } = await supabase
+          .from("titles")
+          .update({ data: dataPayload as any })
+          .eq("slug", slug);
+        if (error) throw error;
       } else {
-        await supabase.from("titles").insert({ slug, data: payload, hidden: false });
+        const { error } = await supabase.from("titles").insert({
+          slug,
+          data: dataPayload as any,
+          hidden: false,
+          sort: 1,
+        });
+        if (error) throw error;
       }
 
       setModalOpen(false);
-      await fetchWatchTitles();
+      void fetchWatchTitles();
     } catch (err: any) {
-      alert("Error saving: " + err.message);
+      alert("Error saving watch title: " + err.message);
     } finally {
       setSaving(false);
     }
   };
 
-  const handleDelete = async (slug: string) => {
+  const toggleHide = async (item: WatchItem) => {
+    try {
+      await supabase.from("titles").update({ hidden: !item.hidden }).eq("slug", item.slug);
+      setItems((prev) =>
+        prev.map((x) => (x.slug === item.slug ? { ...x, hidden: !x.hidden } : x))
+      );
+    } catch (err) {
+      console.error("Toggle hide error:", err);
+    }
+  };
+
+  const deleteTitle = async (slug: string) => {
     if (!confirm("Are you sure you want to delete this watch title?")) return;
-    await supabase.from("titles").delete().eq("slug", slug);
-    setItems((prev) => prev.filter((x) => x.slug !== slug));
+    try {
+      await supabase.from("titles").delete().eq("slug", slug);
+      setItems((prev) => prev.filter((x) => x.slug !== slug));
+    } catch (err) {
+      console.error("Delete error:", err);
+    }
   };
 
-  const handleToggleHide = async (item: WatchItem) => {
-    const nextHidden = !item.hidden;
-    await supabase.from("titles").update({ hidden: nextHidden }).eq("slug", item.slug);
-    setItems((prev) => prev.map((x) => (x.slug === item.slug ? { ...x, hidden: nextHidden } : x)));
-  };
-
-  const filtered = items.filter((x) => {
-    if (categoryFilter !== "All" && x.category !== categoryFilter) return false;
-    if (search && !x.title.toLowerCase().includes(search.toLowerCase())) return false;
-    return true;
+  const filteredItems = items.filter((x) => {
+    const matchesSearch = x.title.toLowerCase().includes(search.toLowerCase().trim());
+    const matchesCat = categoryFilter === "All" || x.category === categoryFilter;
+    return matchesSearch && matchesCat;
   });
 
   return (
     <div className="space-y-6">
-      {/* Top Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card/60 p-4 backdrop-blur">
+      {/* Top Header Card */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-border bg-card p-4">
         <div>
-          <h2 className="font-display text-2xl tracking-wider text-foreground">WATCH TITLES</h2>
-          <p className="text-xs text-muted-foreground">{items.length} titles in Movietub4u Player catalog</p>
+          <h2 className="font-display text-2xl font-bold tracking-wide text-foreground flex items-center gap-2">
+            <span>WATCH PLAYER</span>
+            <span className="rounded-full bg-primary/20 px-2.5 py-0.5 text-xs font-bold text-primary">
+              {items.length} titles
+            </span>
+          </h2>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Manage OTT Hero banner, Trending Trailers, Popular Releases & Web Series episodes.
+          </p>
         </div>
+
         <button
+          type="button"
           onClick={openAddModal}
-          className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground shadow-[0_0_15px_rgba(239,68,68,0.5)] transition hover:bg-primary/90"
+          className="flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 font-semibold text-primary-foreground shadow hover:opacity-90 active:scale-95 transition"
         >
-          <span>+ Add Watch title</span>
+          <span>+ Add Watch Title</span>
         </button>
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
         <input
-          type="text"
+          type="search"
+          placeholder="Search watch titles..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search watch titles..."
-          className="h-10 flex-1 rounded-lg border border-border bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+          className="h-10 w-full sm:w-72 rounded-lg border border-border bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none"
         />
-        <div className="flex gap-1.5 overflow-x-auto">
-          {["All", "Movie", "Web Series", "Anime"].map((c) => (
+
+        <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto">
+          {["All", "Movie", "Web Series", "Anime"].map((cat) => (
             <button
-              key={c}
-              onClick={() => setCategoryFilter(c)}
-              className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
-                categoryFilter === c ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:bg-secondary"
+              key={cat}
+              type="button"
+              onClick={() => setCategoryFilter(cat)}
+              className={`rounded-lg px-3 py-1.5 text-xs font-bold transition whitespace-nowrap ${
+                categoryFilter === cat
+                  ? "bg-primary text-primary-foreground shadow"
+                  : "border border-border bg-card text-muted-foreground hover:text-foreground"
               }`}
             >
-              {c === "All" ? "All Watch" : c}
+              {cat === "All" ? "All Watch" : cat}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Watch Titles Grid */}
+      {/* Titles List */}
       {loading ? (
-        <div className="py-12 text-center text-sm text-muted-foreground">Loading watch titles...</div>
-      ) : filtered.length === 0 ? (
+        <div className="p-8 text-center text-sm text-muted-foreground">Loading Watch Titles...</div>
+      ) : filteredItems.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border p-12 text-center text-sm text-muted-foreground">
-          No watch titles found. Click "+ Add Watch title" to create one.
+          No watch titles found. Click "+ Add Watch Title" to add your first OTT title!
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((item) => (
-            <div key={item.slug} className={`flex gap-3 rounded-xl border p-3 transition ${item.hidden ? "border-border/40 bg-card/30 opacity-60" : "border-border bg-card"}`}>
-              <div className="h-24 w-16 shrink-0 overflow-hidden rounded-md bg-secondary">
-                {item.poster ? <img src={item.poster} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-[10px]">No Poster</div>}
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {filteredItems.map((item) => (
+            <div
+              key={item.slug}
+              className="flex gap-3 rounded-xl border border-border bg-card p-3 transition hover:border-primary/40 relative overflow-hidden"
+            >
+              {/* Poster Thumbnail */}
+              <div className="relative h-24 w-16 shrink-0 overflow-hidden rounded-lg bg-secondary border border-border/50">
+                {item.poster ? (
+                  <img src={item.poster} alt={item.title} className="h-full w-full object-cover" />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-[10px] text-muted-foreground text-center p-1">
+                    No Poster
+                  </div>
+                )}
+                {item.pinned && (
+                  <span className="absolute top-1 left-1 rounded bg-amber-500 px-1 py-0.2 text-[8px] font-extrabold text-black">
+                    PINNED
+                  </span>
+                )}
               </div>
-              <div className="flex flex-1 flex-col justify-between overflow-hidden text-xs">
+
+              {/* Info */}
+              <div className="min-w-0 flex-1 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <span className="rounded bg-primary/20 px-1.5 py-0.5 text-[10px] font-bold text-primary">{item.badge}</span>
-                    <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] text-muted-foreground">{item.category}</span>
-                    {item.pinned && <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-400">Pinned 📌</span>}
+                    <span className="rounded bg-primary/20 px-1.5 py-0.5 text-[10px] font-bold text-primary">
+                      {item.category}
+                    </span>
+                    <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                      {item.badge}
+                    </span>
+                    {item.category !== "Movie" && (
+                      <span className="rounded bg-blue-500/20 px-1.5 py-0.5 text-[10px] font-bold text-blue-400">
+                        • {item.episodes?.length || 0} Ep
+                      </span>
+                    )}
                   </div>
-                  <h3 className="mt-1 truncate font-semibold text-foreground" title={item.title}>{item.title}</h3>
+                  <h4 className="mt-1 line-clamp-1 font-display text-base font-bold text-foreground">
+                    {item.title}
+                  </h4>
                   <p className="text-[11px] text-muted-foreground">
-                    👁 {item.views.toLocaleString()} views
-                    {item.category !== "Movie" && ` • ${item.episodes?.length || 0} Ep`}
+                    {item.rowPlacement} • {item.views} views
                   </p>
                 </div>
-                <div className="mt-2 flex items-center gap-2">
-                  <button onClick={() => openEditModal(item)} className="rounded bg-secondary px-2.5 py-1 text-[11px] font-semibold hover:text-primary">Edit</button>
-                  <button onClick={() => handleToggleHide(item)} className="rounded bg-secondary px-2.5 py-1 text-[11px] hover:text-foreground">{item.hidden ? "Show" : "Hide"}</button>
-                  <button onClick={() => handleDelete(item.slug)} className="rounded bg-destructive/10 px-2.5 py-1 text-[11px] font-semibold text-destructive hover:bg-destructive/20">Delete</button>
+
+                {/* Action Buttons */}
+                <div className="flex items-center gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => toggleHide(item)}
+                    className="text-[11px] font-semibold text-muted-foreground hover:text-foreground"
+                  >
+                    {item.hidden ? "Unhide" : "Hide"}
+                  </button>
+                  <span className="text-muted-foreground/40">•</span>
+                  <button
+                    type="button"
+                    onClick={() => openEditModal(item)}
+                    className="text-[11px] font-semibold text-primary hover:underline"
+                  >
+                    Edit
+                  </button>
+                  <span className="text-muted-foreground/40">•</span>
+                  <button
+                    type="button"
+                    onClick={() => deleteTitle(item.slug)}
+                    className="text-[11px] font-semibold text-red-500 hover:underline"
+                  >
+                    Delete
+                  </button>
                 </div>
               </div>
             </div>
@@ -320,148 +418,196 @@ export function WatchPanel() {
         </div>
       )}
 
-      {/* Add / Edit Modal Drawer */}
+      {/* ======================================================== */}
+      {/* ADD / EDIT MODAL */}
+      {/* ======================================================== */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-          <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-border bg-[#0E0E0E] p-6 shadow-2xl">
-            <h3 className="mb-4 font-display text-2xl tracking-wide text-foreground">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto">
+          <div className="relative w-full max-w-2xl rounded-2xl border border-border bg-[#111111] p-6 shadow-2xl my-8 max-h-[90vh] overflow-y-auto">
+            <h3 className="font-display text-2xl font-bold tracking-wide text-foreground mb-4">
               {editingItem ? "Edit Watch Title" : "+ Add Watch Title"}
             </h3>
-            <form onSubmit={handleSave} className="space-y-4 text-xs">
+
+            <form onSubmit={handleSave} className="space-y-4 text-sm">
               {/* 1. Title */}
               <div>
                 <label className="mb-1 block font-semibold text-foreground">Title *</label>
-                <input required value={fTitle} onChange={(e) => setFTitle(e.target.value)} placeholder="e.g. Stranger Things or Avengers" className="h-10 w-full rounded-lg border border-border bg-card px-3 text-foreground" />
+                <input
+                  required
+                  value={fTitle}
+                  onChange={(e) => setFTitle(e.target.value)}
+                  placeholder="e.g. War for the Planet of the Apes"
+                  className="h-10 w-full rounded-lg border border-border bg-card px-3 text-foreground"
+                />
               </div>
 
-              {/* 2. Poster */}
+              {/* 2. Poster URL */}
               <div>
-                <label className="mb-1 block font-semibold text-foreground">Poster / Thumbnail URL</label>
-                <input value={fPoster} onChange={(e) => setFPoster(e.target.value)} placeholder="https://..." className="h-10 w-full rounded-lg border border-border bg-card px-3 text-foreground" />
+                <label className="mb-1 block font-semibold text-foreground">Poster / Thumbnail URL *</label>
+                <input
+                  required
+                  value={fPoster}
+                  onChange={(e) => setFPoster(e.target.value)}
+                  placeholder="https://..."
+                  className="h-10 w-full rounded-lg border border-border bg-card px-3 text-foreground"
+                />
               </div>
 
-              {/* 3. Category, Language, Badge */}
-              <div className="grid grid-cols-3 gap-2">
+              {/* 3. Category, Language & Quality Badge */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="mb-1 block font-semibold text-foreground">Category</label>
-                  <select value={fCategory} onChange={(e) => setFCategory(e.target.value as any)} className="h-10 w-full rounded-lg border border-border bg-card px-2 text-foreground">
+                  <select
+                    value={fCategory}
+                    onChange={(e) => setFCategory(e.target.value as any)}
+                    className="h-10 w-full rounded-lg border border-border bg-card px-2 text-foreground"
+                  >
                     <option value="Movie">Movie</option>
                     <option value="Web Series">Web Series</option>
                     <option value="Anime">Anime</option>
                   </select>
                 </div>
+
                 <div>
                   <label className="mb-1 block font-semibold text-foreground">Language</label>
-                  <input value={fLanguage} onChange={(e) => setFLanguage(e.target.value)} placeholder="Hindi / Dual" className="h-10 w-full rounded-lg border border-border bg-card px-2 text-foreground" />
+                  <input
+                    value={fLanguage}
+                    onChange={(e) => setFLanguage(e.target.value)}
+                    placeholder="e.g. Hindi, English"
+                    className="h-10 w-full rounded-lg border border-border bg-card px-3 text-foreground"
+                  />
                 </div>
+
                 <div>
                   <label className="mb-1 block font-semibold text-foreground">Badge</label>
-                  <select value={fBadge} onChange={(e) => setFBadge(e.target.value as any)} className="h-10 w-full rounded-lg border border-border bg-card px-2 text-foreground">
-                    <option value="HD">HD</option>
+                  <select
+                    value={fBadge}
+                    onChange={(e) => setFBadge(e.target.value as any)}
+                    className="h-10 w-full rounded-lg border border-border bg-card px-2 text-foreground"
+                  >
                     <option value="4K">4K</option>
+                    <option value="HD">HD</option>
                     <option value="TRENDING">TRENDING</option>
                     <option value="NEW">NEW</option>
                   </select>
                 </div>
               </div>
 
-              {/* 4. Trailer URL */}
+              {/* 4. Trailer / Preview URL */}
               <div>
-                <label className="mb-1 block font-semibold text-foreground">Trailer / Preview YouTube URL (for Hero Banner)</label>
-                <input value={fTrailerUrl} onChange={(e) => setFTrailerUrl(e.target.value)} placeholder="https://www.youtube.com/watch?v=..." className="h-10 w-full rounded-lg border border-border bg-card px-3 text-foreground" />
+                <label className="mb-1 block font-semibold text-foreground">Trailer / Preview URL (YouTube)</label>
+                <input
+                  value={fTrailerUrl}
+                  onChange={(e) => setFTrailerUrl(e.target.value)}
+                  placeholder="https://www.youtube.com/watch?v=..."
+                  className="h-10 w-full rounded-lg border border-border bg-card px-3 text-foreground"
+                />
               </div>
 
               {/* 5. STREAM LINK / EPISODES MANAGER */}
               {fCategory === "Movie" ? (
                 <div>
                   <label className="mb-1 block font-semibold text-foreground">Movie Stream / Watch Link *</label>
-                  <input value={fStreamUrl} onChange={(e) => setFStreamUrl(e.target.value)} placeholder="https://... (direct video embed URL)" className="h-10 w-full rounded-lg border border-border bg-card px-3 text-foreground" />
+                  <input
+                    value={fStreamUrl}
+                    onChange={(e) => setFStreamUrl(e.target.value)}
+                    placeholder="https://... (direct video embed URL)"
+                    className="h-10 w-full rounded-lg border border-border bg-card px-3 text-foreground"
+                  />
                 </div>
               ) : (
                 <div className="rounded-xl border border-primary/40 bg-card/60 p-4 space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
-                      <span className="font-bold text-sm text-primary">📺 {fCategory} Episodes Manager</span>
-                      <p className="text-[11px] text-muted-foreground">{fEpisodes.length} Episodes Added</p>
+                      <h4 className="font-display text-base font-bold text-foreground">📺 Episodes Manager</h4>
+                      <p className="text-xs text-muted-foreground">Add seasons and episode stream links</p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={handleBulkAdd10}
-                      className="rounded bg-secondary px-2.5 py-1 text-[11px] font-semibold text-foreground hover:bg-primary hover:text-primary-foreground"
-                    >
-                      + Add 10 Slots for Season {curSeason}
-                    </button>
+                    <span className="rounded-full bg-primary/20 px-2.5 py-0.5 text-xs font-bold text-primary">
+                      {fEpisodes.length} Episodes added
+                    </span>
                   </div>
 
                   {/* Quick Add Bar */}
-                  <div className="grid grid-cols-12 gap-2 bg-[#121212] p-2.5 rounded-lg border border-border">
-                    <div className="col-span-2">
-                      <label className="text-[10px] text-muted-foreground">Season</label>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <div>
+                      <label className="text-[11px] text-muted-foreground">Season</label>
                       <input
                         type="number"
-                        min="1"
+                        min={1}
                         value={curSeason}
                         onChange={(e) => setCurSeason(Number(e.target.value))}
-                        className="h-8 w-full rounded border border-border bg-card px-2 text-foreground"
+                        className="h-9 w-full rounded-md border border-border bg-card px-2 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-muted-foreground">Ep No</label>
+                      <input
+                        type="number"
+                        min={1}
+                        value={curEpNum}
+                        onChange={(e) => setCurEpNum(Number(e.target.value))}
+                        className="h-9 w-full rounded-md border border-border bg-card px-2 text-xs"
                       />
                     </div>
                     <div className="col-span-2">
-                      <label className="text-[10px] text-muted-foreground">Episode</label>
-                      <input
-                        type="number"
-                        min="1"
-                        value={curEpNum}
-                        onChange={(e) => setCurEpNum(Number(e.target.value))}
-                        className="h-8 w-full rounded border border-border bg-card px-2 text-foreground"
-                      />
-                    </div>
-                    <div className="col-span-3">
-                      <label className="text-[10px] text-muted-foreground">Title (Optional)</label>
+                      <label className="text-[11px] text-muted-foreground">Episode Title (Optional)</label>
                       <input
                         value={curEpTitle}
                         onChange={(e) => setCurEpTitle(e.target.value)}
-                        placeholder={`Ep ${curEpNum}`}
-                        className="h-8 w-full rounded border border-border bg-card px-2 text-foreground"
+                        placeholder="e.g. Grand Premiere"
+                        className="h-9 w-full rounded-md border border-border bg-card px-2 text-xs"
                       />
                     </div>
-                    <div className="col-span-3">
-                      <label className="text-[10px] text-muted-foreground">Stream Link</label>
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] text-muted-foreground">Episode Watch / Stream Link</label>
+                    <div className="flex gap-2 mt-1">
                       <input
                         value={curEpLink}
                         onChange={(e) => setCurEpLink(e.target.value)}
-                        placeholder="https://embed..."
-                        className="h-8 w-full rounded border border-border bg-card px-2 text-foreground"
+                        placeholder="https://..."
+                        className="h-9 flex-1 rounded-md border border-border bg-card px-2 text-xs"
                       />
-                    </div>
-                    <div className="col-span-2 flex items-end">
                       <button
                         type="button"
                         onClick={handleAddEpisode}
-                        className="h-8 w-full rounded bg-primary font-bold text-primary-foreground hover:bg-primary/90"
+                        className="rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground hover:opacity-90"
                       >
-                        + Add
+                        + Add Ep
                       </button>
                     </div>
                   </div>
 
+                  <button
+                    type="button"
+                    onClick={handleBulkAdd10}
+                    className="w-full rounded-md border border-border bg-secondary py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
+                  >
+                    + Add 10 Blank Episode Slots for Season {curSeason}
+                  </button>
+
                   {/* Added Episodes List */}
                   {fEpisodes.length > 0 && (
-                    <div className="max-h-48 overflow-y-auto space-y-1.5 rounded-lg border border-border/60 bg-[#0A0A0A] p-2">
+                    <div className="max-h-48 overflow-y-auto space-y-1.5 pt-2 border-t border-border/40">
                       {fEpisodes.map((ep) => (
-                        <div key={`${ep.s}-${ep.e}`} className="flex items-center justify-between gap-2 rounded bg-card/80 px-2.5 py-1.5 text-[11px]">
-                          <span className="font-bold text-primary">S{ep.s} E{ep.e}</span>
-                          <span className="truncate flex-1 text-muted-foreground">{ep.title}</span>
+                        <div
+                          key={`${ep.s}-${ep.e}`}
+                          className="flex items-center gap-2 rounded-lg bg-black/40 p-2 text-xs"
+                        >
+                          <span className="font-bold text-primary shrink-0">
+                            S{ep.s} E{ep.e < 10 ? `0${ep.e}` : ep.e}
+                          </span>
                           <input
-                            type="text"
                             value={ep.streamUrl}
                             onChange={(e) => handleUpdateEpisodeLink(ep.s, ep.e, e.target.value)}
-                            placeholder="Paste stream link here"
-                            className="h-7 w-48 rounded border border-border bg-[#111] px-2 text-[10px] text-foreground"
+                            placeholder="Paste stream link here..."
+                            className="h-7 flex-1 rounded border border-border bg-card px-2 text-[11px]"
                           />
                           <button
                             type="button"
                             onClick={() => handleRemoveEpisode(ep.s, ep.e)}
-                            className="text-destructive hover:underline text-[10px]"
+                            className="h-7 w-7 rounded text-red-400 hover:bg-red-500/20"
                           >
                             ✕
                           </button>
@@ -472,28 +618,64 @@ export function WatchPanel() {
                 </div>
               )}
 
-              {/* 6. Hero Mode & Placement */}
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="mb-1 block font-semibold text-foreground">Row Placement</label>
-                  <select value={fRowPlacement} onChange={(e) => setFRowPlacement(e.target.value as any)} className="h-10 w-full rounded-lg border border-border bg-card px-2 text-foreground">
-                    <option value="Popular Releases">Popular Releases</option>
-                    <option value="Trending Trailers">Trending Trailers</option>
-                    <option value="None">None (Catalog Only)</option>
-                  </select>
-                </div>
-                <div className="flex items-center gap-2 pt-6">
-                  <input type="checkbox" id="pinnedToggle" checked={fPinned} onChange={(e) => setFPinned(e.target.checked)} className="h-4 w-4 rounded border-border" />
-                  <label htmlFor="pinnedToggle" className="font-semibold text-foreground">Pin to Top Hero Banner 📌</label>
-                </div>
+              {/* 6. DOWNLOAD SLUG (OPTIONAL FOR WATCH TO DOWNLOAD BUTTON) */}
+              <div>
+                <label className="mb-1 block font-semibold text-foreground">
+                  Download Page Slug or Link (Optional)
+                </label>
+                <input
+                  value={fDownloadSlug}
+                  onChange={(e) => setFDownloadSlug(e.target.value)}
+                  placeholder="e.g. dangal-2016-1080p (leave blank for automatic title match)"
+                  className="h-10 w-full rounded-lg border border-border bg-card px-3 text-foreground"
+                />
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  विज़िटर '📥 Download' बटन दबाएगा तो सीधे इस पेज पर जाएगा। खाली छोड़ने पर वेबसाइट अपने आप नाम से डाउनलोड पेज खोज लेगी।
+                </p>
               </div>
 
-              {/* Action Buttons */}
-              <div className="mt-6 flex justify-end gap-3 pt-2">
-                <button type="button" onClick={() => setModalOpen(false)} className="rounded-lg border border-border px-4 py-2 font-semibold text-muted-foreground hover:bg-secondary">
+              {/* 7. Hero Spotlight & Pin Toggle */}
+              <div className="flex items-center gap-3 rounded-lg border border-border p-3">
+                <input
+                  type="checkbox"
+                  id="pinCheck"
+                  checked={fPinned}
+                  onChange={(e) => setFPinned(e.target.checked)}
+                  className="h-4 w-4 rounded accent-primary"
+                />
+                <label htmlFor="pinCheck" className="font-semibold text-foreground cursor-pointer">
+                  Pin to Top Hero Banner (Always shown in top 5 carousel)
+                </label>
+              </div>
+
+              {/* 8. Row Placement */}
+              <div>
+                <label className="mb-1 block font-semibold text-foreground">Row / Category Placement</label>
+                <select
+                  value={fRowPlacement}
+                  onChange={(e) => setFRowPlacement(e.target.value as any)}
+                  className="h-10 w-full rounded-lg border border-border bg-card px-2 text-foreground"
+                >
+                  <option value="Popular Releases">Popular Releases</option>
+                  <option value="Trending Trailers">Trending Trailers</option>
+                  <option value="None">None (Only searchable)</option>
+                </select>
+              </div>
+
+              {/* Buttons */}
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="rounded-lg border border-border px-4 py-2 font-semibold text-foreground hover:bg-secondary"
+                >
                   Cancel
                 </button>
-                <button type="submit" disabled={saving} className="rounded-lg bg-primary px-6 py-2 font-bold text-primary-foreground hover:bg-primary/90">
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="rounded-lg bg-primary px-6 py-2 font-semibold text-primary-foreground shadow hover:opacity-90 disabled:opacity-50"
+                >
                   {saving ? "Saving..." : "Save Watch Title"}
                 </button>
               </div>
