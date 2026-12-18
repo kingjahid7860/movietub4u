@@ -31,6 +31,7 @@ export const getCatalog = createServerFn({ method: "GET" }).handler(async (): Pr
       sb.from("titles")
         .select("slug,data")
         .eq("hidden", false)
+        .or("data->>is_watch.is.null,data->>is_watch.neq.true")
         .order("sort", { ascending: true })
         .order("created_at", { ascending: false })
         .order("slug", { ascending: true })
@@ -76,10 +77,11 @@ export const getLatestPage = createServerFn({ method: "GET" })
     const to = from + data.pageSize - 1;
 
     const [{ count, error: countErr }, { data: rows, error: rowsErr }] = await Promise.all([
-      sb.from("titles").select("*", { count: "exact", head: true }).eq("hidden", false),
+      sb.from("titles").select("*", { count: "exact", head: true }).eq("hidden", false).or("data->>is_watch.is.null,data->>is_watch.neq.true"),
       sb.from("titles")
         .select("slug,data")
         .eq("hidden", false)
+        .or("data->>is_watch.is.null,data->>is_watch.neq.true")
         .order("sort", { ascending: true })
         .order("created_at", { ascending: false })
         .order("slug", { ascending: true })
@@ -117,7 +119,7 @@ export const getBrowsePage = createServerFn({ method: "GET" })
   .handler(async ({ data }): Promise<BrowseResult> => {
     const sb = makeClient();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    let query: any = sb.from("titles").select("slug,data", { count: "exact" }).eq("hidden", false);
+    let query: any = sb.from("titles").select("slug,data", { count: "exact" }).eq("hidden", false).or("data->>is_watch.is.null,data->>is_watch.neq.true");
 
     if (data.type) query = query.ilike("data->>type", data.type);
     if (data.genre) query = query.contains("data->genres", JSON.stringify([data.genre]));
