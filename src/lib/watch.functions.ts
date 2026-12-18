@@ -31,6 +31,18 @@ export type WatchTitle = {
   createdAt: string;
 };
 
+// Universal episode normalizer handles s/season/seasonNumber, e/episode, url/streamUrl, still_path/img/thumbnail
+export function normalizeWatchEpisode(ep: any, index: number): WatchEpisode {
+  const s = Number(ep?.s ?? ep?.season ?? ep?.seasonNumber ?? 1) || 1;
+  const e = Number(ep?.e ?? ep?.episode ?? ep?.episodeNumber ?? index + 1) || (index + 1);
+  const streamUrl = String(ep?.streamUrl ?? ep?.url ?? ep?.link ?? ep?.streamLink ?? "").trim();
+  const title = String(ep?.title ?? ep?.episodeTitle ?? ep?.name ?? `Episode ${e}`).trim();
+  const thumbnail = String(ep?.thumbnail ?? ep?.poster ?? ep?.img ?? ep?.image ?? ep?.still_path ?? "").trim();
+  const duration = String(ep?.duration ?? ep?.runtime ?? ep?.dur ?? "").trim();
+
+  return { s, e, title, streamUrl, thumbnail, duration };
+}
+
 function makeClient() {
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
   return createClient<Database>(process.env["SUPABASE_URL"]!, key, {
@@ -55,7 +67,7 @@ export const getWatchHome = createServerFn({ method: "GET" }).handler(async () =
       .select("slug,data")
       .eq("hidden", false)
       .eq("data->>is_watch", "true")
-      .limit(30);
+      .limit(60);
 
     if (error || !rows) return { hero: [], popular: [], trending: [] };
 
@@ -70,7 +82,9 @@ export const getWatchHome = createServerFn({ method: "GET" }).handler(async () =
       trailerUrl: r.data?.trailerUrl || r.data?.trailer || "",
       streamUrl: r.data?.streamUrl || r.data?.watchUrl || "",
       downloadSlug: r.data?.download_slug || r.data?.downloadSlug || "",
-      episodes: Array.isArray(r.data?.episodes) ? r.data.episodes : [],
+      episodes: Array.isArray(r.data?.episodes)
+        ? r.data.episodes.map((ep: any, idx: number) => normalizeWatchEpisode(ep, idx))
+        : [],
       heroMode: r.data?.heroMode || (r.data?.pinned ? "pinned" : "auto"),
       pinned: Boolean(r.data?.pinned),
       rowPlacement: r.data?.rowPlacement || "Popular Releases",
@@ -128,7 +142,9 @@ export const searchWatchTitles = createServerFn({ method: "GET" })
         streamUrl: r.data?.streamUrl,
         downloadSlug: r.data?.download_slug || r.data?.downloadSlug || "",
         trailerUrl: r.data?.trailerUrl,
-        episodes: Array.isArray(r.data?.episodes) ? r.data.episodes : [],
+        episodes: Array.isArray(r.data?.episodes)
+          ? r.data.episodes.map((ep: any, idx: number) => normalizeWatchEpisode(ep, idx))
+          : [],
       }));
     } catch {
       return [];
