@@ -21,6 +21,7 @@ export type WatchTitle = {
   badge?: "4K" | "HD" | "TRENDING" | "NEW";
   trailerUrl?: string;
   streamUrl?: string;
+  downloadSlug?: string;
   episodes?: WatchEpisode[];
   heroMode: "auto" | "pinned";
   pinned: boolean;
@@ -49,7 +50,6 @@ function makeClient() {
 export const getWatchHome = createServerFn({ method: "GET" }).handler(async () => {
   try {
     const sb = makeClient();
-    // Watch items are isolated using data->>is_watch = true
     const { data: rows, error } = await sb
       .from("titles")
       .select("slug,data")
@@ -69,6 +69,7 @@ export const getWatchHome = createServerFn({ method: "GET" }).handler(async () =
       badge: r.data?.badge || "HD",
       trailerUrl: r.data?.trailerUrl || r.data?.trailer || "",
       streamUrl: r.data?.streamUrl || r.data?.watchUrl || "",
+      downloadSlug: r.data?.download_slug || r.data?.downloadSlug || "",
       episodes: Array.isArray(r.data?.episodes) ? r.data.episodes : [],
       heroMode: r.data?.heroMode || (r.data?.pinned ? "pinned" : "auto"),
       pinned: Boolean(r.data?.pinned),
@@ -125,6 +126,7 @@ export const searchWatchTitles = createServerFn({ method: "GET" })
         category: r.data?.category || "Movie",
         badge: r.data?.badge || "HD",
         streamUrl: r.data?.streamUrl,
+        downloadSlug: r.data?.download_slug || r.data?.downloadSlug || "",
         trailerUrl: r.data?.trailerUrl,
         episodes: Array.isArray(r.data?.episodes) ? r.data.episodes : [],
       }));
