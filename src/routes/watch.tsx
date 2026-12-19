@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Shell } from "@/components/Shell";
 import {
   getWatchHome,
+  getWatchTitleBySlug,
   searchWatchTitles,
   incrementWatchView,
   type WatchTitle,
@@ -11,7 +12,7 @@ import { youtubeVideoId } from "@/lib/youtube";
 
 export const Route = createFileRoute("/watch")({
   validateSearch: (search: Record<string, unknown>) => ({
-    play: typeof search.play === "string" ? search.play : undefined,
+    play: typeof search["play"] === "string" ? (search["play"] as string) : undefined,
   }),
   loader: async () => {
     return await getWatchHome();
@@ -55,12 +56,18 @@ function WatchModePage() {
   const currentHero = hero[activeSlide] || null;
   const currentYtId = currentHero?.trailerUrl ? youtubeVideoId(currentHero.trailerUrl) : null;
 
-  // Auto-handle ?play=slug coming from search or URL
+  // Auto-handle ?play=slug coming from search, cards, or direct URL
   useEffect(() => {
     if (!playSlug) {
       setExtraDetail(null);
       return;
     }
+
+    // Scroll to top when opening any title's page
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
     const all = [...hero, ...popular, ...trending];
     const found = all.find((x) => x.slug === playSlug);
     if (found) {
@@ -70,14 +77,25 @@ function WatchModePage() {
         setSelectedSeason(Number(found.episodes[0].s) || 1);
       }
     } else {
-      void searchWatchTitles({ data: { q: playSlug } }).then((results) => {
-        const item = (results.find((x) => x.slug === playSlug) || results[0]) as WatchTitle | undefined;
+      // Direct lookup by slug first, fallback to search
+      void getWatchTitleBySlug({ data: { slug: playSlug } }).then((item) => {
         if (item) {
           setExtraDetail(item);
           void incrementWatchView({ data: { slug: item.slug } });
           if (item.episodes && item.episodes.length > 0) {
             setSelectedSeason(Number(item.episodes[0].s) || 1);
           }
+        } else {
+          void searchWatchTitles({ data: { q: playSlug } }).then((results) => {
+            const fallback = (results.find((x) => x.slug === playSlug) || results[0]) as WatchTitle | undefined;
+            if (fallback) {
+              setExtraDetail(fallback);
+              void incrementWatchView({ data: { slug: fallback.slug } });
+              if (fallback.episodes && fallback.episodes.length > 0) {
+                setSelectedSeason(Number(fallback.episodes[0].s) || 1);
+              }
+            }
+          });
         }
       });
     }
@@ -106,8 +124,14 @@ function WatchModePage() {
 
   // Direct Jump to Download Page
   const handleJumpToDownload = (item: WatchTitle) => {
-    if (item.downloadSlug && item.downloadSlug.trim()) {
-      void nav({ to: `/movie/${item.downloadSlug.trim()}` as any });
+    const raw = (item.downloadSlug || "").trim();
+    if (raw) {
+      if (raw.startsWith("http://") || raw.startsWith("https://")) {
+        window.open(raw, "_blank", "noopener,noreferrer");
+        return;
+      }
+      const cleanSlug = raw.replace(/^\/movie\//, "").replace(/^\//, "");
+      void nav({ to: "/movie/$slug", params: { slug: cleanSlug } });
     } else {
       void nav({ to: "/browse", search: { q: item.title } });
     }
@@ -126,6 +150,17 @@ function WatchModePage() {
     : [];
 
   const detailYtId = activeDetail?.trailerUrl ? youtubeVideoId(activeDetail.trailerUrl) : null;
+
+  // Unique suggestions list without duplicate keys
+  const moreSuggestions = activeDetail
+    ? Array.from(
+        new Map(
+          [...popular, ...trending]
+            .filter((x) => x.slug !== activeDetail.slug)
+            .map((x) => [x.slug, x])
+        ).values()
+      ).slice(0, 10)
+    : [];
 
   // ========================================================
   // VIEW 1: DEDICATED SEPARATE PAGE FOR A MOVIE / WEB SERIES
@@ -353,15 +388,13 @@ function WatchModePage() {
             )}
 
             {/* 4. MORE IN MOVIETUB4U PLAYER (SUGGESTIONS) */}
-            <div className="pt-6 border-t border-border/40 space-y-3">
-              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                More in MOVIETUB4U PLAYER
-              </p>
-              <div className="flex items-center gap-3 overflow-x-auto no-scrollbar py-1">
-                {[...popular, ...trending]
-                  .filter((x) => x.slug !== activeDetail.slug)
-                  .slice(0, 10)
-                  .map((m) => (
+            {moreSuggestions.length > 0 && (
+              <div className="pt-6 border-t border-border/40 space-y-3">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  More in MOVIETUB4U PLAYER
+                </p>
+                <div className="flex items-center gap-3 overflow-x-auto no-scrollbar py-1">
+                  {moreSuggestions.map((m) => (
                     <button
                       key={m.slug}
                       type="button"
@@ -378,8 +411,9 @@ function WatchModePage() {
                       </p>
                     </button>
                   ))}
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </Shell>
