@@ -113,7 +113,7 @@ function Hl({ text, q }: { text: string; q: string }) {
 }
 
 export function Shell({ children }: { children: ReactNode }) {
-  const { movies, settings } = useCatalog();
+  const { titles: movies = [], settings } = useCatalog();
   const q = "";
   const [v, setV] = useState(q);
   const [open, setOpen] = useState(false);
