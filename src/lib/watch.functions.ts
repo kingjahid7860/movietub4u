@@ -135,13 +135,14 @@ export const searchWatchTitles = createServerFn({ method: "GET" })
       return (rows || []).map((r: any) => ({
         id: r.slug,
         slug: r.slug,
-        title: r.data?.title || r.data?.t,
-        poster: r.data?.poster || r.data?.p,
-        category: r.data?.category || "Movie",
-        badge: r.data?.badge || "HD",
-        streamUrl: r.data?.streamUrl,
+        title: r.data?.title || r.data?.t || "Untitled",
+        poster: r.data?.poster || r.data?.p || "",
+        category: (r.data?.category || "Movie") as WatchTitle["category"],
+        language: r.data?.language || r.data?.lang || "",
+        badge: (r.data?.badge || "HD") as WatchTitle["badge"],
+        streamUrl: r.data?.streamUrl || r.data?.watchUrl || "",
         downloadSlug: r.data?.download_slug || r.data?.downloadSlug || "",
-        trailerUrl: r.data?.trailerUrl,
+        trailerUrl: r.data?.trailerUrl || r.data?.trailer || "",
         episodes: Array.isArray(r.data?.episodes)
           ? r.data.episodes.map((ep: any, idx: number) => normalizeWatchEpisode(ep, idx))
           : [],
@@ -151,18 +152,68 @@ export const searchWatchTitles = createServerFn({ method: "GET" })
     }
   });
 
-// 3. Increment Watch View count
+// 3. Exact Single Title by Slug (Never misses any of the 750+ titles)
+export const getWatchTitleBySlug = createServerFn({ method: "GET" })
+  .inputValidator((d: { slug: string }) => ({ slug: String(d.slug || "").trim() }))
+  .handler(async ({ data }): Promise<WatchTitle | null> => {
+    if (!data.slug) return null;
+    try {
+      const sb = makeClient();
+      const { data: row } = await sb
+        .from("titles")
+        .select("slug,data")
+        .eq("slug", data.slug)
+        .eq("hidden", false)
+        .eq("data->>is_watch", "true")
+        .maybeSingle();
+
+      if (!row) return null;
+      return {
+        id: row.slug,
+        slug: row.slug,
+        title: row.data?.title || row.data?.t || "Untitled",
+        poster: row.data?.poster || row.data?.p || "",
+        category: (row.data?.category || row.data?.type || "Movie") as WatchTitle["category"],
+        language: row.data?.language || row.data?.lang || "",
+        badge: (row.data?.badge || "HD") as WatchTitle["badge"],
+        trailerUrl: row.data?.trailerUrl || row.data?.trailer || "",
+        streamUrl: row.data?.streamUrl || row.data?.watchUrl || "",
+        downloadSlug: row.data?.download_slug || row.data?.downloadSlug || "",
+        episodes: Array.isArray(row.data?.episodes)
+          ? row.data.episodes.map((ep: any, idx: number) => normalizeWatchEpisode(ep, idx))
+          : [],
+        heroMode: (row.data?.heroMode || "auto") as WatchTitle["heroMode"],
+        pinned: Boolean(row.data?.pinned),
+        rowPlacement: (row.data?.rowPlacement || "Popular Releases") as WatchTitle["rowPlacement"],
+        views: Number(row.data?.views || 0),
+        hidden: Boolean(row.data?.hidden),
+        createdAt: row.data?.createdAt || new Date().toISOString(),
+      };
+    } catch {
+      return null;
+    }
+  });
+
+// 4. Increment Watch View count
 export const incrementWatchView = createServerFn({ method: "POST" })
   .inputValidator((d: { slug: string }) => ({ slug: String(d.slug || "") }))
   .handler(async ({ data }) => {
     if (!data.slug) return { ok: false };
     try {
       const sb = makeClient();
-      const { data: row } = await sb.from("titles").select("data").eq("slug", data.slug).maybeSingle();
-      if (!row) return { ok: false };
-      const current = (row.data as any) || {};
-      const updated = { ...current, views: Number(current.views || 0) + 1 };
-      await sb.from("titles").update({ data: updated }).eq("slug", data.slug);
+      const { data: row } = await sb
+        .from("titles")
+        .select("data")
+        .eq("slug", data.slug)
+        .maybeSingle();
+
+      if (row && row.data) {
+        const cur = Number(row.data.views || 0) + 1;
+        await sb
+          .from("titles")
+          .update({ data: { ...row.data, views: cur } })
+          .eq("slug", data.slug);
+      }
       return { ok: true };
     } catch {
       return { ok: false };
