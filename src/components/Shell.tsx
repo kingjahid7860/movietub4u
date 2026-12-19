@@ -1,60 +1,167 @@
+import { Link, useNavigate, useLocation } from "@tanstack/react-router";
 import { useState, useEffect, type ReactNode } from "react";
-import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { createPortal } from "react-dom";
-import { useCatalog } from "@/lib/catalog";
-import { Hl } from "@/components/admin/ui";
-import { PosterCard } from "@/components/Poster";
-import { SeasonBadge } from "@/components/SeasonBadge";
-import { DiscoverResults } from "@/components/DiscoverResults";
-import { AdSlot } from "@/components/AdSlot";
-import { VpnNote } from "@/components/VpnNote";
-import { getBrowsePage } from "@/lib/catalog.functions";
-import { searchWatchTitles, type WatchItem } from "@/lib/watch.functions";
-import { useWebMCP, runWebMCPTool } from "@/lib/webmcp-telemetry";
-import { supabase } from "@/integrations/supabase/client";
-import type { Movie } from "@/lib/movies";
 import logo from "@/assets/m4u-logo.png";
+import { useCatalog } from "@/lib/catalog";
+import { useAuth } from "@/lib/auth";
+import { supabase } from "@/integrations/supabase/client";
+import { getBrowsePage } from "@/lib/catalog.functions";
+import type { Movie } from "@/lib/movies";
+import { searchWatchTitles, type WatchTitle } from "@/lib/watch.functions";
+import { AdSlot } from "./AdSlot";
+import { DiscoverResults } from "./DiscoverResults";
+import { useWebMCP } from "use-webmcp-tool";
+import { runWebMCPTool } from "@/lib/webmcp-telemetry";
+import { SeasonBadge } from "./SeasonBadge";
+import { VpnNote } from "./VpnNote";
+import { TrendingBar } from "./TrendingBar";
+import { PosterCard } from "./Poster";
 
-export function Shell({
-  children,
-  titles: propTitles,
-  settings: propSettings,
-}: {
-  children: ReactNode;
-  titles?: Movie[];
-  settings?: ReturnType<typeof useCatalog>["settings"];
-}) {
-  const catalog = useCatalog();
-  const movies = propTitles ?? catalog.titles ?? [];
-  const settings = propSettings ?? catalog.settings;
+type NavIconName = "home" | "search" | "stuff" | "user";
+const navIcon = (name: NavIconName, on = false) => {
+  const p = { viewBox: "0 0 24 24", className: on ? "h-6 w-6 text-primary" : "h-6 w-6 text-white/70", fill: "none", stroke: "currentColor", strokeWidth: on ? 2.4 : 1.9, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
+  if (name === "home") return <svg {...p} fill={on ? "currentColor" : "none"}><path d="M3 10.2 12 3l9 7.2V20a1.5 1.5 0 0 1-1.5 1.5H15v-6h-6v6H4.5A1.5 1.5 0 0 1 3 20z" /></svg>;
+  if (name === "search") return <svg {...p}><circle cx="11" cy="11" r="7" /><path d="m20.5 20.5-4-4" /></svg>;
+  if (name === "stuff") return <svg {...p} fill={on ? "currentColor" : "none"}><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg>;
+  return <svg {...p}><circle cx="12" cy="12" r="10" /><circle cx="12" cy="10" r="3" fill={on ? "currentColor" : "none"} /><path d="M6.2 18.8a7 7 0 0 1 11.6 0" /></svg>;
+};
 
-  const nav = useNavigate();
-  const routerState = useRouterState();
-  const pathname = routerState.location.pathname;
-  const search = routerState.location.search as { ind?: string; type?: string };
-  const isWatch = pathname.startsWith("/watch");
+function BottomNav({ onSearch }: { onSearch: () => void }) {
+  const { user, isAdmin } = useAuth();
+  const it = "flex flex-1 flex-col items-center justify-center py-1 text-foreground transition active:scale-90";
+  return (
+    <nav
+      aria-label="Main"
+      className="fixed bottom-3 left-4 right-4 z-40 mx-auto flex max-w-md items-center justify-between rounded-full border-2 border-red-500/80 bg-black/95 px-2 py-1.5 shadow-[0_0_25px_rgba(239,68,68,0.7),inset_0_0_8px_rgba(239,68,68,0.25)] backdrop-blur-xl sm:hidden"
+    >
+      <Link to="/" search={{ page: undefined }} aria-label="Home" className={it} activeOptions={{ exact: true, includeSearch: false }}>
+        {({ isActive }) => (
+          <>
+            {navIcon("home", isActive)}
+            <span className={`text-[10px] font-semibold mt-0.5 tracking-wide ${isActive ? "text-primary" : "text-white/70"}`}>Home</span>
+          </>
+        )}
+      </Link>
 
+      <button type="button" onClick={onSearch} aria-label="Search" className={it}>
+        {navIcon("search")}
+        <span className="text-[10px] font-semibold text-white/70 mt-0.5 tracking-wide">Search</span>
+      </button>
+
+      <Link
+        to="/watch"
+        aria-label="M4U Watch"
+        className="-mt-5 flex flex-1 flex-col items-center justify-center transition active:scale-95"
+      >
+        {({ isActive }) => (
+          <>
+            <div
+              className={`flex h-12 w-12 items-center justify-center rounded-full border-2 p-1 transition ${
+                isActive
+                  ? "border-amber-400 bg-gradient-to-b from-red-600 to-rose-700 text-white shadow-[0_0_20px_rgba(239,68,68,0.9),inset_0_0_10px_rgba(251,191,36,0.5)] scale-110"
+                  : "border-red-500/90 bg-gradient-to-b from-zinc-900 to-black text-red-500 shadow-[0_0_12px_rgba(239,68,68,0.5)]"
+              }`}
+            >
+              <span className="font-display text-sm font-black tracking-tighter">▶</span>
+            </div>
+            <span className={`text-[10px] font-black uppercase mt-0.5 tracking-wider ${isActive ? "text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.8)]" : "text-white/80"}`}>
+              Watch
+            </span>
+          </>
+        )}
+      </Link>
+
+      <Link to="/watchlist" aria-label="Library" className={it}>
+        {({ isActive }) => (
+          <>
+            {navIcon("stuff", isActive)}
+            <span className={`text-[10px] font-semibold mt-0.5 tracking-wide ${isActive ? "text-primary" : "text-white/70"}`}>Library</span>
+          </>
+        )}
+      </Link>
+
+      <Link to={isAdmin ? "/m4u-ad" : user ? "/watchlist" : "/auth"} aria-label="Profile" className={it}>
+        {({ isActive }) => (
+          <>
+            {navIcon("user", isActive)}
+            <span className={`text-[10px] font-semibold mt-0.5 tracking-wide ${isActive ? "text-primary" : "text-white/70"}`}>
+              {isAdmin ? "Admin" : user ? "Account" : "Login"}
+            </span>
+          </>
+        )}
+      </Link>
+    </nav>
+  );
+}
+
+function Hl({ text, q }: { text: string; q: string }) {
+  if (!q.trim()) return <>{text}</>;
+  const parts = text.split(new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi"));
+  return (
+    <>
+      {parts.map((p, i) =>
+        p.toLowerCase() === q.toLowerCase() ? (
+          <mark key={i} className="bg-primary/20 text-primary font-bold">
+            {p}
+          </mark>
+        ) : (
+          p
+        )
+      )}
+    </>
+  );
+}
+
+export function Shell({ children }: { children: ReactNode }) {
+  const { titles: movies = [], settings } = useCatalog();
+  const q = "";
+  const [v, setV] = useState(q);
   const [open, setOpen] = useState(false);
-  const [v, setV] = useState("");
-  const [hits, setHits] = useState<Movie[]>([]);
-  const [watchHits, setWatchHits] = useState<WatchItem[]>([]);
-  const [searching, setSearching] = useState(false);
-  const [recentSlugs, setRecentSlugs] = useState<string[]>([]);
+  const nav = useNavigate();
+  const location = useLocation();
+  const pathname = location.pathname;
+  const isWatch = pathname.startsWith("/watch");
+  const search = (location.search || {}) as Record<string, string | undefined>;
 
+  const navCategories = [
+    { label: "Home", to: "/" as const, search: { page: undefined }, active: pathname === "/" && !search.type && !search.ind, img: "/home.jpg.jpg" },
+    { label: "Movies", to: "/browse" as const, search: { type: "Movie" }, active: pathname === "/browse" && search.type === "Movie", img: "/movies.jpg.jpg" },
+    { label: "Series", to: "/browse" as const, search: { type: "Series" }, active: pathname === "/browse" && search.type === "Series", img: "/series.jpg.jpg" },
+    { label: "Anime", to: "/browse" as const, search: { type: "Anime" }, active: pathname === "/browse" && search.type === "Anime", img: "/anime.jpg.jpg" },
+    { label: "Bollywood", to: "/browse" as const, search: { ind: "Bollywood" }, active: pathname === "/browse" && search.ind === "Bollywood", img: "/bollywood.jpg.jpg" },
+    { label: "Hollywood", to: "/browse" as const, search: { ind: "Hollywood" }, active: pathname === "/browse" && search.ind === "Hollywood", img: "/hollywood.jpg.jpg" },
+  ];
+
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  useEffect(() => {
+    const saved = localStorage.getItem("m4u-theme") as "dark" | "light" | null;
+    const initial = saved || "dark";
+    setTheme(initial);
+    document.documentElement.classList.toggle("light", initial === "light");
+  }, []);
+
+  const toggleTheme = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    localStorage.setItem("m4u-theme", next);
+    document.documentElement.classList.toggle("light", next === "light");
+  };
+
+  const [recentSlugs, setRecentSlugs] = useState<string[]>([]);
   useEffect(() => {
     try {
-      const raw = localStorage.getItem("m4u-recent-searches");
-      if (raw) setRecentSlugs(JSON.parse(raw).slice(0, 6));
+      const raw = localStorage.getItem("m4u_recent");
+      if (raw) setRecentSlugs(JSON.parse(raw));
     } catch {
       // ignore
     }
-  }, []);
+  }, [open]);
 
   const saveRecent = (slug: string) => {
     try {
-      const next = [slug, ...recentSlugs.filter((s) => s !== slug)].slice(0, 6);
+      const next = [slug, ...recentSlugs.filter((s) => s !== slug)].slice(0, 8);
       setRecentSlugs(next);
-      localStorage.setItem("m4u-recent-searches", JSON.stringify(next));
+      localStorage.setItem("m4u_recent", JSON.stringify(next));
     } catch {
       // ignore
     }
@@ -62,41 +169,54 @@ export function Shell({
 
   const clearRecent = () => {
     setRecentSlugs([]);
-    localStorage.removeItem("m4u-recent-searches");
+    try {
+      localStorage.removeItem("m4u_recent");
+    } catch {
+      // ignore
+    }
   };
 
-  const qq = v.trim();
+  const qq = v.trim().toLowerCase();
+  const [hits, setHits] = useState<Movie[]>([]);
+  const [watchHits, setWatchHits] = useState<WatchTitle[]>([]);
+  const [searching, setSearching] = useState(false);
 
   useEffect(() => {
-    if (!open) return;
-    if (!qq) {
+    if (!open || !qq) {
       setHits([]);
       setWatchHits([]);
       setSearching(false);
       return;
     }
+    let dead = false;
     setSearching(true);
-    const t = setTimeout(() => {
-      if (isWatch) {
-        searchWatchTitles({ data: { q: qq } })
-          .then((res) => {
-            setWatchHits(res);
-            setSearching(false);
-          })
-          .catch(() => setSearching(false));
-      } else {
-        getBrowsePage({ data: { q: qq, pageSize: 25 } })
-          .then((res) => {
-            setHits(res.items);
-            setSearching(false);
-          })
-          .catch(() => setSearching(false));
+    const id = setTimeout(async () => {
+      try {
+        if (isWatch) {
+          const r = await searchWatchTitles({ data: { q: v.trim() } });
+          if (!dead) setWatchHits(r as WatchTitle[]);
+        } else {
+          const r = await getBrowsePage({ data: { q: v.trim(), page: 1, pageSize: 8 } });
+          if (!dead) setHits(r.items);
+        }
+      } catch {
+        if (!dead) {
+          if (isWatch) setWatchHits([]);
+          else setHits([]);
+        }
+      } finally {
+        if (!dead) setSearching(false);
       }
-    }, 200);
-    return () => clearTimeout(t);
+    }, 400);
+    return () => {
+      dead = true;
+      clearTimeout(id);
+    };
   }, [qq, open, isWatch]);
 
-  const go = () => {
+  const go = (e: React.SyntheticEvent) => {
+    e.preventDefault();
+    if (isWatch) return;
     setOpen(false);
     nav({ to: "/browse", search: { q: v.trim() || undefined } });
   };
@@ -124,54 +244,19 @@ export function Shell({
     },
   });
 
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
-  useEffect(() => {
-    const saved = localStorage.getItem("m4u-theme") as "dark" | "light" | null;
-    const initial = saved || "dark";
-    setTheme(initial);
-    document.documentElement.classList.toggle("light", initial === "light");
-  }, []);
-
-  const toggleTheme = () => {
-    const next = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    localStorage.setItem("m4u-theme", next);
-    document.documentElement.classList.toggle("light", next === "light");
-  };
-
-  const navCategories = [
-    { label: "Home", to: "/" as const, search: { page: undefined }, active: pathname === "/" && !search.ind && !search.type, img: "/bollywood.jpg.jpg" },
-    { label: "Movies", to: "/browse" as const, search: { type: "Movie" }, active: pathname === "/browse" && search.type === "Movie", img: "/movies.jpg.jpg" },
-    { label: "Series", to: "/browse" as const, search: { type: "Web Series" }, active: pathname === "/browse" && search.type === "Web Series", img: "/series.jpg.jpg" },
-    { label: "Anime", to: "/browse" as const, search: { type: "Anime" }, active: pathname === "/browse" && search.type === "Anime", img: "/anime.jpg.jpg" },
-    { label: "Bollywood", to: "/browse" as const, search: { ind: "Bollywood" }, active: pathname === "/browse" && search.ind === "Bollywood", img: "/bollywood.jpg.jpg" },
-    { label: "Hollywood", to: "/browse" as const, search: { ind: "Hollywood" }, active: pathname === "/browse" && search.ind === "Hollywood", img: "/hollywood.jpg.jpg" },
-  ];
-
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col justify-between w-full overflow-x-hidden">
+    <div className="min-h-screen bg-background text-foreground flex flex-col justify-between">
       {/* COMPACT & ORDERED HEADER */}
-      <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur w-full">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-3.5 py-2.5 sm:px-4">
-          
-          {/* Row 1: Logo & Name on Left + Theme Toggle on Right */}
+      <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-3 py-2.5">
+          {/* Row 1: Logo + Brand on Left | Compact Theme Switch on Right */}
           <div className="flex items-center justify-between gap-2">
-            <Link
-              to={isWatch ? "/watch" : "/"}
-              search={{ page: undefined }}
-              className="flex items-center gap-2 font-display text-2xl tracking-wider text-foreground hover:opacity-90 min-w-0"
-            >
-              <img src={logo} alt="m4u logo" width={28} height={28} className="h-7 w-7 rounded-md shrink-0 object-contain" />
+            <Link to={isWatch ? "/watch" : "/"} search={{ page: undefined }} className="flex items-center gap-2 font-display text-2xl tracking-wider text-foreground sm:text-3xl">
+              <img src={logo} alt="m4u logo" width={32} height={32} className="h-8 w-8 rounded-lg" />
               {isWatch ? (
-                <span className="truncate">
-                  MOVIETUB<span className="text-primary">4U</span>{" "}
-                  <span className="text-accent text-lg">PLAYER</span>
-                </span>
+                <span>MOVIETUB<span className="text-primary">4U</span> <span className="text-accent text-lg sm:text-xl">PLAYER</span></span>
               ) : (
-                <span className="truncate">
-                  movie<span className="text-primary">tub</span>
-                  <span className="text-accent">4u</span>
-                </span>
+                <span>movie<span className="text-primary">tub</span><span className="text-accent">4u</span></span>
               )}
             </Link>
 
@@ -255,35 +340,53 @@ export function Shell({
                     <span>movie<span className="text-primary">tub</span><span className="text-accent">4u</span></span>
                   )}
                 </Link>
-                {isWatch && (
-                  <p className="text-xs font-semibold text-accent">
-                    Watch Online Search • Ads-Shield Protected
-                  </p>
+                <Link
+                  to={isWatch ? "/watch" : "/"}
+                  search={{ page: undefined }}
+                  onClick={() => {
+                    setOpen(false);
+                    setV("");
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-4 py-1.5 text-xs font-bold text-foreground shadow-sm transition hover:border-primary active:scale-95"
+                >
+                  {isWatch ? "Go to Player Home ▶" : "Go to HomePage 🏠"}
+                </Link>
+              </div>
+              <form onSubmit={go} className="flex items-center gap-2 border-b border-border px-3 py-3">
+                <button type="button" aria-label="Close search" onClick={() => setOpen(false)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-foreground hover:text-primary">
+                  <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 18l-6-6 6-6" /></svg>
+                </button>
+                <div className="relative flex min-w-0 flex-1 items-center">
+                  <input autoFocus value={v} onChange={(e) => setV(e.target.value)} placeholder={isWatch ? "Search in Player (Movies, Series, Anime)..." : "Type here to search..."} aria-label="Search"
+                    className="min-w-0 flex-1 rounded-md border border-primary bg-card py-3.5 pl-4 pr-10 text-base text-foreground outline-none" />
+                  {v && <button type="button" aria-label="Clear search" onClick={() => setV("")} className="absolute right-3 px-1 text-lg font-bold text-primary">✕</button>}
+                </div>
+                <button aria-label="Search" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-foreground hover:text-primary">
+                  <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+                </button>
+              </form>
+              <div className="mx-auto w-full max-w-3xl flex-1 overflow-y-auto">
+                {!isWatch && (
+                  <div className="px-3">
+                    <TrendingBar onSelect={(term) => setV(term)} />
+                  </div>
                 )}
-              </div>
 
-              <div className="flex items-center gap-2 border-y border-border bg-card px-3 py-2">
-                <svg viewBox="0 0 24 24" className="h-4 w-4 text-muted-foreground" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
-                <input
-                  autoFocus
-                  placeholder={isWatch ? "Search movies & series in Player..." : "Search movies, series, anime, actors..."}
-                  value={v}
-                  onChange={(e) => setV(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && !isWatch && go()}
-                  className="flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
-                />
-                {v && <button type="button" onClick={() => setV("")} className="text-xs text-muted-foreground hover:text-foreground">✕</button>}
-                <button type="button" onClick={() => setOpen(false)} className="rounded-md bg-secondary px-2.5 py-1 text-xs font-semibold text-foreground">Done</button>
-              </div>
-
-              <div className="flex-1 overflow-y-auto">
                 {isWatch ? (
-                  searching ? (
+                  !qq ? (
+                    <div className="mx-3 my-8 rounded-2xl border border-primary/20 bg-card/60 p-6 text-center">
+                      <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-primary/20 text-2xl text-primary">
+                        ▶
+                      </div>
+                      <p className="font-display text-xl tracking-wide text-foreground">MOVIETUB4U PLAYER SEARCH</p>
+                      <p className="mt-1 text-xs text-muted-foreground">Type any Movie, Web Series or Anime name above to open its dedicated page.</p>
+                    </div>
+                  ) : searching && watchHits.length === 0 ? (
                     <p className="px-4 py-8 text-center text-sm text-muted-foreground">Player me dhundh rahe hain...</p>
-                  ) : qq && watchHits.length === 0 ? (
+                  ) : watchHits.length === 0 ? (
                     <div className="mx-3 my-4 rounded-xl border border-primary/20 bg-card p-4 text-center shadow-lg">
                       <p className="font-display text-lg tracking-wide text-foreground">Player me kuch nahi mila "{v.trim()}"</p>
-                      <p className="mt-1 text-xs text-muted-foreground">Aap is title ko add karne ke liye request kar sakte hain.</p>
+                      <p className="mt-1 text-xs text-muted-foreground">Yeh title abhi Player catalog me available nahi hai.</p>
                       <Link
                         to="/request"
                         search={{ title: v.trim() }}
@@ -294,7 +397,7 @@ export function Shell({
                       </Link>
                     </div>
                   ) : (
-                    <ul className="divide-y divide-border/60">
+                    <ul className="divide-y divide-border/40">
                       {watchHits.map((m) => (
                         <li key={m.slug}>
                           <button
@@ -302,7 +405,7 @@ export function Shell({
                             onClick={() => {
                               setOpen(false);
                               setV("");
-                              nav({ to: "/watch", search: { play: m.slug } });
+                              void nav({ to: "/watch", search: { play: m.slug } });
                             }}
                             className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-secondary/70"
                           >
@@ -416,8 +519,8 @@ export function Shell({
         </div>
       </header>
 
-      <div className="mx-auto max-w-6xl w-full px-4"><AdSlot slot="top" /></div>
-      <main className="mx-auto max-w-6xl w-full px-4 min-w-0 flex-1">{children}</main>
+      <div className="mx-auto max-w-6xl px-4"><AdSlot slot="top" /></div>
+      <main className="mx-auto max-w-6xl px-4">{children}</main>
       
       {/* VPN Note only in Download Mode, hidden in Player */}
       {!isWatch && <VpnNote floating settings={settings.vpnNote} />}
@@ -438,7 +541,7 @@ export function Shell({
         </a>
       )}
 
-      <footer className="mt-12 border-t border-border bg-card w-full">
+      <footer className="mt-12 border-t border-border bg-card">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-4">
           <div className="sm:col-span-2">
             <p className="font-display text-2xl tracking-wider">movie<span className="text-primary">tub</span><span className="text-accent">4u</span></p>
@@ -450,102 +553,30 @@ export function Shell({
             )}
           </div>
           <div className="text-sm">
-            <p className="font-display text-lg tracking-wide">Quick Links</p>
-            <ul className="mt-2 space-y-1 text-muted-foreground">
-              <li><Link to="/about" className="hover:text-foreground">About</Link></li>
-              <li><Link to="/contact" className="hover:text-foreground">Contact</Link></li>
-              <li><Link to="/dmca" className="hover:text-foreground">DMCA</Link></li>
-              <li><Link to="/privacy" className="hover:text-foreground">Privacy Policy</Link></li>
+            <p className="mb-2 font-semibold text-foreground">Explore</p>
+            <ul className="space-y-1 text-muted-foreground">
+              <li><Link to="/browse" search={{ type: "Movie" }} className="hover:text-foreground">Movies</Link></li>
+              <li><Link to="/browse" search={{ type: "Series" }} className="hover:text-foreground">Web Series</Link></li>
+              <li><Link to="/browse" search={{ type: "Anime" }} className="hover:text-foreground">Anime</Link></li>
+              <li><Link to="/browse" search={{ ind: "Bollywood" }} className="hover:text-foreground">Bollywood</Link></li>
+              <li><Link to="/browse" search={{ ind: "Hollywood" }} className="hover:text-foreground">Hollywood</Link></li>
+              <li><Link to="/browse" search={{ ind: "K-Drama" }} className="hover:text-foreground">K-Drama</Link></li>
             </ul>
           </div>
           <div className="text-sm">
-            <p className="font-display text-lg tracking-wide">Legal</p>
-            <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
-              Movietub4u does not host files on its servers. All content is linked from third-party services.
-            </p>
+            <p className="mb-2 font-semibold text-foreground">Legal & Info</p>
+            <ul className="space-y-1 text-muted-foreground">
+              <li><Link to="/about" className="hover:text-foreground">About Us</Link></li>
+              <li><Link to="/dmca" className="hover:text-foreground">DMCA Disclaimer</Link></li>
+              <li><Link to="/privacy" className="hover:text-foreground">Privacy Policy</Link></li>
+              <li><Link to="/contact" className="hover:text-foreground">Contact Us</Link></li>
+            </ul>
           </div>
+        </div>
+        <div className="border-t border-border px-4 py-4 text-center text-xs text-muted-foreground">
+          © {new Date().getFullYear()} movietub4u. All rights reserved.
         </div>
       </footer>
     </div>
-  );
-}
-
-function BottomNav({ onSearch }: { onSearch: () => void }) {
-  const routerState = useRouterState();
-  const pathname = routerState.location.pathname;
-  const isWatch = pathname.startsWith("/watch");
-
-  return (
-    <nav
-      aria-label="Bottom Navigation"
-      className="fixed bottom-0 left-0 right-0 z-50 flex items-center justify-around border-t border-white/10 bg-[#0A0A0A]/95 px-2 py-2 backdrop-blur-lg sm:hidden"
-    >
-      <Link
-        to="/"
-        search={{ page: undefined }}
-        className={`flex flex-col items-center gap-1 text-[10px] font-semibold transition ${
-          pathname === "/" ? "text-primary font-bold" : "text-zinc-400 hover:text-white"
-        }`}
-      >
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-          <polyline points="9 22 9 12 15 12 15 22" />
-        </svg>
-        <span>Home</span>
-      </Link>
-
-      <button
-        type="button"
-        onClick={onSearch}
-        className="flex flex-col items-center gap-1 text-[10px] font-semibold text-zinc-400 transition hover:text-white"
-      >
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="11" cy="11" r="8" />
-          <path d="m21 21-4.3-4.3" />
-        </svg>
-        <span>Search</span>
-      </button>
-
-      {/* Elevated Center M4U Watch Button */}
-      <Link
-        to="/watch"
-        className="-mt-5 flex flex-col items-center transition hover:scale-105 active:scale-95"
-        aria-label="MOVIETUB4U PLAYER"
-      >
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-tr from-red-600 via-red-500 to-amber-500 shadow-[0_0_20px_rgba(239,68,68,0.8)] border-2 border-black">
-          <svg viewBox="0 0 24 24" className="h-6 w-6 text-white fill-white ml-0.5" stroke="currentColor" strokeWidth="1">
-            <polygon points="5 3 19 12 5 21 5 3" />
-          </svg>
-        </div>
-        <span className={`mt-0.5 text-[10px] font-black uppercase tracking-wider ${isWatch ? "text-amber-400" : "text-zinc-300"}`}>
-          WATCH
-        </span>
-      </Link>
-
-      <Link
-        to="/watchlist"
-        className={`flex flex-col items-center gap-1 text-[10px] font-semibold transition ${
-          pathname === "/watchlist" ? "text-primary font-bold" : "text-zinc-400 hover:text-white"
-        }`}
-      >
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
-        </svg>
-        <span>Library</span>
-      </Link>
-
-      <Link
-        to="/auth"
-        className={`flex flex-col items-center gap-1 text-[10px] font-semibold transition ${
-          pathname.startsWith("/auth") || pathname.startsWith("/m4u-ad") ? "text-primary font-bold" : "text-zinc-400 hover:text-white"
-        }`}
-      >
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="12" cy="8" r="4" />
-          <path d="M20 21a8 8 0 1 0-16 0" />
-        </svg>
-        <span>Login</span>
-      </Link>
-    </nav>
   );
 }
