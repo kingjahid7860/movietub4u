@@ -13,7 +13,6 @@ import { TrailerPlayer } from "@/components/TrailerPlayer";
 import { Button } from "@/components/ui/button";
 import { Download, Play } from "lucide-react";
 import { SITE_ORIGIN } from "@/lib/site-identity";
-import { VpnNote } from "@/components/VpnNote";
 import { SeasonPicker } from "@/components/SeasonPicker";
 
 export const Route = createFileRoute("/movie/$slug")({
@@ -76,6 +75,7 @@ function Detail() {
   const [copied, setCopied] = useState(false);
   useEffect(() => setUrl(window.location.href), [m.slug]);
   const rows: [string, string][] = [["Release Date", m.release], ["Language", m.lang], ["Genre", genres.join(", ")], ["Duration", m.dur], ...(m.seasons ? [["Seasons", m.seasons] as [string, string]] : []), ...(m.audio ? [["Audio", m.audio] as [string, string]] : []), ["Director", m.director], ["Starcast", m.cast], ["Available On", m.ott]];
+  
   return (
     <Shell>
       <section className="relative -mx-4 overflow-hidden" style={{ background: m.backdrop ? `center/cover url(${JSON.stringify(m.backdrop)})` : grad(m) }}>
@@ -118,7 +118,6 @@ function Detail() {
             </>
           )}
           <AdSlot />
-          <VpnNote settings={settings?.vpnNote} className="mb-5" />
           {tabs.length > 0 && (tabs.length > 1 || cur?.eps.length) && (
             <>
               <SeasonPicker tabs={tabs} current={cur?.s} fallbackPoster={m.poster} onPick={(t) => { if (t.slug !== m.slug) { void navigate({ to: "/movie/$slug", params: { slug: t.slug } }); return; } setSeason(t.s); setMore(false); }} />
