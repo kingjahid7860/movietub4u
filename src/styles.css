@@ -153,6 +153,12 @@
     border-color: var(--color-border);
   }
 
+  html, body {
+    overflow-x: hidden;
+    max-width: 100vw;
+    width: 100%;
+  }
+
   body {
     font-family: var(--font-sans);
     background-color: var(--color-background);
@@ -164,6 +170,7 @@
   scrollbar-width: none;
   &::-webkit-scrollbar { display: none; }
 }
+
 html.light-theme {
   --background: oklch(0.98 0.002 270);
   --foreground: oklch(0.12 0.015 270);
