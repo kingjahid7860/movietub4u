@@ -14,7 +14,6 @@ import { useWebMCP } from "use-webmcp-tool";
 import { runWebMCPTool } from "@/lib/webmcp-telemetry";
 import { SeasonBadge } from "./SeasonBadge";
 import { VpnNote } from "./VpnNote";
-import { TrendingBar } from "./TrendingBar";
 import { PosterCard } from "./Poster";
 
 type NavIconName = "home" | "search" | "stuff" | "user";
@@ -126,8 +125,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const navCategories = [
     { label: "Home", to: "/" as const, search: { page: undefined }, active: pathname === "/" && !search.type && !search.ind, img: "/home.jpg.jpg" },
     { label: "Movies", to: "/browse" as const, search: { type: "Movie" }, active: pathname === "/browse" && search.type === "Movie", img: "/movies.jpg.jpg" },
-    { label: "Series", to: "/browse" as const, search: { type: "Series" }, active: pathname === "/browse" && search.type === "Series", img: "/series.jpg.jpg" },
-    { label: "Anime", to: "/browse" as const, search: { type: "Anime" }, active: pathname === "/browse" && search.type === "Anime", img: "/anime.jpg.jpg" },
+    { label: "Series", to: "/browse" as const, search: { type: "Series" }, active: pathname === "/browse" && search.type === "Series", img: "/series.png.png" },
+    { label: "Anime", to: "/browse" as const, search: { type: "Anime" }, active: pathname === "/browse" && search.type === "Anime", img: "/anime.png.png" },
     { label: "Bollywood", to: "/browse" as const, search: { ind: "Bollywood" }, active: pathname === "/browse" && search.ind === "Bollywood", img: "/bollywood.jpg.jpg" },
     { label: "Hollywood", to: "/browse" as const, search: { ind: "Hollywood" }, active: pathname === "/browse" && search.ind === "Hollywood", img: "/hollywood.jpg.jpg" },
   ];
@@ -245,10 +244,10 @@ export function Shell({ children }: { children: ReactNode }) {
   });
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col justify-between">
+    <div className="min-h-screen bg-background text-foreground flex flex-col justify-between w-full min-w-0 overflow-x-hidden">
       {/* COMPACT & ORDERED HEADER */}
-      <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-3 py-2.5">
+      <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur w-full">
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-3 py-2.5 w-full">
           {/* Row 1: Logo + Brand on Left | Compact Theme Switch on Right */}
           <div className="flex items-center justify-between gap-2">
             <Link to={isWatch ? "/watch" : "/"} search={{ page: undefined }} className="flex items-center gap-2 font-display text-2xl tracking-wider text-foreground sm:text-3xl">
@@ -357,36 +356,32 @@ export function Shell({ children }: { children: ReactNode }) {
                   <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 18l-6-6 6-6" /></svg>
                 </button>
                 <div className="relative flex min-w-0 flex-1 items-center">
-                  <input autoFocus value={v} onChange={(e) => setV(e.target.value)} placeholder={isWatch ? "Search in Player (Movies, Series, Anime)..." : "Type here to search..."} aria-label="Search"
-                    className="min-w-0 flex-1 rounded-md border border-primary bg-card py-3.5 pl-4 pr-10 text-base text-foreground outline-none" />
-                  {v && <button type="button" aria-label="Clear search" onClick={() => setV("")} className="absolute right-3 px-1 text-lg font-bold text-primary">✕</button>}
+                  <input autoFocus value={v} onChange={(e) => setV(e.target.value)} placeholder={isWatch ? "Search in Player (Movies, Series, Anime)..." : "Type here to search..."} aria-label="Search" className="h-11 w-full rounded-md bg-secondary pl-3 pr-8 text-sm outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-primary" />
+                  {v && (
+                    <button type="button" onClick={() => setV("")} aria-label="Clear search query" className="absolute right-2 text-muted-foreground hover:text-foreground">
+                      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+                    </button>
+                  )}
                 </div>
-                <button aria-label="Search" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-foreground hover:text-primary">
-                  <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-                </button>
-              </form>
-              <div className="mx-auto w-full max-w-3xl flex-1 overflow-y-auto">
                 {!isWatch && (
-                  <div className="px-3">
-                    <TrendingBar onSelect={(term) => setV(term)} />
-                  </div>
+                  <button type="submit" disabled={!v.trim()} className="rounded-md bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground disabled:opacity-40">
+                    Search
+                  </button>
                 )}
+              </form>
 
+              <div className="flex-1 overflow-y-auto">
                 {isWatch ? (
                   !qq ? (
-                    <div className="mx-3 my-8 rounded-2xl border border-primary/20 bg-card/60 p-6 text-center">
-                      <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-primary/20 text-2xl text-primary">
-                        ▶
-                      </div>
-                      <p className="font-display text-xl tracking-wide text-foreground">MOVIETUB4U PLAYER SEARCH</p>
-                      <p className="mt-1 text-xs text-muted-foreground">Type any Movie, Web Series or Anime name above to open its dedicated page.</p>
+                    <div className="p-4 text-center">
+                      <p className="text-xs text-muted-foreground">Type title name to search in Player...</p>
                     </div>
                   ) : searching && watchHits.length === 0 ? (
                     <p className="px-4 py-8 text-center text-sm text-muted-foreground">Player me dhundh rahe hain...</p>
                   ) : watchHits.length === 0 ? (
                     <div className="mx-3 my-4 rounded-xl border border-primary/20 bg-card p-4 text-center shadow-lg">
-                      <p className="font-display text-lg tracking-wide text-foreground">Player me kuch nahi mila "{v.trim()}"</p>
-                      <p className="mt-1 text-xs text-muted-foreground">Yeh title abhi Player catalog me available nahi hai.</p>
+                      <p className="font-display text-lg tracking-wide text-foreground">Player me nahi mila "{v.trim()}"</p>
+                      <p className="mt-1 text-xs text-muted-foreground">Fikar mat karein! Aap is title ko request kar sakte hain.</p>
                       <Link
                         to="/request"
                         search={{ title: v.trim() }}
@@ -397,9 +392,9 @@ export function Shell({ children }: { children: ReactNode }) {
                       </Link>
                     </div>
                   ) : (
-                    <ul className="divide-y divide-border/40">
+                    <ul>
                       {watchHits.map((m) => (
-                        <li key={m.slug}>
+                        <li key={m.slug} className="border-b border-border">
                           <button
                             type="button"
                             onClick={() => {
@@ -407,31 +402,27 @@ export function Shell({ children }: { children: ReactNode }) {
                               setV("");
                               void nav({ to: "/watch", search: { play: m.slug } });
                             }}
-                            className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-secondary/70"
+                            className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-secondary transition"
                           >
-                            <div className="flex items-center gap-3 overflow-hidden">
-                              <span className="relative h-16 w-12 shrink-0 overflow-hidden rounded-md border border-border/40 bg-secondary">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <span className="relative h-16 w-12 shrink-0 overflow-hidden rounded-md bg-zinc-900 border border-border">
                                 {m.poster && <img src={m.poster} alt="" loading="lazy" className="h-full w-full object-cover" />}
-                                <span className="absolute bottom-1 right-1 rounded bg-primary px-1 text-[8px] font-extrabold text-white">
-                                  {m.badge || "HD"}
+                                <span className="absolute top-0.5 right-0.5 rounded bg-primary px-1 text-[8px] font-black text-white">
+                                  {m.category === "Movie" ? "MOVIE" : "SERIES"}
                                 </span>
                               </span>
-                              <div className="min-w-0 flex-1">
-                                <p className="line-clamp-1 text-sm font-bold leading-snug text-foreground">
-                                  <Hl text={m.title} q={v.trim()} />
-                                </p>
-                                <div className="mt-1 flex items-center gap-2 text-[11px] text-muted-foreground">
-                                  <span className="rounded bg-white/10 px-1.5 py-0.5 font-medium text-white/80">
-                                    {m.category}
-                                  </span>
-                                  {m.category !== "Movie" && m.episodes && m.episodes.length > 0 && (
-                                    <span>• {m.episodes.length} Episodes</span>
-                                  )}
-                                </div>
+                              <div className="min-w-0">
+                                <span className="line-clamp-1 text-sm font-semibold text-foreground">
+                                  <Hl text={`${m.title}${m.year ? ` (${m.year})` : ""}`} q={v.trim()} />
+                                </span>
+                                <span className="text-xs text-muted-foreground">
+                                  {m.category} {m.language ? `• ${m.language}` : ""}
+                                </span>
                               </div>
                             </div>
-                            <span className="shrink-0 rounded-full bg-primary px-3 py-1 text-xs font-bold text-primary-foreground shadow-[0_0_10px_rgba(239,68,68,0.5)]">
-                              Open ▶
+                            <span className="flex items-center gap-1 text-xs font-bold text-primary shrink-0">
+                              <span>Open</span>
+                              <span className="text-base">▶</span>
                             </span>
                           </button>
                         </li>
@@ -440,12 +431,11 @@ export function Shell({ children }: { children: ReactNode }) {
                   )
                 ) : (
                   !qq ? (
-                    <div className="px-3 pt-3">
-                      <div className="mb-2.5 flex items-center justify-between">
-                        <h3 className="flex items-center gap-1.5 font-display text-lg tracking-wide text-foreground">
-                          <span className="h-4 w-1 rounded bg-primary" />
-                          {recentMovies.length > 0 ? "Recently Viewed 🕒" : "Popular Right Now 🔥"}
-                        </h3>
+                    <div className="p-4">
+                      <div className="mb-3 flex items-center justify-between">
+                        <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                          {recentMovies.length > 0 ? "Recent Searches" : "Popular on M4U"}
+                        </span>
                         {recentMovies.length > 0 && (
                           <button type="button" onClick={clearRecent} className="text-xs font-semibold text-muted-foreground hover:text-primary">
                             Clear
@@ -519,8 +509,8 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <div className="mx-auto max-w-6xl px-4"><AdSlot slot="top" /></div>
-      <main className="mx-auto max-w-6xl px-4">{children}</main>
+      <div className="mx-auto max-w-6xl w-full min-w-0 px-4"><AdSlot slot="top" /></div>
+      <main className="mx-auto max-w-6xl w-full min-w-0 flex-1 px-4">{children}</main>
       
       {/* VPN Note only in Download Mode, hidden in Player */}
       {!isWatch && <VpnNote floating settings={settings.vpnNote} />}
@@ -541,7 +531,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </a>
       )}
 
-      <footer className="mt-12 border-t border-border bg-card">
+      <footer className="mt-12 border-t border-border bg-card w-full">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-4">
           <div className="sm:col-span-2">
             <p className="font-display text-2xl tracking-wider">movie<span className="text-primary">tub</span><span className="text-accent">4u</span></p>
