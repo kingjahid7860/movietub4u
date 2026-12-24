@@ -9,7 +9,7 @@ import type { Movie } from "@/lib/movies";
 
 const ImdbId = z.string().regex(/^tt\d{7,10}$/i);
 const ProviderRequest = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("search"), query: z.string().trim().min(2).max(200), knownTitles: z.array(z.string().max(200)).max(5000) }),
+  z.object({ action: z.literal("search"), query: z.string().trim().min(2).max(200), knownTitles: z.array(z.string().max(200)).max(50000).default([]) }),
   z.object({ action: z.literal("details"), id: z.number().int().positive(), media: z.enum(["movie", "tv"]) }),
   z.object({ action: z.literal("seasons"), id: z.number().int().positive() }),
   z.object({ action: z.literal("episodes"), id: z.number().int().positive(), season: z.number().int().min(1).max(100) }),
