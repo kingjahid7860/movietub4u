@@ -29,7 +29,7 @@ export function DiscoverResults({ q, have }: { q: string; have: string[] }) {
     await supabase.from("requests").insert({
       kind: "request",
       title: `${ask.title}${ask.year ? ` (${ask.year})` : ""}`,
-      message: `${ask.media} · TMDB ${ask.id} · search se request`,
+      message: `${ask.media} · TMDB ${ask.id}${ask.poster ? ` · POSTER ${ask.poster}` : ""} · search se request`,
       status: "open",
     });
     setSent((s) => [...s, ask.id]);
