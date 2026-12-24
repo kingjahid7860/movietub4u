@@ -134,12 +134,26 @@ export const getBrowsePage = createServerFn({ method: "GET" })
       }
     }
 
-    if (data.q) {
+        if (data.q) {
       const safe = data.q.replace(/[%,()*]/g, " ").replace(/\s+/g, " ").trim();
-      const slugQ = safe.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-      if (safe) {
+      const yearMatch = safe.match(/\b((?:19|20)\d{2})\b/);
+      const yearPart = yearMatch ? yearMatch[1] : "";
+      const textOnly = yearPart ? safe.replace(yearPart, "").replace(/\s+/g, " ").trim() : safe;
+      const slugQ = (textOnly || safe).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+      if (yearPart && textOnly) {
+        // Naam + Year dono diya ho (jaise: "Pushpa 2024")
+        query = query.eq("data->>y", yearPart);
         query = query.or(
-          `data->>t.ilike.%${safe}%,data->>title.ilike.%${safe}%,data->>cast.ilike.%${safe}%,slug.ilike.%${slugQ}%`
+          `data->>t.ilike.%${textOnly}%,data->>title.ilike.%${textOnly}%,data->>cast.ilike.%${textOnly}%,slug.ilike.%${slugQ}%`
+        );
+      } else if (yearPart) {
+        // Sirf Year diya ho (jaise: "2025")
+        query = query.eq("data->>y", yearPart);
+      } else if (safe) {
+        // Normal Naam search
+        query = query.or(
+          `data->>t.ilike.%${safe}%,data->>title.ilike.%${safe}%,data->>cast.ilike.%${safe}%,slug.ilike.%${slugQ}%,data->>y.eq.${safe}`
         );
       }
     }
