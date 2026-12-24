@@ -134,24 +134,68 @@ export function TitlesList({ onEdit }: { onEdit: (r: Row | null) => void }) {
     </Card>
   );
 }
-export function Requests({ onAdd }: { onAdd?: (title: string, id: string) => void }) {
+function parseRequestMeta(msg: string | null) {
+  const text = msg ?? "";
+  const tmdbMatch = text.match(/\bTMDB\s+(\d+)\b/i);
+  const posterMatch = text.match(/\bPOSTER\s+(https?:\/\/[^\s·]+)/i);
+  const media: "movie" | "tv" = /\bSeries\b/i.test(text) ? "tv" : "movie";
+  const cleanMsg = text.replace(/·?\s*POSTER\s+https?:\/\/[^\s·]+/i, "").replace(/^\s*·\s*|\s*·\s*$/g, "").trim();
+  return {
+    tmdbId: tmdbMatch ? Number(tmdbMatch[1]) : undefined,
+    poster: posterMatch ? posterMatch[1] : undefined,
+    media,
+    cleanMsg,
+  };
+}
+
+export function Requests({ onAdd }: { onAdd?: (title: string, id: string, tmdbId?: number, media?: "movie" | "tv") => void }) {
   const qc = useQueryClient();
   const { data = [] } = useQuery(requestsQ);
+  const { data: allTitles = [] } = useQuery(titlesQ);
   const [f, setF] = useState("open");
   const list = data.filter((x) => f === "all" || x.status === f);
+  const norm = (s: string) => s.replace(/\(\d{4}\)/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
   const upd = async (id: string, status: string) => { const { error } = await supabase.from("requests").update({ status }).eq("id", id); if (error) toast.error(error.message); else qc.invalidateQueries({ queryKey: ["admin", "requests"] }); };
   const del = async (id: string) => { const { error } = await supabase.from("requests").delete().eq("id", id); if (error) toast.error(error.message); else qc.invalidateQueries({ queryKey: ["admin", "requests"] }); };
   return (
     <Card title="Requests & Reports" desc="Visitors ki movie demands aur broken link reports" action={<select value={f} onChange={(e) => setF(e.target.value)} className={`${inp} w-auto`}><option value="open">Open</option><option value="done">Done</option><option value="all">All</option></select>}>
       {list.length ? (
         <ul className="divide-y divide-border">
-          {list.map((x) => (
-            <li key={x.id} className="flex flex-wrap items-start gap-3 py-3 text-sm">
-              <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${x.kind === "broken" ? "bg-primary text-primary-foreground" : "bg-accent text-accent-foreground"}`}>{x.kind === "broken" ? "Broken" : "Request"}</span>
-              <div className="min-w-0 flex-1"><p className="font-semibold">{x.title}</p>{x.message && <p className="text-muted-foreground">{x.message}</p>}<p className="text-xs text-muted-foreground">{new Date(x.created_at).toLocaleString("en-IN")}{x.contact && ` · ${x.contact}`}</p></div>
-              <div className="flex flex-wrap gap-1.5">{x.kind !== "broken" && x.status === "open" && onAdd && <button onClick={() => onAdd(x.title, x.id)} className={btn}>⚡ Auto-Add</button>}{x.status === "open" ? <button onClick={() => upd(x.id, "done")} className={btn2}>✓ Done</button> : <button onClick={() => upd(x.id, "open")} className={btn2}>Reopen</button>}<button onClick={() => del(x.id)} className={btn2} aria-label="Delete">🗑</button></div>
-            </li>
-          ))}
+          {list.map((x) => {
+            const meta = parseRequestMeta(x.message);
+            const matched = allTitles.find((t) =>
+              (meta.tmdbId && t.data.tmdb === meta.tmdbId) || norm(t.data.t) === norm(x.title)
+            );
+            return (
+              <li key={x.id} className="flex flex-wrap items-start gap-3 py-3 text-sm">
+                <div className="h-16 w-11 shrink-0 overflow-hidden rounded bg-secondary">
+                  {(meta.poster || matched?.data.poster) && (
+                    <img src={meta.poster || matched?.data.poster} alt="" className="h-full w-full object-cover" />
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${x.kind === "broken" ? "bg-primary text-primary-foreground" : "bg-accent text-accent-foreground"}`}>{x.kind === "broken" ? "Broken" : "Request"}</span>
+                    {matched && (
+                      <span className="rounded bg-emerald-600/20 px-1.5 py-0.5 text-[10px] font-bold uppercase text-emerald-400">
+                        {matched.hidden ? "DRAFT" : "✓ PUBLISHED"}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 font-semibold">{x.title}</p>
+                  {meta.cleanMsg && <p className="text-muted-foreground">{meta.cleanMsg}</p>}
+                  <p className="text-xs text-muted-foreground">{new Date(x.created_at).toLocaleString("en-IN")}{x.contact && ` · ${x.contact}`}</p>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {x.kind !== "broken" && x.status === "open" && onAdd && (
+                    <button onClick={() => onAdd(x.title, x.id, meta.tmdbId, meta.media)} className={btn}>⚡ Auto-Add</button>
+                  )}
+                  {x.status === "open" ? <button onClick={() => upd(x.id, "done")} className={btn2}>✓ Done</button> : <button onClick={() => upd(x.id, "open")} className={btn2}>Reopen</button>}
+                  <button onClick={() => del(x.id)} className={btn2} aria-label="Delete">🗑</button>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       ) : <p className="text-sm text-muted-foreground">Yahan kuch nahi hai.</p>}
     </Card>
