@@ -43,7 +43,7 @@ const blank = (): Movie => ({
   rating: 0, ott: "", release: "", desc: "", c: PALETTE[Math.floor(Math.random() * PALETTE.length)] ?? ["#8a1020", "#16090c"], watch: [["Official Trailer", "https://www.youtube.com"]],
 });
 
-export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }: { row: Row | null; onDone: () => void; onSavedNew?: () => void; initialQuery?: string | undefined; requestId?: string | undefined }) {
+export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId, initialTmdb }: { row: Row | null; onDone: () => void; onSavedNew?: () => void; initialQuery?: string | undefined; requestId?: string | undefined; initialTmdb?: { id: number; media: "movie" | "tv" } | undefined }) {
   const qc = useQueryClient();
   const { data: allTitles } = useQuery(titlesQ);
   const [m, setM] = useState<Movie>(row?.data ?? blank());
@@ -52,7 +52,8 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
   const previewUrlsRef = useRef(new Set<string>());
   const [hidden, setHidden] = useState(row?.hidden ?? false);
   const [sort, setSort] = useState(row?.sort ?? 0);
-  const [q, setQ] = useState(initialQuery ?? "");
+  const [q, setQ] = useState(initialTmdb ? "" : (initialQuery ?? ""));
+  const autoPicked = useRef(false);
   const [hits, setHits] = useState<Hit[]>([]);
   const [busy, setBusy] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -120,7 +121,7 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
       const result = await requestAdminProvider<{ hits: Hit[]; correction: string; errors: string[] }>({
         action: "search",
         query: qq,
-        knownTitles: (allTitles ?? []).map((r) => r.data.t),
+      knownTitles: (allTitles ?? []).slice(0, 2000).map((r) => r.data.t),
       }, controller.signal);
       if (id !== generation.current) return;
       setHits(result.hits);
@@ -130,6 +131,13 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
       if (id === generation.current) setSearchMessage(e instanceof Error ? e.message : "Search fail — dobara try karein");
     } finally { if (id === generation.current) setSearching(false); }
   };
+    useEffect(() => {
+    if (!initialTmdb || !isNew || autoPicked.current) return;
+    autoPicked.current = true;
+    void pick({ src: "tmdb", id: initialTmdb.id, media: initialTmdb.media, title: initialQuery ?? "", year: "", overview: "" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     request.current?.abort(); ++generation.current;
     setHits([]); setCorrection(""); setSearchMessage("");
@@ -255,6 +263,15 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId }
         <h2 className="font-display text-3xl tracking-wide">{isNew ? "Add New Title" : `Edit: ${row.data.t}`}</h2>
         <div className="flex gap-2"><button onClick={onDone} className={btn2}>Cancel</button><button onClick={save} disabled={busy} className={btn}>{busy ? "Saving…" : isNew ? "Publish" : "Save"}</button></div>
       </div>
+            {isNew && m.t && (() => {
+        const dup = (allTitles ?? []).find((r) => (m.tmdb && r.data.tmdb === m.tmdb) || (m.slug && r.slug === m.slug));
+        return dup ? (
+          <div className="rounded-lg border border-accent bg-accent/10 px-4 py-2 text-sm font-semibold text-accent">
+            ⚠️ Ye title pehle se site par hai ({dup.hidden ? "DRAFT / HIDDEN" : "✓ PUBLISHED"}): {dup.data.t}
+          </div>
+        ) : null;
+      })()}
+      
 
       <section className="rounded-xl border border-accent/40 bg-accent/5 p-4">
         <p className="mb-2 text-sm font-semibold text-accent">⚡ Auto-fill — sirf naam likho</p>
