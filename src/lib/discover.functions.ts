@@ -1,23 +1,22 @@
 import { createServerFn } from "@tanstack/react-start";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 export type DiscoverHit = { id: number; title: string; year: string; poster?: string; media: string };
 
 export const hasDiscoverySession = (accessToken: string | null, isAnonymous = false): boolean =>
   typeof accessToken === "string" && accessToken.length > 0 && !isAnonymous;
 
-// Movie-service searches require a signed-in session; the saved key stays server-side.
+// Public TMDB suggestions — saved API key server par hi safe rehti hai.
 export const discoverSearch = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
   .inputValidator((d: { q: string }) => ({ q: String(d.q ?? "").slice(0, 80) }))
-  .handler(async ({ data, context }): Promise<DiscoverHit[]> => {
-    const anonymousClaim = context.claims["is_anonymous"];
-    if (anonymousClaim === true) {
-      throw new Error("Sign in to search movie suggestions.");
-    }
+  .handler(async ({ data }): Promise<DiscoverHit[]> => {
     if (data.q.trim().length < 2) return [];
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: keys } = await supabaseAdmin.from("api_keys").select("key").eq("active", true).ilike("provider", "tmdb").limit(1);
+    const { data: keys } = await supabaseAdmin
+      .from("api_keys")
+      .select("key")
+      .eq("active", true)
+      .ilike("provider", "tmdb")
+      .limit(1);
     const key = keys?.[0]?.key;
     if (!key) return [];
     const bearer = key.length > 60;
