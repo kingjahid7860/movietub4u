@@ -221,6 +221,10 @@ export function MissingLinks({ onEdit }: { onEdit: (r: Row) => void }) {
   const [groupSelected, setGroupSelected] = useState<Record<string, string[]>>({});
   const [groupCleaning, setGroupCleaning] = useState<Record<string, boolean>>({});
 
+    const [groupOpen, setGroupOpen] = useState<Record<string, boolean>>({});
+  const [groupPage, setGroupPage] = useState<Record<string, number>>({});
+  const GROUP_CARD_PAGE = 10;
+  
   // Global URL -> slugs map (from saved DB rows)
   const urlToSlugs = useMemo(() => {
     const map = new Map<string, Set<string>>();
@@ -282,6 +286,11 @@ export function MissingLinks({ onEdit }: { onEdit: (r: Row) => void }) {
       return { r, ...st, dupUrls, maxShared, hosts };
     });
   }, [rows, urlToSlugs]);
+    const enrichedBySlug = useMemo(() => {
+    const map = new Map<string, (typeof enriched)[number]>();
+    for (const item of enriched) map.set(item.r.slug, item);
+    return map;
+  }, [enriched]);
 
   const langs = useMemo(
     () => [...new Set(rows.map((r) => r.data.lang).filter(Boolean))].sort(),
@@ -617,22 +626,22 @@ export function MissingLinks({ onEdit }: { onEdit: (r: Row) => void }) {
     const trimmed = url.trim();
     if (!trimmed) return null;
     const valid = isValidHttp(trimmed);
-    return (
+        return (
       <div className="mt-1 flex flex-wrap items-center gap-1.5 rounded bg-secondary/60 px-2 py-1 text-[11px]">
-        <span className={`font-mono break-all ${valid ? "text-muted-foreground" : "text-destructive"}`}>
-          {valid ? previewText(trimmed) : "Invalid URL (https:// se start hona chahiye)"}
-        </span>
         {valid && (
           <a
             href={trimmed}
             target="_blank"
             rel="noopener noreferrer"
-            className="ml-auto flex-none rounded bg-primary/15 px-2 py-0.5 font-semibold text-primary hover:bg-primary/25"
+            className="flex-none rounded bg-primary/15 px-2 py-0.5 font-semibold text-primary hover:bg-primary/25"
             title={`${label} preview new tab mein kholo`}
           >
             Preview ↗
           </a>
         )}
+        <span className={`font-mono break-all ${valid ? "text-muted-foreground" : "text-destructive"}`}>
+          {valid ? previewText(trimmed) : "Invalid URL (https:// se start hona chahiye)"}
+        </span>
         {dup.sharedOther > 0 && (
           <span className="w-full rounded bg-destructive/15 px-1.5 py-0.5 font-semibold text-destructive">
             ⚠ Yeh link pehle se {dup.sharedOther} aur title mein laga hai!
@@ -1400,28 +1409,41 @@ export function MissingLinks({ onEdit }: { onEdit: (r: Row) => void }) {
               Koi duplicate link group nahi mila 🎉
             </div>
           )}
-          {duplicateGroups.map((g) => {
+           {duplicateGroups.map((g) => {
             const selected = groupSelected[g.url] ?? [];
             const cleaning = !!groupCleaning[g.url];
+            const cardsOpen = !!groupOpen[g.url];
+            const gTotalPages = Math.max(1, Math.ceil(g.slugs.length / GROUP_CARD_PAGE));
+            const gPage = Math.min(groupPage[g.url] ?? 1, gTotalPages);
+            const gSlice = g.slugs.slice((gPage - 1) * GROUP_CARD_PAGE, gPage * GROUP_CARD_PAGE);
             return (
-              <div key={g.url} className="space-y-2 rounded-lg border border-destructive/50 bg-card p-3">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">
+              <div key={g.url} className="space-y-3 rounded-lg border border-destructive/50 bg-card p-3">
+                <div className="space-y-2">
+                  <div className="min-w-0">
                     <p className="text-xs font-bold text-destructive">
                       {g.slugs.length} titles mein same link laga hai
                     </p>
-                    <p className="break-all font-mono text-xs text-foreground">{g.url}</p>
-                    <p className="text-[11px] text-muted-foreground">Example: {g.sampleTitle}</p>
+                    <p className="mt-0.5 break-all font-mono text-xs text-foreground">{g.url}</p>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">Example: {g.sampleTitle}</p>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     <a
                       href={g.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className={btnMini}
+                      className="rounded bg-primary px-2.5 py-1 text-[11px] font-semibold text-primary-foreground hover:opacity-90"
                     >
                       Preview ↗
                     </a>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setGroupOpen((p) => ({ ...p, [g.url]: !cardsOpen }))
+                      }
+                      className={btnMini}
+                    >
+                      {cardsOpen ? "Cards chhupao" : `Cards dikhao (${g.slugs.length})`}
+                    </button>
                     {selected.length > 0 && (
                       <button
                         type="button"
@@ -1469,6 +1491,41 @@ export function MissingLinks({ onEdit }: { onEdit: (r: Row) => void }) {
                     );
                   })}
                 </div>
+                {cardsOpen && (
+                  <div className="space-y-3 border-t border-border pt-3">
+                    {gSlice.map((s) => {
+                      const item = enrichedBySlug.get(s);
+                      return item ? <div key={s}>{renderCard(item)}</div> : null;
+                    })}
+                    {gTotalPages > 1 && (
+                      <div className="flex items-center justify-between gap-2 pt-1">
+                        <button
+                          type="button"
+                          disabled={gPage <= 1}
+                          onClick={() =>
+                            setGroupPage((p) => ({ ...p, [g.url]: Math.max(1, gPage - 1) }))
+                          }
+                          className="rounded-md border border-border bg-background px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
+                        >
+                          ← Prev
+                        </button>
+                        <span className="text-xs text-muted-foreground">
+                          Group Page {gPage} / {gTotalPages}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={gPage >= gTotalPages}
+                          onClick={() =>
+                            setGroupPage((p) => ({ ...p, [g.url]: Math.min(gTotalPages, gPage + 1) }))
+                          }
+                          className="rounded-md border border-border bg-background px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
+                        >
+                          Next →
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             );
           })}
