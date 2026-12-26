@@ -19,6 +19,29 @@ import { refresh, titlesQ, type Row } from "./data";
 import { Field, Toggle, btn, btn2, inp } from "./ui";
 import { refreshImageUrl, uploadImage, type UploadedImage } from "./upload";
 
+function UrlPreview({ url, label = "Preview ↗" }: { url?: string; label?: string }) {
+  const trimmed = url?.trim() ?? "";
+  if (!trimmed) return null;
+  const ok = isHttpLink(trimmed);
+  return (
+    <div className="mt-1.5 flex flex-wrap items-center gap-2 rounded-md border border-border bg-secondary/50 px-2.5 py-1.5 text-xs">
+      {ok ? (
+        <a
+          href={trimmed}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="shrink-0 rounded bg-primary px-2.5 py-1 font-semibold text-primary-foreground hover:opacity-90"
+        >
+          {label}
+        </a>
+      ) : (
+        <span className="font-semibold text-destructive">Invalid URL (https:// se start karein)</span>
+      )}
+      <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground">{trimmed}</span>
+    </div>
+  );
+}
+
 function UploadBtn({ folder, onUrls, multiple, label = "📁 Upload" }: { folder: string; onUrls: (u: UploadedImage[]) => void; multiple?: boolean; label?: string }) {
   const [busy, setBusy] = useState(false);
   return (
@@ -387,7 +410,10 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId, 
           <div><h3 className="font-semibold">Official Download / Watch Links</h3><p className="text-xs text-muted-foreground">Sirf official/legal links. Khali link website par nahi dikhega.</p></div>
           <button onClick={() => setLinks([...links, { label: `Link ${links.length + 1}`, url: "", watchUrl: "", quality: "" }])} className={btn2}>+ Add link</button>
         </div>
-        <Field label="Download link (main button)"><input value={m.dl ?? ""} onChange={(e) => set("dl", e.target.value)} placeholder="Official/legal URL — https://…" className={inp} /></Field>
+        <Field label="Download link (main button)">
+          <input value={m.dl ?? ""} onChange={(e) => set("dl", e.target.value)} placeholder="Official/legal URL — https://…" className={inp} />
+          <UrlPreview url={m.dl} label="Preview ↗" />
+        </Field>
         {zipLabels.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-border p-2">
             <span className="text-xs font-semibold text-muted-foreground">📦 ZIP quick-add (URL baad me daalein):</span>
@@ -398,12 +424,16 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId, 
         )}
         <div className="mt-3 space-y-2">
           {links.map((l, i) => (
-            <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 rounded-md border border-border p-2 sm:grid-cols-[minmax(110px,0.8fr)_minmax(150px,1.2fr)_minmax(150px,1.2fr)_110px_auto]">
-              <input aria-label={`Link label ${i + 1}`} value={l.label} onChange={(e) => setLinks(links.map((x, k) => (k === i ? { ...x, label: e.target.value } : x)))} placeholder="Quality / label" className={inp} />
-              <button onClick={() => setLinks(links.filter((_, k) => k !== i))} className={`${btn2} justify-self-start`} aria-label="Remove link">✕</button>
-              <input aria-label={`Download link ${i + 1}`} value={l.url} onChange={(e) => setLinks(links.map((x, k) => (k === i ? { ...x, url: e.target.value } : x)))} placeholder="Official download URL" className={`${inp} col-span-2 row-start-2 sm:col-span-1 sm:row-start-auto`} />
-              <input aria-label={`Watch Online link ${i + 1}`} value={l.watchUrl ?? ""} onChange={(e) => setLinks(links.map((x, k) => (k === i ? { ...x, watchUrl: e.target.value } : x)))} placeholder="Watch Online URL (optional)" className={`${inp} col-span-2 row-start-3 sm:col-span-1 sm:row-start-auto`} />
-              <select aria-label={`Link quality ${i + 1}`} value={l.quality ?? ""} onChange={(e) => setLinks(links.map((x, k) => (k === i ? { ...x, quality: e.target.value } : x)))} className="col-span-2 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"><option value="">Quality</option>{["480p", "720p", "1080p", "4K", "ZIP"].map((x) => <option key={x}>{x}</option>)}</select>
+            <div key={i} className="space-y-1.5 rounded-md border border-border p-2">
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-[minmax(110px,0.8fr)_minmax(150px,1.2fr)_minmax(150px,1.2fr)_110px_auto]">
+                <input aria-label={`Link label ${i + 1}`} value={l.label} onChange={(e) => setLinks(links.map((x, k) => (k === i ? { ...x, label: e.target.value } : x)))} placeholder="Quality / label" className={inp} />
+                <button onClick={() => setLinks(links.filter((_, k) => k !== i))} className={`${btn2} justify-self-start`} aria-label="Remove link">✕</button>
+                <input aria-label={`Download link ${i + 1}`} value={l.url} onChange={(e) => setLinks(links.map((x, k) => (k === i ? { ...x, url: e.target.value } : x)))} placeholder="Official download URL" className={`${inp} col-span-2 row-start-2 sm:col-span-1 sm:row-start-auto`} />
+                <input aria-label={`Watch Online link ${i + 1}`} value={l.watchUrl ?? ""} onChange={(e) => setLinks(links.map((x, k) => (k === i ? { ...x, watchUrl: e.target.value } : x)))} placeholder="Watch Online URL (optional)" className={`${inp} col-span-2 row-start-3 sm:col-span-1 sm:row-start-auto`} />
+                <select aria-label={`Link quality ${i + 1}`} value={l.quality ?? ""} onChange={(e) => setLinks(links.map((x, k) => (k === i ? { ...x, quality: e.target.value } : x)))} className="col-span-2 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"><option value="">Quality</option>{["480p", "720p", "1080p", "4K", "ZIP"].map((x) => <option key={x}>{x}</option>)}</select>
+              </div>
+              <UrlPreview url={l.url} label="Preview Download ↗" />
+              <UrlPreview url={l.watchUrl} label="Preview Watch ↗" />
             </div>
           ))}
         </div>
@@ -437,14 +467,18 @@ export function TitleEditor({ row, onDone, onSavedNew, initialQuery, requestId, 
           </div>
           <div className="max-h-[420px] space-y-2 overflow-y-auto">
             {[...eps].map((ep, i) => (
-              <div key={i} className="grid grid-cols-[52px_52px_minmax(0,1fr)_auto] gap-2 sm:grid-cols-[60px_60px_minmax(0,1fr)_1.2fr_1.2fr_130px_auto]">
-                <input type="number" value={ep.s} onChange={(e) => setEps(eps.map((x, k) => (k === i ? { ...x, s: Number(e.target.value) } : x)))} className={inp} aria-label="Season" />
-                <input type="number" value={ep.e} onChange={(e) => setEps(eps.map((x, k) => (k === i ? { ...x, e: Number(e.target.value) } : x)))} className={inp} aria-label="Episode" />
-                <input value={ep.title} onChange={(e) => setEps(eps.map((x, k) => (k === i ? { ...x, title: e.target.value } : x)))} placeholder="Title" className={inp} />
-                <input aria-label={`Episode ${ep.e} download link`} value={ep.url ?? ""} onChange={(e) => setEps(eps.map((x, k) => (k === i ? { ...x, url: e.target.value } : x)))} placeholder="Official download link" className={`${inp} col-span-4 row-start-2 sm:col-span-1 sm:row-start-auto`} />
-                <input aria-label={`Episode ${ep.e} Watch Online link`} value={ep.watchUrl ?? ""} onChange={(e) => setEps(eps.map((x, k) => (k === i ? { ...x, watchUrl: e.target.value } : x)))} placeholder="Watch Online URL (optional)" className={`${inp} col-span-4 row-start-3 sm:col-span-1 sm:row-start-auto`} />
-                <input value={ep.audio ?? ""} onChange={(e) => setEps(eps.map((x, k) => (k === i ? { ...x, audio: e.target.value } : x)))} placeholder="Audio" className={`${inp} hidden sm:block`} />
-                <button onClick={() => setEps(eps.filter((_, k) => k !== i))} className={btn2} aria-label="Remove episode">✕</button>
+              <div key={i} className="space-y-1.5 rounded-md border border-border/60 p-2">
+                <div className="grid grid-cols-[52px_52px_minmax(0,1fr)_auto] gap-2 sm:grid-cols-[60px_60px_minmax(0,1fr)_1.2fr_1.2fr_130px_auto]">
+                  <input type="number" value={ep.s} onChange={(e) => setEps(eps.map((x, k) => (k === i ? { ...x, s: Number(e.target.value) } : x)))} className={inp} aria-label="Season" />
+                  <input type="number" value={ep.e} onChange={(e) => setEps(eps.map((x, k) => (k === i ? { ...x, e: Number(e.target.value) } : x)))} className={inp} aria-label="Episode" />
+                  <input value={ep.title} onChange={(e) => setEps(eps.map((x, k) => (k === i ? { ...x, title: e.target.value } : x)))} placeholder="Title" className={inp} />
+                  <input aria-label={`Episode ${ep.e} download link`} value={ep.url ?? ""} onChange={(e) => setEps(eps.map((x, k) => (k === i ? { ...x, url: e.target.value } : x)))} placeholder="Official download link" className={`${inp} col-span-4 row-start-2 sm:col-span-1 sm:row-start-auto`} />
+                  <input aria-label={`Episode ${ep.e} Watch Online link`} value={ep.watchUrl ?? ""} onChange={(e) => setEps(eps.map((x, k) => (k === i ? { ...x, watchUrl: e.target.value } : x)))} placeholder="Watch Online URL (optional)" className={`${inp} col-span-4 row-start-3 sm:col-span-1 sm:row-start-auto`} />
+                  <input value={ep.audio ?? ""} onChange={(e) => setEps(eps.map((x, k) => (k === i ? { ...x, audio: e.target.value } : x)))} placeholder="Audio" className={`${inp} hidden sm:block`} />
+                  <button onClick={() => setEps(eps.filter((_, k) => k !== i))} className={btn2} aria-label="Remove episode">✕</button>
+                </div>
+                <UrlPreview url={ep.url} label="Preview DL ↗" />
+                <UrlPreview url={ep.watchUrl} label="Preview Watch ↗" />
               </div>
             ))}
           </div>
