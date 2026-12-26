@@ -18,7 +18,7 @@ import { PosterCard } from "./Poster";
 
 type NavIconName = "home" | "search" | "stuff" | "user";
 const navIcon = (name: NavIconName, on = false) => {
-  const p = { viewBox: "0 0 24 24", className: on ? "h-6 w-6 text-primary" : "h-6 w-6 text-white/70", fill: "none", stroke: "currentColor", strokeWidth: on ? 2.4 : 1.9, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
+  const p = { viewBox: "0 0 24 24", className: on ? "h-6 w-6 text-primary" : "h-6 w-6 text-muted-foreground", fill: "none", stroke: "currentColor", strokeWidth: on ? 2.4 : 1.9, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
   if (name === "home") return <svg {...p} fill={on ? "currentColor" : "none"}><path d="M3 10.2 12 3l9 7.2V20a1.5 1.5 0 0 1-1.5 1.5H15v-6h-6v6H4.5A1.5 1.5 0 0 1 3 20z" /></svg>;
   if (name === "search") return <svg {...p}><circle cx="11" cy="11" r="7" /><path d="m20.5 20.5-4-4" /></svg>;
   if (name === "stuff") return <svg {...p} fill={on ? "currentColor" : "none"}><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg>;
@@ -31,20 +31,20 @@ function BottomNav({ onSearch }: { onSearch: () => void }) {
   return (
     <nav
       aria-label="Main"
-      className="fixed bottom-3 left-4 right-4 z-40 mx-auto flex max-w-md items-center justify-between rounded-full border-2 border-red-500/80 bg-black/95 px-2 py-1.5 shadow-[0_0_25px_rgba(239,68,68,0.7),inset_0_0_8px_rgba(239,68,68,0.25)] backdrop-blur-xl sm:hidden"
+      className="fixed bottom-3 left-4 right-4 z-40 mx-auto flex max-w-md items-center justify-between rounded-full border border-border bg-card/95 px-2 py-1.5 shadow-lg backdrop-blur-xl sm:hidden"
     >
       <Link to="/" search={{ page: undefined }} aria-label="Home" className={it} activeOptions={{ exact: true, includeSearch: false }}>
         {({ isActive }) => (
           <>
             {navIcon("home", isActive)}
-            <span className={`text-[10px] font-semibold mt-0.5 tracking-wide ${isActive ? "text-primary" : "text-white/70"}`}>Home</span>
+            <span className={`text-[10px] font-semibold mt-0.5 tracking-wide ${isActive ? "text-primary" : "text-muted-foreground"}`}>Home</span>
           </>
         )}
       </Link>
 
       <button type="button" onClick={onSearch} aria-label="Search" className={it}>
         {navIcon("search")}
-        <span className="text-[10px] font-semibold text-white/70 mt-0.5 tracking-wide">Search</span>
+        <span className="text-[10px] font-semibold text-muted-foreground mt-0.5 tracking-wide">Search</span>
       </button>
 
       <Link
@@ -55,15 +55,15 @@ function BottomNav({ onSearch }: { onSearch: () => void }) {
         {({ isActive }) => (
           <>
             <div
-              className={`flex h-12 w-12 items-center justify-center rounded-full border-2 p-1 transition ${
+              className={`flex h-12 w-12 items-center justify-center rounded-full border-2 p-1 transition shadow-md ${
                 isActive
-                  ? "border-amber-400 bg-gradient-to-b from-red-600 to-rose-700 text-white shadow-[0_0_20px_rgba(239,68,68,0.9),inset_0_0_10px_rgba(251,191,36,0.5)] scale-110"
-                  : "border-red-500/90 bg-gradient-to-b from-zinc-900 to-black text-red-500 shadow-[0_0_12px_rgba(239,68,68,0.5)]"
+                  ? "border-primary bg-primary text-primary-foreground scale-110"
+                  : "border-primary bg-card text-primary"
               }`}
             >
               <span className="font-display text-sm font-black tracking-tighter">▶</span>
             </div>
-            <span className={`text-[10px] font-black uppercase mt-0.5 tracking-wider ${isActive ? "text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.8)]" : "text-white/80"}`}>
+            <span className={`text-[10px] font-black uppercase mt-0.5 tracking-wider ${isActive ? "text-primary" : "text-muted-foreground"}`}>
               Watch
             </span>
           </>
@@ -74,7 +74,7 @@ function BottomNav({ onSearch }: { onSearch: () => void }) {
         {({ isActive }) => (
           <>
             {navIcon("stuff", isActive)}
-            <span className={`text-[10px] font-semibold mt-0.5 tracking-wide ${isActive ? "text-primary" : "text-white/70"}`}>Library</span>
+            <span className={`text-[10px] font-semibold mt-0.5 tracking-wide ${isActive ? "text-primary" : "text-muted-foreground"}`}>Library</span>
           </>
         )}
       </Link>
@@ -83,7 +83,7 @@ function BottomNav({ onSearch }: { onSearch: () => void }) {
         {({ isActive }) => (
           <>
             {navIcon("user", isActive)}
-            <span className={`text-[10px] font-semibold mt-0.5 tracking-wide ${isActive ? "text-primary" : "text-white/70"}`}>
+            <span className={`text-[10px] font-semibold mt-0.5 tracking-wide ${isActive ? "text-primary" : "text-muted-foreground"}`}>
               {isAdmin ? "Admin" : user ? "Account" : "Login"}
             </span>
           </>
@@ -131,19 +131,21 @@ export function Shell({ children }: { children: ReactNode }) {
     { label: "Hollywood", to: "/browse" as const, search: { ind: "Hollywood" }, active: pathname === "/browse" && search.ind === "Hollywood", img: "/hollywood.jpg.jpg" },
   ];
 
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [theme, setTheme] = useState<"dark" | "light">("light");
   useEffect(() => {
     const saved = localStorage.getItem("m4u-theme") as "dark" | "light" | null;
-    const initial = saved || "dark";
+    const initial = saved === "dark" ? "dark" : "light";
     setTheme(initial);
-    document.documentElement.classList.toggle("light", initial === "light");
+    document.documentElement.classList.toggle("dark", initial === "dark");
+    document.documentElement.classList.remove("light", "light-theme");
   }, []);
 
   const toggleTheme = () => {
     const next = theme === "dark" ? "light" : "dark";
     setTheme(next);
     localStorage.setItem("m4u-theme", next);
-    document.documentElement.classList.toggle("light", next === "light");
+    document.documentElement.classList.toggle("dark", next === "dark");
+    document.documentElement.classList.remove("light", "light-theme");
   };
 
   const [recentSlugs, setRecentSlugs] = useState<string[]>([]);
