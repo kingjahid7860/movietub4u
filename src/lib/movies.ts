@@ -80,7 +80,7 @@ export const getCustomCodes = (seo: Settings["seo"]): CustomCode[] =>
   seo.customCodes ?? (seo.headCode?.trim() ? [{ id: "legacy", name: "Custom code 1", code: seo.headCode, on: true }] : []);
 
 export type Settings = {
-    watchEnabled?: boolean;
+  watchEnabled?: boolean;
   telegram: string; notice: string; noticeOn: boolean;
   vpnNote: VpnNoteSettings;
   floatingButtons: { askAi: FloatingButtonSettings; telegram: FloatingButtonSettings };
@@ -91,7 +91,7 @@ export type Settings = {
 };
 
 export const DEFAULT_SETTINGS: Settings = {
-    watchEnabled: true,
+  watchEnabled: true,
   telegram: TELEGRAM_URL, notice: "", noticeOn: false, socials: {},
   vpnNote: {
     title: "VPN Note",
@@ -135,9 +135,9 @@ export const mergeSettings = (d: unknown): Settings => {
   const slots = { ...DEFAULT_SETTINGS.ads.slots, ...(x.ads?.slots ?? {}) };
   const floating = recordOf(x.floatingButtons);
   return {
-  watchEnabled: typeof x.watchEnabled === "boolean" ? x.watchEnabled : true,
     ...DEFAULT_SETTINGS,
     ...x,
+    watchEnabled: typeof x.watchEnabled === "boolean" ? x.watchEnabled : true,
     vpnNote: mergeVpnNote(x.vpnNote),
     floatingButtons: {
       askAi: mergeFloatingButton(floating["askAi"], DEFAULT_SETTINGS.floatingButtons.askAi),
@@ -188,7 +188,7 @@ export function seasonTabs(m: Movie, list: Movie[]): SeasonTab[] {
     }
   }
   return [...out.values()].sort((a, b) => a.s - b.s);
-    }
+}
 // Bot ya incomplete data ko safe banata hai; database ke original records ko nahi badalta.
 export function normalizeMovie(raw: unknown, slug: string): Movie {
   const data = recordOf(raw);
