@@ -25,7 +25,7 @@ const navIcon = (name: NavIconName, on = false) => {
   return <svg {...p}><circle cx="12" cy="12" r="10" /><circle cx="12" cy="10" r="3" fill={on ? "currentColor" : "none"} /><path d="M6.2 18.8a7 7 0 0 1 11.6 0" /></svg>;
 };
 
-function BottomNav({ onSearch }: { onSearch: () => void }) {
+function BottomNav({ onSearch, watchEnabled = true }: { onSearch: () => void; watchEnabled?: boolean }) {
   const { user, isAdmin } = useAuth();
   const it = "flex flex-1 flex-col items-center justify-center py-1 text-foreground transition active:scale-90";
   return (
@@ -47,28 +47,30 @@ function BottomNav({ onSearch }: { onSearch: () => void }) {
         <span className="text-[10px] font-semibold text-muted-foreground mt-0.5 tracking-wide">Search</span>
       </button>
 
-      <Link
-        to="/watch"
-        aria-label="M4U Watch"
-        className="-mt-5 flex flex-1 flex-col items-center justify-center transition active:scale-95"
-      >
-        {({ isActive }) => (
-          <>
-            <div
-              className={`flex h-12 w-12 items-center justify-center rounded-full border-2 p-1 transition shadow-md ${
-                isActive
-                  ? "border-primary bg-primary text-primary-foreground scale-110"
-                  : "border-primary bg-card text-primary"
-              }`}
-            >
-              <span className="font-display text-sm font-black tracking-tighter">▶</span>
-            </div>
-            <span className={`text-[10px] font-black uppercase mt-0.5 tracking-wider ${isActive ? "text-primary" : "text-muted-foreground"}`}>
-              Watch
-            </span>
-          </>
-        )}
-      </Link>
+      {watchEnabled && (
+        <Link
+          to="/watch"
+          aria-label="M4U Watch"
+          className="-mt-5 flex flex-1 flex-col items-center justify-center transition active:scale-95"
+        >
+          {({ isActive }) => (
+            <>
+              <div
+                className={`flex h-12 w-12 items-center justify-center rounded-full border-2 p-1 transition shadow-md ${
+                  isActive
+                    ? "border-primary bg-primary text-primary-foreground scale-110"
+                    : "border-primary bg-card text-primary"
+                }`}
+              >
+                <span className="font-display text-sm font-black tracking-tighter">▶</span>
+              </div>
+              <span className={`text-[10px] font-black uppercase mt-0.5 tracking-wider ${isActive ? "text-primary" : "text-muted-foreground"}`}>
+                Watch
+              </span>
+            </>
+          )}
+        </Link>
+      )}
 
       <Link to="/watchlist" aria-label="Library" className={it}>
         {({ isActive }) => (
@@ -516,8 +518,7 @@ export function Shell({ children }: { children: ReactNode }) {
       
       {/* VPN Note only in Download Mode, hidden in Player */}
       {!isWatch && <VpnNote floating settings={settings.vpnNote} />}
-      <BottomNav onSearch={() => setOpen(true)} />
-
+      <BottomNav onSearch={() => setOpen(true)} watchEnabled={settings.watchEnabled !== false} />
       {settings.telegram && (
         <a
           href={settings.telegram}
