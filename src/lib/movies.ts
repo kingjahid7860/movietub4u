@@ -80,6 +80,7 @@ export const getCustomCodes = (seo: Settings["seo"]): CustomCode[] =>
   seo.customCodes ?? (seo.headCode?.trim() ? [{ id: "legacy", name: "Custom code 1", code: seo.headCode, on: true }] : []);
 
 export type Settings = {
+    watchEnabled?: boolean;
   telegram: string; notice: string; noticeOn: boolean;
   vpnNote: VpnNoteSettings;
   floatingButtons: { askAi: FloatingButtonSettings; telegram: FloatingButtonSettings };
@@ -90,6 +91,7 @@ export type Settings = {
 };
 
 export const DEFAULT_SETTINGS: Settings = {
+    watchEnabled: true,
   telegram: TELEGRAM_URL, notice: "", noticeOn: false, socials: {},
   vpnNote: {
     title: "VPN Note",
@@ -132,6 +134,7 @@ export const mergeSettings = (d: unknown): Settings => {
   const x = (d ?? {}) as Partial<Settings>;
   const slots = { ...DEFAULT_SETTINGS.ads.slots, ...(x.ads?.slots ?? {}) };
   const floating = recordOf(x.floatingButtons);
+  watchEnabled: typeof x.watchEnabled === "boolean" ? x.watchEnabled : true,
   return {
     ...DEFAULT_SETTINGS,
     ...x,
