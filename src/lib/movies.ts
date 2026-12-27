@@ -134,8 +134,8 @@ export const mergeSettings = (d: unknown): Settings => {
   const x = (d ?? {}) as Partial<Settings>;
   const slots = { ...DEFAULT_SETTINGS.ads.slots, ...(x.ads?.slots ?? {}) };
   const floating = recordOf(x.floatingButtons);
-  watchEnabled: typeof x.watchEnabled === "boolean" ? x.watchEnabled : true,
   return {
+  watchEnabled: typeof x.watchEnabled === "boolean" ? x.watchEnabled : true,
     ...DEFAULT_SETTINGS,
     ...x,
     vpnNote: mergeVpnNote(x.vpnNote),
