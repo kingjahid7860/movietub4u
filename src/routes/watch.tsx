@@ -31,27 +31,8 @@ export const Route = createFileRoute("/watch")({
   component: WatchModePage,
 });
 
-  const { settings } = useCatalog();
-  if (settings.watchEnabled === false) {
-    return (
-      <Shell>
-        <div className="mx-auto my-16 max-w-md rounded-xl border border-border bg-card p-6 text-center space-y-3">
-          <h1 className="font-display text-3xl tracking-wide text-foreground">Watch abhi band hai</h1>
-          <p className="text-sm text-muted-foreground">
-            Watch section ko abhi temporarily hide kiya gaya hai.
-          </p>
-          <Link
-            to="/"
-            search={{ page: undefined }}
-            className="inline-flex rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
-          >
-            Home par wapas jaao
-          </Link>
-        </div>
-      </Shell>
-    );
-  }
 function WatchModePage() {
+  const { settings } = useCatalog();
   const { hero, popular, trending } = Route.useLoaderData();
   const search = Route.useSearch();
   const nav = useNavigate();
@@ -183,6 +164,26 @@ function WatchModePage() {
         ).values()
       ).slice(0, 10)
     : [];
+
+  if (settings.watchEnabled === false) {
+    return (
+      <Shell>
+        <div className="mx-auto my-16 max-w-md rounded-xl border border-border bg-card p-6 text-center space-y-3">
+          <h1 className="font-display text-3xl tracking-wide text-foreground">Watch abhi band hai</h1>
+          <p className="text-sm text-muted-foreground">
+            Watch section ko abhi temporarily hide kiya gaya hai.
+          </p>
+          <Link
+            to="/"
+            search={{ page: undefined }}
+            className="inline-flex rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+          >
+            Home par wapas jaao
+          </Link>
+        </div>
+      </Shell>
+    );
+  }
 
   // ========================================================
   // VIEW 1: DEDICATED SEPARATE PAGE FOR A MOVIE / WEB SERIES
