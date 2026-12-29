@@ -5,6 +5,7 @@ const config: CapacitorConfig = {
   appName: "movietub4u",
   webDir: "dist",
   server: {
+    url: "https://movietub4u.vercel.app",
     androidScheme: "https",
     cleartext: true,
   },
