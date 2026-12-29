@@ -1,4 +1,3 @@
-```react
 import { Link, useNavigate, useLocation } from "@tanstack/react-router";
 import { useState, useEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -94,7 +93,8 @@ function BottomNav({ onSearch, watchEnabled = true }: { onSearch: () => void; wa
 
 function Hl({ text, q }: { text: string; q: string }) {
   if (!q.trim()) return <>{text}</>;
-  const parts = text.split(new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi"));
+  const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const parts = text.split(new RegExp("(" + escaped + ")", "gi"));
   return (
     <>
       {parts.map((p, i) =>
@@ -264,7 +264,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={toggleTheme}
-              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+              aria-label={"Switch to " + (theme === "dark" ? "light" : "dark") + " mode"}
               className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-card text-foreground transition hover:border-primary active:scale-95 shrink-0"
             >
               {theme === "dark" ? (
@@ -410,10 +410,10 @@ export function Shell({ children }: { children: ReactNode }) {
                               </span>
                               <div className="min-w-0">
                                 <span className="line-clamp-1 text-sm font-semibold text-foreground">
-                                  <Hl text={`${m.title}${m.year ? ` (${m.year})` : ""}`} q={v.trim()} />
+                                  <Hl text={m.title + (m.year ? " (" + m.year + ")" : "")} q={v.trim()} />
                                 </span>
                                 <span className="text-xs text-muted-foreground">
-                                  {m.category} {m.language ? `• ${m.language}` : ""}
+                                  {m.category} {m.language ? "• " + m.language : ""}
                                 </span>
                               </div>
                             </div>
@@ -488,7 +488,7 @@ export function Shell({ children }: { children: ReactNode }) {
                               <SeasonBadge movie={m} compact />
                             </span>
                             <span className="line-clamp-2 text-sm font-semibold leading-snug">
-                              <Hl text={`${m.t} (${m.y})${m.audio ? ` ${m.audio}` : ""}`} q={v.trim()} />
+                              <Hl text={m.t + " (" + m.y + ")" + (m.audio ? " " + m.audio : "")} q={v.trim()} />
                             </span>
                           </Link>
                         </li>
@@ -566,4 +566,3 @@ export function Shell({ children }: { children: ReactNode }) {
     </div>
   );
 }
-```
