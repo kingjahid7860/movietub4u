@@ -38,7 +38,7 @@ function BottomNav({ onSearch, watchEnabled = true }: { onSearch: () => void; wa
         {({ isActive }) => (
           <>
             {navIcon("home", isActive)}
-            <span className={`text-[10px] font-semibold mt-0.5 tracking-wide ${isActive ? "text-primary" : "text-muted-foreground"}`}>Home</span>
+            <span className={"text-[10px] font-semibold mt-0.5 tracking-wide " + (isActive ? "text-primary" : "text-muted-foreground")}>Home</span>
           </>
         )}
       </Link>
@@ -57,15 +57,11 @@ function BottomNav({ onSearch, watchEnabled = true }: { onSearch: () => void; wa
           {({ isActive }) => (
             <>
               <div
-                className={`flex h-12 w-12 items-center justify-center rounded-full border-2 p-1 transition shadow-md ${
-                  isActive
-                    ? "border-primary bg-primary text-primary-foreground scale-110"
-                    : "border-primary bg-card text-primary"
-                }`}
+                className={"flex h-12 w-12 items-center justify-center rounded-full border-2 p-1 transition shadow-md " + (isActive ? "border-primary bg-primary text-primary-foreground scale-110" : "border-primary bg-card text-primary")}
               >
                 <span className="font-display text-sm font-black tracking-tighter">▶</span>
               </div>
-              <span className={`text-[10px] font-black uppercase mt-0.5 tracking-wider ${isActive ? "text-primary" : "text-muted-foreground"}`}>
+              <span className={"text-[10px] font-black uppercase mt-0.5 tracking-wider " + (isActive ? "text-primary" : "text-muted-foreground")}>
                 Watch
               </span>
             </>
@@ -77,7 +73,7 @@ function BottomNav({ onSearch, watchEnabled = true }: { onSearch: () => void; wa
         {({ isActive }) => (
           <>
             {navIcon("stuff", isActive)}
-            <span className={`text-[10px] font-semibold mt-0.5 tracking-wide ${isActive ? "text-primary" : "text-muted-foreground"}`}>Library</span>
+            <span className={"text-[10px] font-semibold mt-0.5 tracking-wide " + (isActive ? "text-primary" : "text-muted-foreground")}>Library</span>
           </>
         )}
       </Link>
@@ -86,7 +82,7 @@ function BottomNav({ onSearch, watchEnabled = true }: { onSearch: () => void; wa
         {({ isActive }) => (
           <>
             {navIcon("user", isActive)}
-            <span className={`text-[10px] font-semibold mt-0.5 tracking-wide ${isActive ? "text-primary" : "text-muted-foreground"}`}>
+            <span className={"text-[10px] font-semibold mt-0.5 tracking-wide " + (isActive ? "text-primary" : "text-muted-foreground")}>
               Profile
             </span>
           </>
@@ -299,11 +295,7 @@ export function Shell({ children }: { children: ReactNode }) {
                   key={c.label}
                   to={c.to}
                   search={c.search}
-                  className={`group relative flex h-14 min-w-[104px] shrink-0 items-end justify-start overflow-hidden rounded-xl px-3 pb-2 text-xs font-extrabold tracking-wide shadow-md transition active:scale-95 ${
-                    c.active
-                      ? "text-white ring-2 ring-[#E5A00D] shadow-lg"
-                      : "text-white ring-1 ring-black/10 hover:ring-[#E5A00D]/60"
-                  }`}
+                  className={"group relative flex h-14 min-w-[104px] shrink-0 items-end justify-start overflow-hidden rounded-xl px-3 pb-2 text-xs font-extrabold tracking-wide shadow-md transition active:scale-95 " + (c.active ? "text-white ring-2 ring-[#E5A00D] shadow-lg" : "text-white ring-1 ring-black/10 hover:ring-[#E5A00D]/60")}
                 >
                   <img
                     src={c.img}
@@ -312,7 +304,7 @@ export function Shell({ children }: { children: ReactNode }) {
                     loading="lazy"
                     className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-110"
                   />
-                  <div className={`absolute inset-0 ${c.active ? "bg-black/40 ring-1 ring-inset ring-primary" : "bg-black/60 group-hover:bg-black/40"}`} />
+                  <div className={"absolute inset-0 " + (c.active ? "bg-black/40 ring-1 ring-inset ring-primary" : "bg-black/60 group-hover:bg-black/40")} />
                   <span className="relative z-10 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
                     {c.label}
                   </span>
