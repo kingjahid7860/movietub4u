@@ -1,3 +1,4 @@
+```react
 import { Link, useNavigate, useLocation } from "@tanstack/react-router";
 import { useState, useEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -26,7 +27,7 @@ const navIcon = (name: NavIconName, on = false) => {
 };
 
 function BottomNav({ onSearch, watchEnabled = true }: { onSearch: () => void; watchEnabled?: boolean }) {
-  const { user, isAdmin } = useAuth();
+  // Auth is handled directly inside /profile page
   const it = "flex flex-1 flex-col items-center justify-center py-1 text-foreground transition active:scale-90";
   return (
     <nav
@@ -81,12 +82,12 @@ function BottomNav({ onSearch, watchEnabled = true }: { onSearch: () => void; wa
         )}
       </Link>
 
-      <Link to={isAdmin ? "/m4u-ad" : user ? "/watchlist" : "/auth"} aria-label="Profile" className={it}>
+      <Link to="/profile" aria-label="Profile" className={it}>
         {({ isActive }) => (
           <>
             {navIcon("user", isActive)}
             <span className={`text-[10px] font-semibold mt-0.5 tracking-wide ${isActive ? "text-primary" : "text-muted-foreground"}`}>
-              {isAdmin ? "Admin" : user ? "Account" : "Login"}
+              Profile
             </span>
           </>
         )}
@@ -292,16 +293,16 @@ export function Shell({ children }: { children: ReactNode }) {
 
           {/* Row 2: Categories (Only in Download Mode) */}
           {!isWatch && (
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+            <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar py-2">
               {navCategories.map((c) => (
                 <Link
                   key={c.label}
                   to={c.to}
                   search={c.search}
-                  className={`group relative flex h-7 shrink-0 items-center overflow-hidden rounded px-2 text-xs font-bold transition ${
+                  className={`group relative flex h-14 min-w-[104px] shrink-0 items-end justify-start overflow-hidden rounded-xl px-3 pb-2 text-xs font-extrabold tracking-wide shadow-md transition active:scale-95 ${
                     c.active
-                      ? "text-white ring-1 ring-primary shadow-sm"
-                      : "text-white/80 hover:text-white"
+                      ? "text-white ring-2 ring-[#E5A00D] shadow-lg"
+                      : "text-white ring-1 ring-black/10 hover:ring-[#E5A00D]/60"
                   }`}
                 >
                   <img
@@ -573,3 +574,4 @@ export function Shell({ children }: { children: ReactNode }) {
     </div>
   );
 }
+```
